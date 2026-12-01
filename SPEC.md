@@ -137,6 +137,11 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | Zeitposition | `timeEntry` | einzelner Zeitnachweis eines Tages bzw. Abschnitts (Kapitel 3.8) |
 | Freigabeschritt | `timesheetApproval` | eine Stufe der Stundenzettelgenehmigung (4.4) |
 | Freigabestufen der Zeiten | `timesheetApprovalConfig` | geordnete Stufenfolge je Kunde (3.1, 4.4) |
+| Stundenjournal | `timesheet` | Zusammenfassung der Zeiten eines Einsatzes für einen Abrechnungszeitraum (3.8). **Der Fachbegriff** — „Stundenzettel“ ist die ältere Benennung desselben Objekts (*Frage 47*) |
+| Zeitmodell | `timeModel` | Vorgabe des Kunden über Arbeits- und Pausenzeiten an einem Standort (3.8, *Frage 50*) |
+| Erfassungsart | `recordingMode` | Schichtmodell (Sollzeiten) oder minutengenaue Erfassung (3.8, *Frage 48*) |
+| Kundenseitige Freigabeform | `customerApprovalMode` | Freigabe im System oder durch Eingang des Journals (3.1, 4.4) |
+| Journaleingang | `journalReceipt` | Beleg, dass das Stundenjournal vom Kunden eingegangen ist — und damit seine Freigabe (3.8, 4.4) |
 | Zuschlagsart | `premiumType` | Katalogwert für Zuschläge (Nacht, Sonntag, Feiertag …) (Kapitel 3.8) |
 | Erfassungsform | `entryForm` | Tagessumme oder Abschnitt einer Zeitposition (3.8) |
 | Ableitungsgrundlage | `derivationBasis` | woraus sich die Stunden einer Zuschlagsart rechnen (3.8) |
@@ -883,7 +888,8 @@ je Kostenstelle.
 | Konzernzugehörigkeit | `corporateGroup` | Text oder Verweis | optional | relevant für die Drehtürklausel (5.3) |
 | Ansprechpartner | `contacts` | Liste (Name, Funktion, E-Mail, Telefon) | mindestens einer | personenbezogen |
 | Prozessfristen | `processDeadlineConfig` | Satz von Fristwerten in Tagen | optional | Eskalationsfristen je Kunde (2.4, Regel 5); die Werte legt Kapitel 4 bzw. 5 fest, nicht dieses Kapitel |
-| Freigabestufen der Zeiten | `timesheetApprovalConfig` | **geordnete** Liste von Stufen, je Stufe ein Rollenkürzel (2.1) | optional | wer den Stundenzettel in welcher Reihenfolge freigibt (4.4). Fehlt die Angabe, gilt die Vorbelegung aus 4.4: Kundenseite, dann Betreiber. Die Liste ist **Konfiguration, kein Code** — ein Kunde mit einer Stufe und ein Kunde mit drei Stufen ändern am Statusmodell nichts |
+| Freigabestufen der Zeiten | `timesheetApprovalConfig` | **geordnete** Liste von Stufen, je Stufe ein Rollenkürzel (2.1) | optional | wer das Stundenjournal in welcher Reihenfolge freigibt (4.4). Fehlt die Angabe, gilt die Vorbelegung aus 4.4: Kundenseite, dann Betreiber. Die Liste ist **Konfiguration, kein Code** — ein Kunde mit einer Stufe und ein Kunde mit drei Stufen ändern am Statusmodell nichts |
+| Kundenseitige Freigabeform | `customerApprovalMode` | `inSystem`, `journalReceipt` | Pflicht | wie die **Kundenstufe** erfüllt wird (4.4, *Frage 47*). `inSystem`: eine Kundenrolle entscheidet im System. `journalReceipt`: der Kunde prüft die Stunden selbst und **sendet das Journal** — der Eingang **ist** die Freigabe, eine Unterschrift gibt es nicht. Vorbelegung `journalReceipt`: so arbeitet die Praxis |
 | Gültigkeitszeitraum | `validFrom` / `validTo` | Zeitraum | `validFrom` Pflicht | Ende der Beauftragung |
 | Fremdsystemkennung | `externalReference` | Text | optional | Kennung im Fremdsystem; im Prototyp keine Anbindung an ERP oder HR4YOU (Frage 7) |
 
@@ -929,6 +935,7 @@ Kennzeichnungs- und Konkretisierungspflicht des Überlassungsvertrags verlangt
 | Betriebsvereinbarung | `worksCouncilAgreement` | Verweis auf `document` (3.10) | optional | kann die Höchstüberlassungsdauer abweichend regeln (5.1) |
 | Tarifzuordnung | `collectiveAgreementRef` | Verweis (3.3) | optional | Branchenzuschlag je Einsatzbranche (5.2) |
 | Regelarbeitszeit | `standardWeeklyHours` | Dezimalzahl, Stunden | optional | Vorbelegung für Bedarfsanfrage und Einsatz |
+| Zeitmodelle | `timeModels` | Liste von `timeModel` (3.8) | optional | Arbeits- und Pausenzeiten, die der Kunde für diesen Standort vorgibt (*Frage 50*). Sie entscheiden, ob Stunden aus **Sollzeiten** oder **minutengenau** entstehen (*Frage 48*) |
 | Unterweisung erforderlich | `safetyBriefingRequired` | ja/nein | Pflicht | steuert den Pflichtnachweis (3.10, 5.4) |
 | Ansprechpartner vor Ort | `contacts` | Liste | optional | personenbezogen |
 | Gültigkeitszeitraum | `validFrom` / `validTo` | Zeitraum | `validFrom` Pflicht | |
@@ -1680,9 +1687,74 @@ wird. Was sie über die Person sagt, soll sie deshalb nicht präzisieren.
 > der Hälfte der Zeit erreicht. Die Zählung läuft über die Personenidentität
 > (3.6), nicht über den Kandidatensatz eines Lieferanten.
 
-### 3.8 Stundenzettel, Zeitposition, Zuschlagsart
+### 3.8 Stundenjournal, Zeitmodell, Zeitposition, Zuschlagsart
 
-#### Stundenzettel (`timesheet`)
+> **Zur Benennung (Entscheidung zu _Frage 47_).** Der Fachbegriff ist
+> **Stundenjournal**: „Stundenzettel an sich gibt es keine, es gibt
+> Stundenjournale, die vom Kunden geprüft und freigegeben werden" (fachliche
+> Prüfung, 27.11.2026). Gemeint ist dasselbe Objekt, und der Bezeichner bleibt
+> `timesheet` — er trägt beide Benennungen gleich gut. Dieses Dokument und der
+> Code führen an vielen Stellen noch „Stundenzettel“ und „Zettel“; die
+> durchgehende Umbenennung ist eine eigene Arbeitseinheit, weil sie rund 900
+> Fundstellen und die deutschen Pluralformen betrifft. Wo „Zettel“ steht, ist
+> das Journal gemeint.
+
+#### Zeitmodell (`timeModel`)
+
+**Zweck.** Die Vorgabe des **Kunden**, wann an einem Standort gearbeitet und
+wann Pause gemacht wird (Entscheidung zu *Frage 50*: „Vorgabe der Zeitmodelle
+— Arbeits- und Pausenzeiten — durch den Kunden"). Das Modell entscheidet zwei
+Dinge, die vorher offen waren: **wie** die Stunden einer Position zustande
+kommen und **wo** die Pause liegt.
+
+**Abgrenzung.** Das Zeitmodell ist **keine** Zeiterfassung und **kein**
+Dienstplan. Es sagt, welche Zeiten gelten — nicht, wer wann anwesend war. Die
+Anwesenheit steht in der Zeitposition.
+
+| Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
+|---|---|---|---|---|
+| Bezeichnung | `name` | Text | Pflicht | z. B. „Frühschicht Halle 2“ |
+| Standort | `siteRef` | Verweis (3.1) | Pflicht | das Modell gehört dem Einsatzort, nicht dem Einsatz |
+| Erfassungsart | `recordingMode` | `shiftSchedule`, `actualMinutes` | Pflicht | siehe unten |
+| Arbeitszeitfenster | `windows` | Liste von `timeModelWindow` | Pflicht bei `shiftSchedule` | je Wochentag Beginn und Ende |
+| Pausenfenster | `breaks` | Liste von `timeModelBreak` | optional | je Wochentag Beginn und Ende — die **Lage**, nicht nur die Dauer |
+| Gültig von / bis | `validFrom` / `validTo` | Datum | `validFrom` Pflicht | ein Modell wird nie geändert, sondern abgelöst (3.0) |
+| Fremdsystemkennung | `externalReference` | Text | optional | Kennung im Fremdsystem (Frage 7) |
+
+**Die zwei Erfassungsarten** (Entscheidung zu *Frage 48*: „mal Schichtmodelle,
+bei denen die Arbeitszeiten definiert sind, unabhängig um wie viel früher man
+einstempelt; mal minutengenaue Zeiterfassung"):
+
+| Erfassungsart | Was gilt als Stunde | Rundung |
+|---|---|---|
+| `shiftSchedule` | die **Sollzeit** des Fensters abzüglich der Pausenfenster — unabhängig davon, wann eingestempelt wurde | **keine**: es gibt nichts zu runden, die Zahl kommt aus dem Modell |
+| `actualMinutes` | die **tatsächliche** Zeit der Position (Ende − Beginn − Pause) | nach der Vereinbarung am Rahmenvertrag, vorbelegt Viertelstunde, kaufmännisch, je Kalendertag (3.3, *Frage 48*) |
+
+Damit ist die Rundungsfrage **an die richtige Stelle gerückt**: sie stellt sich
+nur bei minutengenauer Erfassung. Ein Schichtmodell rundet nicht — es
+vereinbart.
+
+**Wirkung auf die Zuschläge** (Entscheidung zu *Frage 50*). Bei
+`derivationBasis = timeOfDay` entscheidet die **Lage** der Pause über die
+Zuschlagsstunden: eine halbe Stunde Pause um 01:00 verringert die
+Nachtstunden, eine um 19:00 nicht. Trägt der Standort ein Zeitmodell mit
+Pausenfenstern, ist die Lage **bekannt** und die Überdeckung exakt rechenbar.
+Ohne Modell bleibt es bei der Brutto-Rechnung mit Begrenzung auf die bezahlten
+Stunden der Position — mehr Zuschlagsstunden als Arbeitsstunden wären in jedem
+Fall falsch.
+
+**Mandant und Eigentümer.** Der Kunde gibt das Modell vor; geführt wird es am
+Standort und damit im **Kundenmandanten**. Angelegt und geändert wird es wie
+die übrigen Kundenstammdaten vom Betreiber (Frage 12). Der Lieferant sieht es,
+soweit er den Standort sieht — er braucht es, um Zeiten richtig zu erfassen.
+
+**Statusmodell.** Keines. Das Zeitmodell ist Stammdatum mit Gültigkeitszeitraum
+(3.0), kein Vorgang.
+
+**Datenkategorie (→ 6.3).** Keine Personendaten. Das Modell beschreibt einen
+Arbeitsplatz, keine Person.
+
+#### Stundenjournal (`timesheet`)
 
 **Zweck.** Die Zusammenfassung der Zeiten **eines** Einsatzes für **einen**
 Abrechnungszeitraum — der Gegenstand der Genehmigung. **Abgrenzung:** Der
@@ -1700,6 +1772,7 @@ Stundenzettel wird genehmigt, nicht die einzelne Zeitposition
 | Summe Stunden | `totalHours` | Dezimalzahl | *abgeleitet* | Summe der Zeitpositionen |
 | Summe je Zuschlagsart | `totalPremiumHours` | Liste (Zuschlagsart, Stunden) | *abgeleitet* | Grundlage der Belegpositionen (3.9) |
 | Freigabeschritte | `approvals` | Liste von `timesheetApproval` | Pflicht ab Einreichung | erzeugt aus `timesheetApprovalConfig` des Kunden (3.1); Vorbelegung zwei Stufen, Kundenseite dann Betreiber (4.4) |
+| Journaleingang | `journalReceiptRef` | Verweis auf `journalReceipt` | Pflicht bei `customerApprovalMode = journalReceipt` | der Beleg, der die **Kundenstufe** erfüllt (4.4, *Frage 47*) |
 | Endgültig genehmigt am / von | `approvedAt` / `approvedBy` | Zeitpunkt / Verweis | Pflicht ab Status „genehmigt" | der letzte Freigabeschritt |
 | Ablehnungsgrund | `rejectionReason` | Text | Pflicht bei Ablehnung | |
 | Korrekturfassung zu | `correctionOf` | Verweis auf `timesheet` | optional | genehmigte Zeiten werden nur über eine Korrekturfassung geändert ([28], 4.4) |
@@ -1752,6 +1825,32 @@ Objekt bleibt dann trivial, aber die Struktur muss nicht geändert werden.
 **Statusmodell.** Teil von **4.4**.
 
 **Datenkategorie (→ 6.3).** Beschäftigtendaten der entscheidenden Person.
+
+#### Journaleingang (`journalReceipt`)
+
+**Zweck.** Der Beleg, dass das Stundenjournal **vom Kunden** eingegangen ist —
+und damit, dass er die Stunden geprüft und freigegeben hat. Entscheidung zu
+*Frage 47*: „Das Zumailen der Stundenjournale entspricht gleich der Freigabe
+der Stunden durch den Entleihbetrieb" (fachliche Prüfung, 27.11.2026). Eine
+**Unterschrift gibt es nicht**.
+
+**Warum ein eigenes Objekt.** Weil die Freigabe sonst nirgends stünde. Sie
+geschieht außerhalb des Systems; was das System führen kann, ist der Beleg —
+von wem, wann, woraus. Ohne ihn wäre die Kundenstufe ein Haken ohne Grundlage.
+
+| Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
+|---|---|---|---|---|
+| Eingegangen am | `receivedAt` | Zeitpunkt | Pflicht | Zeitpunkt des Eingangs, nicht der Erfassung |
+| Absender beim Kunden | `senderName` | Text | Pflicht | die Person oder Stelle, die gesendet hat — der Kunde führt die Freigabe, also ist sie zu benennen |
+| Nachweis | `documentRef` | Verweis (3.10) | Pflicht | das eingegangene Journal selbst; ein Beleg ohne Dokument belegt nichts |
+| Erfasst von | `recordedBy` | Verweis auf `user` | Pflicht | `MD` oder `MA` — der Betreiber **erfasst** die Freigabe, er trifft sie nicht |
+| Bemerkung | `comment` | Text | optional | |
+
+**Mandant und Eigentümer.** Wie das Journal: **Betreibermandant**. Der Kunde
+sieht ihn an seinem Journal.
+
+**Datenkategorie (→ 6.3).** Beschäftigtendaten der absendenden Person beim
+Kunden — Name und Zeitpunkt, nichts weiter.
 
 #### Zeitposition (`timeEntry`)
 
@@ -3454,7 +3553,33 @@ Freigabeschritt (3.8)" in 2.2; der Freigabeschritt teilt die Zeile.
 > (4.5). Die erste Stufe trägt in der Vorbelegung **`KB`** (Frage 47): sie
 > bestätigt die Leistung, nicht das Budget. Die Stunden werden auf die am
 > Rahmenvertrag vereinbarte Einheit gerundet, vorbelegt die **Viertelstunde,
-> kaufmännisch, je Kalendertag** (Frage 48).
+> kaufmännisch, je Kalendertag** — aber **nur bei minutengenauer Erfassung**:
+> ein Schichtmodell liefert Sollzeiten und rundet nicht (3.8, Zeitmodell,
+> *Frage 48*).
+>
+> **Wie die Kundenstufe erfüllt wird, ist Konfiguration** (`customerApprovalMode`,
+> 3.1; Entscheidung zu *Frage 47*). Zwei Formen:
+>
+> - `inSystem` — eine Kundenrolle entscheidet die Stufe im System, wie bisher.
+> - `journalReceipt` — **Vorbelegung**: der Kunde prüft die Stunden selbst und
+>   **sendet das Journal**; der Eingang **ist** die Freigabe („das Zumailen der
+>   Stundenjournale entspricht gleich der Freigabe der Stunden durch den
+>   Entleihbetrieb"). Eine Unterschrift gibt es nicht. Der Betreiber **erfasst**
+>   den Eingang als `journalReceipt` (3.8) mit Absender, Zeitpunkt und dem
+>   eingegangenen Dokument; damit ist die Kundenstufe `approved`.
+>
+> **Das ist keine Freigabe des Betreibers anstelle des Kunden.** Die
+> Entscheidung ist die des Kunden — sie liegt im gesendeten Journal; der
+> Betreiber trägt sie ein, wie er Zeiten im Namen des Leiharbeitnehmers
+> einträgt ([27]). Der Grundsatz aus 2.1 und 2.4 Regel 3 bleibt gewahrt, weil
+> das System die Freigabe nicht **erzeugt**, sondern **belegt**: ohne Dokument
+> gibt es keinen Eingang und ohne Eingang keine Kundenstufe.
+>
+> **Das Vier-Augen-Prinzip verschiebt sich dabei, es fällt nicht weg.** Bei
+> `journalReceipt` stammen Zeiten **und** Freigabe aus demselben Dokument des
+> Kunden; zwischen ihnen zu trennen wäre eine erfundene Trennung. Die Trennung
+> liegt zwischen **Journal und Betreiberstufe**: wer den Eingang erfasst hat,
+> entscheidet die Betreiberstufe nicht (2.4, Regel 5).
 >
 > Das Modell war von Anfang an so gebaut, dass die **Stufenzahl in den Daten
 > steht, nicht im Statusmodell** — daran ändert die Antwort nichts: die
@@ -5631,8 +5756,8 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 31 | Welche Ergebnisart gilt, wenn 4.7 einem Übergang für die **Sammelprüfung P10** eine Wirkung zuordnet, der Pflichtkatalog in 5.4.4 der konkret fehlenden Nachweisart aber eine andere gibt? Betroffen sind Q21 (Sperre, während `qualificationCertificate` „nie Sperre" trägt), Q42, Q43 und Q44 (Sperre, während `clearanceCertificate` „nie Sperre" trägt) und Q10 (Information, während der Katalog einen fehlenden Qualifikationsnachweis als Warnung führt). 5.4.6 verweist für fehlende Nachweise ausdrücklich auf den Katalog und 5.4.4 nennt als Sammelergebnis das **strengste Einzelergebnis**; die Szenarien in `tests/aueg/permit-and-deadlines.feature` rechnen deshalb nach dem Katalog und benennen die Abweichung. | Kapitel 4.7, 5.4.4 | offen |
 | 32 | Welche Frist gilt, wenn `equalPayDeadlineMonths` **über 15** liegt und **kein** `industryPremiumScheme` gesetzt ist? Fall 5 der Tabelle in 5.2.2 ergibt 9 Monate (die Verlängerung über neun Monate setzt die stufenweise Annäherung voraus), Fall 6 ergibt 15 Monate (gesetzliche Obergrenze). Beide Zeilen treffen zu, die Tabelle nennt keine Rangfolge. Die Szenarien in `tests/aueg/equal-pay.feature` lassen diese Kombination deshalb aus und prüfen nur die eindeutigen Fälle. | Kapitel 5.2 | offen |
 | 33 | Ist die Anmeldekennung (`loginIdentifier`, 3.11) **systemweit** eindeutig oder nur je Mandant? Ein Benutzer gehört zu genau einem Mandanten (3.11). Bei systemweiter Eindeutigkeit braucht eine Person, die in zwei Organisationen tätig ist, zwei Kennungen — das betrifft die Doppelrolle aus Frage 13 und einen MSP-Mitarbeiter, der kundenseitig eine Rolle trägt. Die Umsetzung führt die Kennung vorerst systemweit eindeutig (`@unique`), weil sie die Person benennt. | Kapitel 3.11, wirkt auf Frage 13 | **entschieden:** **systemweit** eindeutig. Eine Adresse benennt genau eine Person — sie ist zugleich die Zustelladresse (3.14, Frage 56), und eine Adresse hat nicht zwei Postfächer. Wer in zwei Organisationen tätig ist, braucht zwei Kennungen; die Doppelrolle einer **Organisation** ist ohnehin ausgeschlossen (Frage 13). |
-| 34 | Schränkt die Betreuungszuordnung (3.11) die Querschnittssicht des Betreibers auch auf **Lieferanten** ein oder nur auf Kunden? 2.3 spricht von einer „Teilmenge der Kunden", und 3.11 führt die Zuordnung ausschließlich zum Kunden. Ein MSP-Benutzer sieht damit alle Lieferantenmandanten, auch wenn er nur einen Kunden betreut. Die Prüffunktion wertet die Zuordnung deshalb nur für Kundenmandanten aus. | Kapitel 2.3, 3.11 | offen |
-| 35 | Wie wirkt eine Zuständigkeit (`responsibilityScope`, 3.11) auf Objekte, die **keinen** Standort und **keine** Kostenstelle tragen — Benutzer, Vertretung, Nachweis ohne Einsatzbezug? 3.11 regelt nur den umgekehrten Fall („fehlt jede Zuständigkeit, wirkt die Zuweisung auf den ganzen Mandanten"). Der positive Grundsatz aus 2.3 legte die strengere Lesart nahe (ohne passende Dimension kein Zugriff), die einen eingeschränkten Bedarfsträger aber auch an der eigenen Vertretung hindern würde. Die Umsetzung schränkt vorerst nur Objekte ein, die die eingeschränkte Dimension überhaupt tragen. Hängt an Frage 14. | Kapitel 2.3, 3.11 | offen |
+| 34 | **Soll ein Mitarbeiter des Betreibers, der nur bestimmte Kunden betreut, trotzdem _alle_ Lieferanten sehen?** (Neu formuliert: die fachliche Prüfung vom 27.11.2026 hat zurückgefragt, wer mit „Mitarbeiter" gemeint ist. Gemeint ist ein Benutzer des **Betreibers** — ein Disponent oder Administrator, dem bestimmte Kunden zugeordnet sind.) Beispiel: Eine Disponentin betreut drei von zwanzig Kunden. Bei ihren drei Kunden sieht sie alles. Soll sie auch die **Lieferanten** sehen, die nur für die anderen siebzehn arbeiten — mit deren Erlaubnissen, Kandidaten und Preisen? Dafür spricht: Lieferanten arbeiten kundenübergreifend, und die Höchstüberlassungsdauer einer Person läuft über Kundengrenzen. Dagegen spricht: wer drei Kunden betreut, braucht die Lieferantenakte der anderen nicht. Heute sieht sie alle Lieferanten — die Zuordnung wirkt nur auf Kunden. | Kapitel 2.3, 3.11 | offen |
+| 35 | **Ein Bedarfsträger ist nur für einen Standort zuständig. Darf er Dinge bearbeiten, die zu _keinem_ Standort gehören?** (Neu formuliert: die fachliche Prüfung vom 27.11.2026 hat die Frage nicht verstanden.) Konkret: Herr M. darf nur das Werk Nord anfordern. Drei Dinge hängen an **keinem** Werk — seine **eigene Vertretung** im Urlaub, sein **Benutzerkonto** und ein **Nachweis ohne Einsatzbezug** (etwa eine allgemeine Unterweisung). Darf er sie sehen und bearbeiten? **Ja** heißt: die Einschränkung gilt nur für Vorgänge mit Standort. **Nein** heißt: ohne passenden Standort kein Zugriff — dann kann er auch seine eigene Urlaubsvertretung nicht einrichten. Heute gilt **Ja**. | Kapitel 2.3, 3.11 | offen |
 | 36 | **Woran bemisst sich die „Beauftragung"**, von der die Fußnoten [3], [6] und [36] in 2.2 sprechen? Sie entscheidet, welche Kunden und Standorte ein Lieferant sieht und welche Lieferanten und Erlaubnisse ein Kunde sieht — **Kapitel 3 führt dafür kein Objekt**. Denkbar sind: die Einladung zu einer Ausschreibung (3.5), ein Einsatz (3.7), ein Rahmenvertrag mit Kundenbezug (3.3) oder eine ausdrückliche Freigabe des Betreibers je Kunde-Lieferant-Paar. Die Umsetzung leitet sie vorerst aus den **Einladungen** ab, je Kunde und je Standort (`lib/services/common.ts`, eine Funktion); mit 3.7 käme der Einsatz als stärkere Grundlage hinzu. | Kapitel 2.2, 2.3, 3.3, 3.5 | offen |
 | 37 | Wie erreicht den Genehmiger die **Kostenwirkung des zu genehmigenden Vorgangs** (Fußnote [8] zu Preisliste und Vergleichsentgelt)? 2.2 gibt `KG` ausdrücklich **kein** Recht auf die Preisliste insgesamt, und 3.4 führt am Vorgang nur `maxHourlyRate` als Kostenrahmen. Ohne eine benannte Verbindung zwischen Vorgang und Preisposition bleibt [8] nicht prüfbar: die Umsetzung verlangt deshalb einen ausdrücklichen Entscheidungszusammenhang und verweigert sonst (`inApprovalContext` in `lib/authz/check.ts`), womit `KG` die Preisliste heute nie sieht. Zu entscheiden ist, welche Angaben die Freigabe braucht (Kundensatz der angefragten Qualifikation? erwartetes Volumen?) und woher sie kommen. | Kapitel 2.2, 3.3, 3.4, 4.1 | offen |
 | 38 | Wen benennt `createdOnBehalfOf` in 3.4 — den **Auftraggeber** oder den Handelnden? Die Feldbezeichnung („Im Auftrag angelegt von") liest sich wie die handelnde Person, Fußnote [10] verlangt dagegen „die Kennzeichnung des Auftraggebers", und 4.1 macht das Feld bei Anlage durch `MD` zur Pflicht. Beide Angaben sind nötig: der Handelnde steht schon in `createdBy` (3.0). Die Umsetzung führt das Feld deshalb als **Auftraggeber** (den Bedarfsträger des Kunden) und setzt es nur bei Anlage durch den Betreiber. | Kapitel 3.4, 4.1 | offen |
@@ -5648,12 +5773,12 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 
 | 46 | **Sieht der Disponent (`MD`) das Protokoll zu den Lieferanten, die er steuert?** Fußnote [39] lässt ihm „Einträge zu Objekten der eigenen Organisation bzw. des betreuten Kunden“, und 3.12 sagt dazu ausdrücklich „`MD` zu Objekten der betreuten Kunden“ — ein Lieferantenmandant ist keines von beidem. Dabei weist 4.6 gerade **ihm** die Sperre eines Lieferanten zu ([5]): er vollzieht den Übergang und kann den Eintrag darauf nicht lesen, während `LA` ihn als Eintrag der eigenen Organisation sieht. Die Umsetzung folgt dem Wortlaut und verweigert; sichtbar bleibt das Protokoll zu Lieferanten damit nur `MA` (ohne Fußnote) und dem Lieferanten selbst. Zu entscheiden: [39] auf „betreute Kunden **und** Lieferanten“ erweitern (dann hängt sie an *Frage 34*, weil die Betreuungszuordnung Lieferanten nicht kennt), oder beim Wortlaut bleiben und die Durchsicht des Lieferantenprotokolls dem `MA` zuweisen. | Kapitel 2.2, 3.12, 4.6 | offen |
 
-| 47 | **Welche Kundenrolle trägt die kundenseitige Freigabestufe in der Vorbelegung — `KB` oder `KG`?** Die Entscheidung zu *Frage 5* macht die Stufenfolge zur Konfiguration je Kunde; welche Rolle in der **Vorbelegung** steht, ist damit noch nicht gesagt. 2.2 gibt beiden `S[29]`, beide sind also zulässig. Fachlich sprechen Gründe für beide: der **Bedarfsträger** (`KB`) hat die Person angefordert und führt sie fachlich — er weiß, ob die Stunden erbracht wurden; der **Genehmiger** (`KG`) ist nach 2.1 die Rolle, die Freigaben trägt, und sieht die Kostenwirkung ([8]). Die Umsetzung belegt vorerst `KB` vor, weil die erste Stufe die **Leistung** bestätigt und nicht das Budget — die kaufmännische Prüfung ist die zweite Stufe. Zu entscheiden ist die Vorbelegung; jeder Kunde kann sie ohnehin überschreiben. | Kapitel 2.1, 2.2, 3.1, 4.4 | **entschieden:** **`KB`** in der Vorbelegung. Die erste Stufe bestätigt die **Leistung** — der Bedarfsträger hat die Person angefordert und weiß, ob die Stunden erbracht wurden; die kaufmännische Prüfung ist die zweite Stufe. Jeder Kunde kann die Stufenfolge überschreiben (3.1). |
-| 48 | **Wie werden Stunden gerundet, wenn sie aus einem Abschnitt gerechnet werden?** Mit der Entscheidung zu *Frage 16* kann `hours` aus Ende − Beginn − Pause folgen — und damit auf die Minute genau. Abgerechnet wird in der Arbeitnehmerüberlassung aber üblicherweise in Einheiten (Viertel-, Zehntel- oder halbe Stunde), und ob **auf**, **ab** oder **kaufmännisch** gerundet wird, ist eine Vertragsfrage mit unmittelbarer Geldwirkung. Zu entscheiden sind Einheit und Richtung sowie die Ebene, auf der die Rundung gilt: je Abschnitt, je Tag oder erst auf der Summe des Zettels — die drei ergeben verschiedene Beträge. Denkbar als Konfiguration am Rahmenvertrag (3.3), weil sie zwischen Betreiber und Gegenpartei vereinbart wird. Solange die Frage offen ist, rechnet die Umsetzung **ungerundet** und hält die Minutendifferenz damit sichtbar, statt sie stillschweigend zu glätten. | Kapitel 3.3, 3.8, 3.9 | **entschieden:** **je Rahmenvertrag konfigurierbar** (3.3) — Einheit, Richtung und Ebene sind zwischen Betreiber und Gegenpartei vereinbart, nicht Systemverhalten. **Vorbelegung:** Viertelstunde, kaufmännisch, gerundet **je Kalendertag** und erst dann summiert; das ist die in der Überlassung übliche Einheit, neutral zwischen den Parteien, und die Tagesebene ist die, die auf dem Zettel steht. Umsetzung offen — eigene Arbeitseinheit an 3.3 und 3.8. |
+| 47 | **Welche Kundenrolle trägt die kundenseitige Freigabestufe in der Vorbelegung — `KB` oder `KG`?** Die Entscheidung zu *Frage 5* macht die Stufenfolge zur Konfiguration je Kunde; welche Rolle in der **Vorbelegung** steht, ist damit noch nicht gesagt. 2.2 gibt beiden `S[29]`, beide sind also zulässig. Fachlich sprechen Gründe für beide: der **Bedarfsträger** (`KB`) hat die Person angefordert und führt sie fachlich — er weiß, ob die Stunden erbracht wurden; der **Genehmiger** (`KG`) ist nach 2.1 die Rolle, die Freigaben trägt, und sieht die Kostenwirkung ([8]). Die Umsetzung belegt vorerst `KB` vor, weil die erste Stufe die **Leistung** bestätigt und nicht das Budget — die kaufmännische Prüfung ist die zweite Stufe. Zu entscheiden ist die Vorbelegung; jeder Kunde kann sie ohnehin überschreiben. | Kapitel 2.1, 2.2, 3.1, 4.4 | **entschieden** (erweitert): **`KB`** in der Vorbelegung, **wo die Stufe im System entschieden wird** — die erste Stufe bestätigt die Leistung, die kaufmännische Prüfung ist die zweite. <br>**Die Prüfung vom 27.11.2026 hat die Frage dahinter beantwortet:** „Stundenzettel an sich gibt es keine. Es gibt Stundenjournale, die vom Kunden geprüft und freigegeben werden. Eine Unterschrift gibt es nicht. Das Zumailen der Stundenjournale entspricht gleich der Freigabe der Stunden durch den Entleihbetrieb." Daraus folgen drei Festlegungen: (1) der **Fachbegriff** ist **Stundenjournal** (3.8, Vorwort); (2) die Kundenstufe wird in der Vorbelegung **nicht angeklickt**, sondern durch den **Journaleingang** erfüllt — `customerApprovalMode = journalReceipt` (3.1, 4.4), belegt durch das Objekt `journalReceipt` (3.8); (3) eine **Unterschrift** ist nirgends Vorbedingung. `inSystem` mit `KB` bleibt die Form für Kunden, die im System freigeben. Umsetzung offen — eigene Arbeitseinheit. |
+| 48 | **Wie werden Stunden gerundet, wenn sie aus einem Abschnitt gerechnet werden?** Mit der Entscheidung zu *Frage 16* kann `hours` aus Ende − Beginn − Pause folgen — und damit auf die Minute genau. Abgerechnet wird in der Arbeitnehmerüberlassung aber üblicherweise in Einheiten (Viertel-, Zehntel- oder halbe Stunde), und ob **auf**, **ab** oder **kaufmännisch** gerundet wird, ist eine Vertragsfrage mit unmittelbarer Geldwirkung. Zu entscheiden sind Einheit und Richtung sowie die Ebene, auf der die Rundung gilt: je Abschnitt, je Tag oder erst auf der Summe des Zettels — die drei ergeben verschiedene Beträge. Denkbar als Konfiguration am Rahmenvertrag (3.3), weil sie zwischen Betreiber und Gegenpartei vereinbart wird. Solange die Frage offen ist, rechnet die Umsetzung **ungerundet** und hält die Minutendifferenz damit sichtbar, statt sie stillschweigend zu glätten. | Kapitel 3.3, 3.8, 3.9 | **entschieden** (ergänzt): **je Rahmenvertrag konfigurierbar** (3.3), Vorbelegung Viertelstunde, kaufmännisch, je Kalendertag. <br>**Die Prüfung vom 27.11.2026 hat die Frage vorher aufgeteilt:** „Mal gibt es Schichtmodelle, bei denen die Arbeitszeiten definiert sind, unabhängig um wie viel früher man einstempelt. Mal gibt es auch minutengenaue Zeiterfassung." Die Rundung ist deshalb **nur bei minutengenauer Erfassung** eine Frage. Das neue **Zeitmodell** am Standort (3.8) trägt die Erfassungsart: bei `shiftSchedule` sind die Stunden die **Sollzeiten** des Modells und es wird nicht gerundet, bei `actualMinutes` gilt die Vereinbarung aus 3.3. Umsetzung offen — eigene Arbeitseinheit an 3.3 und 3.8. |
 
 | 49 | **Darf der Lieferantendisponent (`LD`) einen abgelehnten Stundenzettel nacharbeiten?** 4.4 nennt ihn in der Zeile `rejected` → `recorded` ausdrücklich unter den auslösenden Rollen (neben `AN` und `MD`), die Zeile „Stundenzettel, Freigabeschritt" in 2.2 gibt ihm aber nur `S[20]` — und [20] deckt ausschließlich „Einreichen und Zurückziehen des eigenen Vorgangs". Das Nacharbeiten nach einer Ablehnung ist keines von beiden. Beides ist Spezifikation, und eines von beidem ist zu ändern: entweder erweitert [20] sich auf das Nacharbeiten (oder die Zelle trägt eine zweite Fußnote), oder 4.4 streicht `LD` dort und die Nacharbeit läuft über den Betreiber. Die Umsetzung nennt die Rolle am Übergang wie 4.4 und lässt die Prüffunktion sie anhand von 2.2 verweigern — der Widerspruch wird damit zu einer Verweigerung mit Fundstelle und nicht zu einer stillen Entscheidung. Praktisch läuft die Nacharbeit deshalb heute über `MD`, dessen Zelle `S` ohne Fußnote trägt. Dieselbe Bauart wie *Frage 42*. | Kapitel 2.2, 4.4 | **entschieden:** **4.4 streicht `LD`.** Die Nacharbeit läuft **ausschließlich über den Betreiber** — und erst, nachdem der Kunde zugestimmt oder ein neues, korrigiertes Stundenjournal geschickt hat (fachliche Prüfung, 27.11.2026). Fußnote [20] bleibt unverändert: der Widerspruch löst sich auf der Seite des Statusmodells, nicht auf der der Matrix. Die Zustimmung des Kunden ist am Übergang zu belegen — Verweis auf das eingegangene Journal oder Begründung (3.12). |
 
-| 50 | **Wie wird eine Pause auf die Zuschlagsfenster verteilt?** Mit der Entscheidung zu *Frage 16* kann ein Abschnitt eine Pause tragen, und bei `derivationBasis = timeOfDay` entscheidet die Lage der Pause über die Zuschlagsstunden: eine halbe Stunde Pause um 01:00 verringert die Nachtstunden, eine um 19:00 nicht. **Wo im Abschnitt die Pause lag, führt 3.8 nicht** — und ein zweites Zeitfeld je Pause wäre eine neue Erfassungsform. Denkbar: pro rata über den Abschnitt verteilen, der Pause einen eigenen Abschnitt geben (dann zwei Positionen statt einer, Invariante 4 trägt das), oder die Pause bei der Ableitung außer Betracht lassen. Die Umsetzung rechnet die Überdeckung **brutto** und begrenzt sie auf die bezahlten Stunden der Position — mehr Zuschlagsstunden als Arbeitsstunden wären in jedem Fall falsch, der Rest ist offen. | Kapitel 3.8 | offen |
+| 50 | **Wie wird eine Pause auf die Zuschlagsfenster verteilt?** Mit der Entscheidung zu *Frage 16* kann ein Abschnitt eine Pause tragen, und bei `derivationBasis = timeOfDay` entscheidet die Lage der Pause über die Zuschlagsstunden: eine halbe Stunde Pause um 01:00 verringert die Nachtstunden, eine um 19:00 nicht. **Wo im Abschnitt die Pause lag, führt 3.8 nicht** — und ein zweites Zeitfeld je Pause wäre eine neue Erfassungsform. Denkbar: pro rata über den Abschnitt verteilen, der Pause einen eigenen Abschnitt geben (dann zwei Positionen statt einer, Invariante 4 trägt das), oder die Pause bei der Ableitung außer Betracht lassen. Die Umsetzung rechnet die Überdeckung **brutto** und begrenzt sie auf die bezahlten Stunden der Position — mehr Zuschlagsstunden als Arbeitsstunden wären in jedem Fall falsch, der Rest ist offen. | Kapitel 3.8 | **entschieden:** die Lage der Pause kommt aus dem **Zeitmodell des Standorts** — „Vorgabe der Zeitmodelle (Arbeits- und Pausenzeiten) durch den Kunden (Entleihbetrieb)" (fachliche Prüfung, 27.11.2026). Das Modell führt **Pausenfenster mit Beginn und Ende** (3.8), die Lage ist damit bekannt und die Überdeckung der Zuschlagsfenster exakt rechenbar — kein pro rata, keine erfundene zweite Erfassungsform. **Offen bleibt der Fall ohne Modell:** trägt der Standort keines, bleibt es bei der Brutto-Rechnung mit Begrenzung auf die bezahlten Stunden. Umsetzung offen — eigene Arbeitseinheit mit dem Zeitmodell. |
 | 51 | **Woher kommt der Feiertagskalender?** 3.8 führt `Feiertag` als Anlass einer Zuschlagsart, und mit `derivationBasis = calendarDay` wäre er rechenbar — **Kapitel 3 führt aber keinen Kalender**. Feiertage sind bundeslandabhängig, und maßgeblich ist das Land des **Einsatzorts** (3.1, Standort), nicht das des Entleihers oder des Verleihers. Denkbar: ein Katalog je Bundesland als Konfiguration am Standort, ein Zukauf, oder die Erfassung als `declared` je Position. Bis zur Antwort bleibt ein Feiertagszuschlag **nicht ableitbar** und damit `declared` — er ist eine Angabe, die die freigebende Stufe mitentscheidet (4.4). | Kapitel 3.1, 3.8 | offen |
 
 | 52 | **Woher kommt der Steuersatz eines Abrechnungsbelegs?** 3.9 macht `taxAmount` zur Pflicht und zu einem *abgeleiteten* Wert — abgeleitet wird er aber aus einem Satz, den **kein Kapitel führt**. Denkbar: am Rahmenvertrag (3.3, wie die Währung an der Preisliste), am Kunden bzw. Lieferanten (3.1, 3.2), oder je Beleg mit Vorbelegung aus dem Land der Gegenpartei — Letzteres, sobald grenzüberschreitend abgerechnet wird, weil dann Steuerbefreiung und Umkehr der Steuerschuld hinzukommen. Bis zur Antwort führt der Beleg den Satz als **eigene Angabe** (`taxRate`): ein Steuersatz im Code wäre ein Festwert ohne Fundstelle, und 0 % wäre eine stillschweigende Behauptung über die Steuerpflicht. Berührt 1.4 (Zahlungsabwicklung ist nicht im Umfang, die Besteuerung des Belegs aber schon). | Kapitel 3.3, 3.9 | offen |
@@ -5667,5 +5792,7 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 57 | **In welchem Abstand rückt eine Eskalation auf die nächste Stufe?** Für die Anlässe aus Kapitel 5 ist die Stufe durch die **Restzeit** bestimmt (5.4.4, 5.1.6, 5.0). Für die **Prozessfristen** aus 4.0 gibt es nur einen Termin und danach eine Stufenfolge ohne Abstand: „Vertretung → KB → MD" sagt die Reihenfolge, nicht den Takt. | Kapitel 2.4, 3.14, 4.0 | **entschieden:** **Stufenabstand je Anlass** (2.4, Regel 6), Vorbelegungen in der Tabelle 4.0, je Kunde über `processDeadlineConfig` übersteuerbar (2.4, Regel 5). Stufe 1 entsteht mit dem Befund, jede weitere nach einem vollen Abstand; die Stufen sind **kumulativ**, und mehr als die Stufenfolge nennt, gibt es nicht. Die **Vertretung** ist keine eigene Stufe — adressiert wird eine Rolle (3.14), und wer sie vertritt, erhält deren Nachricht über den Zustellweg (Frage 56). |
 | 58 | **Welche Rolle ist „der Antragsteller", wenn eine Person mehrere Rollen in derselben Organisation trägt?** Kapitel 4 adressiert mehrere Nachrichten relativ: „an den Antragsteller" (4.3), „an die erfassende Seite" (4.4), „an den Einsteller" (5.4). 3.14 adressiert aber eine **Rolle in einer Organisation**, nicht eine Person — und 3.11 erlaubt einer Person mehrere Rollenzuweisungen im selben Mandanten. Trägt der Antragsteller `KB` **und** `KG`, ist offen, welche Rolle die Nachricht erhält: beide, die höhere, oder die, in der gehandelt wurde (dann wäre die Rollenzuweisung der Handlung festzuhalten, über den Audit-Eintrag hinaus). Die Umsetzung nimmt bis zur Antwort die **erste** Rolle nach der Reihenfolge in 2.1; die Nachricht bleibt damit in der Organisation, in der gehandelt wurde, und offenbart nichts über 2.3 hinaus. | Kapitel 2.1, 3.11, 3.14, 4.3, 4.4 | offen |
 | 59 | **Gelten gemeindegebundene Feiertage?** Das Bundesland am Standort (3.1) bestimmt die Feiertage der Arbeitstagfristen (4.0). Drei Feiertage gelten aber nur in Teilen eines Landes: das Augsburger Friedensfest (8. August) in der Stadt Augsburg, Mariä Himmelfahrt in den überwiegend katholischen Gemeinden Bayerns, Fronleichnam in einzelnen Gemeinden Sachsens und Thüringens. Nötig wären ein Gemeindeschlüssel am Standort und eine Pflegeliste. Bis zur Antwort rechnet das System sie nicht als Feiertag; eine Prozessfrist endet dort einen Arbeitstag früher als vor Ort. | Kapitel 3.1, 4.0 | **entschieden:** **sie gelten** — alle Feiertage sind zu berücksichtigen, das Augsburger Friedensfest eingeschlossen (fachliche Prüfung, 27.11.2026). Geführt werden sie **am Standort** (`municipalHolidays`, 3.1) und nicht in einer Gemeindeschlüsseltabelle: ob Mariä Himmelfahrt gilt, hängt in Bayern an der Konfession der Mehrheit in über 2 000 Gemeinden, und eine unvollständige Pflegeliste wäre ein stillschweigend falscher Kalender. Das Bundesland bleibt die Plausibilitätsschranke. Umgesetzt und geprüft; 4.0 trägt die drei Zeilen. |
+| 60 | **Welches Zeitmodell gilt für einen Einsatz, wenn der Standort mehrere führt?** Mit der Entscheidung zu *Frage 50* führt der Standort Zeitmodelle (3.8) — ein Werk hat aber in der Regel mehrere, etwa Früh-, Spät- und Nachtschicht. Welches für eine Zeitposition gilt, sagt die Spezifikation nicht: denkbar sind die Zuordnung **am Einsatz** (eine Person arbeitet in einer Schicht), **je Zeitposition** (die erfassende Seite wählt) oder **aus der Lage der Zeiten** abgeleitet (das Modell, dessen Fenster die Position trifft). Davon hängt ab, ob die Sollzeit eines Schichtmodells überhaupt bestimmbar ist. Solange die Frage offen ist, kann das Zeitmodell nicht umgesetzt werden. | Kapitel 3.7, 3.8 | offen |
+| 61 | **Was gilt, wenn die gelieferten Stunden von der Sollzeit des Schichtmodells abweichen?** Bei `recordingMode = shiftSchedule` sind die Stunden die Sollzeit des Fensters (3.8) — „unabhängig um wie viel früher man einstempelt". Mehrarbeit und Fehlzeit gibt es aber: eine Schicht, die zwei Stunden länger ging, und eine, die nach einer Stunde endete. Zu entscheiden ist, ob die Abweichung (a) als eigene Zeitposition neben der Sollzeit erfasst wird, (b) die Sollzeit ersetzt, oder (c) eine Begründungspflicht auslöst. Die Entscheidung zu *Frage 21* (nur produktive Zeiten) schließt eine Abwesenheitsart aus; eine **Mehrarbeits**position ist davon nicht betroffen. Ohne Antwort rechnet ein Schichtmodell jede Schicht gleich lang — und das ist in der Praxis falsch. | Kapitel 3.8, 4.4 | offen |
 
 Neue Fragen werden hier ergänzt, nicht im Code beantwortet.
