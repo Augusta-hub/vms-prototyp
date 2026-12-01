@@ -677,12 +677,61 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
 
   it('verwirft die Stufen beim Nacharbeiten und erzeugt sie beim Einreichen neu', async () => {
     ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
-    ok(await reworkTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(
+      await reworkTimesheet(
+        disponent,
+        { timesheetId: zettel, basis: 'customerJournal', note: 'Journal 2026-11 neu' },
+        HEUTE,
+      ),
+    )
     expect(await status(zettel)).toBe('recorded')
     expect(await prisma.timesheetApproval.count()).toBe(0)
     ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
     expect(await prisma.timesheetApproval.count()).toBe(2)
     expect(await prisma.timesheetApproval.count({ where: { decision: null } })).toBe(2)
+  })
+
+  it('verweigert die Nacharbeit dem Lieferanten (4.4, Frage 49)', async () => {
+    // Die Nacharbeit ist die Umsetzung einer Kundenentscheidung, keine
+    // Handlung der erfassenden Seite an ihrem eigenen Vorgang.
+    ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
+    const ergebnis = await reworkTimesheet(
+      lieferantDisponent,
+      { timesheetId: zettel, basis: 'customerJournal', note: 'Journal neu' },
+      HEUTE,
+    )
+    expect(ergebnis.ok).toBe(false)
+    expect(await status(zettel)).toBe('rejected')
+  })
+
+  it('verweigert sie ohne Beleg der Grundlage (4.4, Frage 49)', async () => {
+    // Die Grundlage erreicht den Betreiber außerhalb des Systems; ohne Vermerk
+    // steht im Protokoll nur, **dass** er geöffnet hat, nicht **woraufhin**.
+    ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
+    const ergebnis = await reworkTimesheet(
+      disponent,
+      { timesheetId: zettel, basis: 'customerConsent', note: '   ' },
+      HEUTE,
+    )
+    expect(ergebnis.ok).toBe(false)
+    expect(await status(zettel)).toBe('rejected')
+  })
+
+  it('schreibt die Grundlage in das Protokoll (3.12)', async () => {
+    ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
+    ok(
+      await reworkTimesheet(
+        disponent,
+        { timesheetId: zettel, basis: 'customerConsent', note: 'Mail KB vom 03.11.' },
+        HEUTE,
+      ),
+    )
+    const eintrag = await prisma.auditEntry.findFirst({
+      where: { objectType: 'timesheet', statusTo: 'recorded', operation: 'transition' },
+      orderBy: { entryNumber: 'desc' },
+    })
+    expect(eintrag?.reason).toContain('Zustimmung des Kunden')
+    expect(eintrag?.reason).toContain('Mail KB vom 03.11.')
   })
 })
 

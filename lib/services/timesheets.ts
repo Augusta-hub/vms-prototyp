@@ -689,6 +689,7 @@ async function factsFor(
   teile: {
     readonly rejectionReason?: string | null
     readonly entscheideStufe?: number | null
+    readonly reworkAuthorization?: TimesheetFacts['reworkAuthorization']
   } = {},
 ): Promise<TimesheetFacts> {
   const stufen = row.approvals
@@ -740,6 +741,7 @@ async function factsFor(
     submittedById: row.submittedById,
     rejectionReason: teile.rejectionReason ?? null,
     comparableWageUsable: stand.usable,
+    reworkAuthorization: teile.reworkAuthorization ?? null,
     correctionApproved: false,
     evaluationDate,
   }
@@ -888,6 +890,7 @@ const LEERE_ZETTELTATSACHEN: TimesheetFacts = {
   submittedById: null,
   rejectionReason: null,
   comparableWageUsable: true,
+  reworkAuthorization: null,
   correctionApproved: false,
   evaluationDate: new Date(0),
 }
@@ -1672,10 +1675,34 @@ export async function createCorrectionTimesheet(
   )
 }
 
-/** `rejected` → `recorded` (4.4): nacharbeiten. */
+/**
+ * Die beiden Grundlagen der Nacharbeit in Worten (4.4, *Frage 49*) — sie
+ * stehen im Protokoll, und dort muss ohne Kenntnis des Bezeichners lesbar
+ * sein, worauf die Öffnung beruhte.
+ */
+const GRUNDLAGE_TEXT: {
+  readonly [B in NonNullable<TimesheetFacts['reworkAuthorization']>]: string
+} = {
+  customerConsent: 'Zustimmung des Kunden',
+  customerJournal: 'Neues, korrigiertes Stundenjournal des Kunden',
+}
+
+/**
+ * `rejected` → `recorded` (4.4): nacharbeiten.
+ *
+ * **Nur der Betreiber, und nur auf einer Grundlage von der Kundenseite**
+ * (Entscheidung zu *Frage 49*): ihre Zustimmung oder ein neues, korrigiertes
+ * Stundenjournal. Beides erreicht den Betreiber außerhalb des Systems — der
+ * Vermerk ist deshalb eine **Erklärung** der erfassenden Person und wird mit
+ * Begründung protokolliert (3.12), nicht abgeleitet.
+ */
 export async function reworkTimesheet(
   identity: LoadedIdentity,
-  input: { readonly timesheetId: string },
+  input: {
+    readonly timesheetId: string
+    readonly basis: NonNullable<TimesheetFacts['reworkAuthorization']>
+    readonly note: string
+  },
   evaluationDate: Date = new Date(),
 ): Promise<ActionResult> {
   const row = await prisma.timesheet.findUnique({
@@ -1684,7 +1711,18 @@ export async function reworkTimesheet(
   })
   if (row === null) return failure('Unbekannter Stundenzettel.')
 
-  const facts = await factsFor(row, identity, evaluationDate)
+  const vermerk = input.note.trim()
+  if (vermerk === '') {
+    return failure(
+      'Die Grundlage der Nacharbeit ist zu belegen — Zustimmung des Kunden oder Verweis auf ' +
+        'das eingegangene Stundenjournal (4.4, Frage 49).',
+      'SPEC 4.4, rejected → recorded; 3.12',
+    )
+  }
+
+  const facts = await factsFor(row, identity, evaluationDate, {
+    reworkAuthorization: input.basis,
+  })
   const outcome = attemptTransition(TIMESHEET_MODEL, 'rework', {
     currentStatus: row.status as TimesheetState,
     subject: identity.subject,
@@ -1722,6 +1760,7 @@ export async function reworkTimesheet(
           bezug: protokollbezug('timesheet', row.id, row.tenantId),
           userId: identity.user.id,
           occurredAt: evaluationDate,
+          reason: `${GRUNDLAGE_TEXT[input.basis]}: ${vermerk}`,
         }),
       )
     })

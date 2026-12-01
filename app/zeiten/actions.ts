@@ -140,10 +140,28 @@ export async function createCorrectionAction(formData: FormData): Promise<void> 
   )
 }
 
+/**
+ * Gibt einen abgelehnten Zettel zur Nacharbeit frei (4.4).
+ *
+ * Die **Grundlage** ist Pflicht (Entscheidung zu *Frage 49*): Zustimmung des
+ * Kunden oder ein neues, korrigiertes Stundenjournal. Beides erreicht den
+ * Betreiber außerhalb des Systems, der Vermerk ist deshalb eine Eingabe und
+ * keine Ableitung.
+ */
 export async function reworkTimesheetAction(formData: FormData): Promise<void> {
   const { identity, hint } = await currentIdentity()
   if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
-  back(await reworkTimesheet(identity, { timesheetId: text(formData, 'timesheetId') }))
+  const basis = text(formData, 'basis')
+  if (basis !== 'customerConsent' && basis !== 'customerJournal') {
+    back({ ok: false, error: 'Unbekannte Grundlage der Nacharbeit (4.4, Frage 49).' })
+  }
+  back(
+    await reworkTimesheet(identity, {
+      timesheetId: text(formData, 'timesheetId'),
+      basis,
+      note: text(formData, 'note'),
+    }),
+  )
 }
 
 /**

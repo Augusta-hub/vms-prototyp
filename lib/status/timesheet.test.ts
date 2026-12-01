@@ -92,6 +92,7 @@ function facts(overrides: Partial<TimesheetFacts> = {}): TimesheetFacts {
     submittedById: EINREICHER,
     rejectionReason: null,
     comparableWageUsable: true,
+    reworkAuthorization: 'customerConsent',
     correctionApproved: false,
     evaluationDate: TODAY,
     ...overrides,
@@ -432,15 +433,28 @@ describe('Nacharbeiten (rejected → recorded, SPEC 4.4)', () => {
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
   })
 
-  it('verweigert sie dem Lieferanten — Fußnote [20] deckt sie nicht (offene Frage 49)', () => {
-    // 4.4 nennt `LD` in dieser Zeile, die Zelle in 2.2 gibt ihm aber nur
-    // `S[20]`: „Einreichen und Zurückziehen des eigenen Vorgangs". Das
-    // Nacharbeiten ist keines von beiden. Der Übergang nennt die Rolle wie
-    // 4.4, und die Prüffunktion verweigert mit Fundstelle — der Widerspruch
-    // bleibt sichtbar, statt still entschieden zu werden.
+  it('nennt den Lieferanten nicht mehr — die Nacharbeit läuft über den Betreiber (Frage 49)', () => {
+    // Früher nannte 4.4 `LD` hier und die Zelle in 2.2 gab ihm nur `S[20]`:
+    // der Widerspruch wurde als Verweigerung mit Fundstelle sichtbar gehalten.
+    // Mit der Entscheidung zu *Frage 49* steht er nicht mehr am Übergang —
+    // die Verweigerung kommt jetzt eine Schicht früher, aus dem Modell selbst.
     const outcome = nacharbeiten('supplierCoordinator')
-    expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'notPermitted' } })
-    if (!outcome.applied) expect(outcome.rejection.specReference).toContain('Fußnote [20]')
+    expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'roleNotTriggering' } })
+  })
+
+  it('verweigert sie ohne Grundlage von der Kundenseite (Frage 49)', () => {
+    // Zustimmung des Kunden oder ein neues, korrigiertes Journal — ohne das
+    // eine ist die Nacharbeit die Entscheidung des Betreibers über eine
+    // Ablehnung, die ihm nicht gehört.
+    const outcome = nacharbeiten('operatorCoordinator', { reworkAuthorization: null })
+    expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
+    if (!outcome.applied) expect(outcome.rejection.reason).toContain('Stundenjournal')
+  })
+
+  it('trägt beide Grundlagen — Zustimmung und neues Journal', () => {
+    expect(nacharbeiten('operatorCoordinator', { reworkAuthorization: 'customerJournal' })).toMatchObject(
+      { applied: true, to: 'recorded' },
+    )
   })
 
   it('erlaubt dem Lieferanten dagegen das Einreichen — dafür trägt [20] den Zielstatus', () => {

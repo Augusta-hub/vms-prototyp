@@ -404,8 +404,21 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
         <form action={reworkTimesheetAction}>
           <input type="hidden" name="timesheetId" value={zettel.id} />
           <p>
-            <button type="submit">nacharbeiten (4.4)</button>{' '}
-            <span className="hint">Die Freigabeschritte werden dabei verworfen.</span>
+            <label htmlFor={`basis-${zettel.id}`}>Grundlage: </label>
+            <select id={`basis-${zettel.id}`} name="basis" defaultValue="customerJournal">
+              <option value="customerJournal">neues, korrigiertes Stundenjournal des Kunden</option>
+              <option value="customerConsent">Zustimmung des Kunden</option>
+            </select>{' '}
+            <label htmlFor={`note-${zettel.id}`}>Belegt durch: </label>
+            <input id={`note-${zettel.id}`} name="note" size={28} required />{' '}
+            <button type="submit">nacharbeiten (4.4)</button>
+          </p>
+          <p>
+            <span className="hint">
+              Die Nacharbeit läuft über den Betreiber und setzt eine Grundlage von der
+              Kundenseite voraus (Entscheidung zu Frage 49). Die Freigabeschritte werden dabei
+              verworfen.
+            </span>
           </p>
         </form>
       ) : null}

@@ -31,6 +31,9 @@
  * Nicht vorhanden — und damit nicht ausdrückbar:
  *
  *  - **`recorded` → `approved`.** Einreichen und Genehmigen sind getrennt.
+ *  - **Nacharbeit durch den Lieferanten.** Der abgelehnte Zettel wird nur vom
+ *    Betreiber wieder geöffnet, und nur auf einer Grundlage, die von der
+ *    Kundenseite kommt (Entscheidung zu *Frage 49*).
  *  - **Genehmigung durch die erfassende Seite.** Das trifft `LD` und `AN`
  *    immer und den Betreiber dann, wenn er im Namen des Leiharbeitnehmers
  *    erfasst hat ([27]) — die Vorbedingung prüft die Person, nicht die Rolle.
@@ -118,6 +121,14 @@ export interface TimesheetFacts {
 
   /** P4: verwendbares Vergleichsentgelt für den Zeitraum (5.2.1, Q36). */
   readonly comparableWageUsable: boolean
+
+  /**
+   * Grundlage der Nacharbeit nach einer Ablehnung (4.4, Entscheidung zu
+   * *Frage 49*): die Zustimmung des Kunden oder ein neues, korrigiertes
+   * Stundenjournal von ihm. `null` = keine Grundlage, dann bleibt der Zettel
+   * `rejected`.
+   */
+  readonly reworkAuthorization: 'customerConsent' | 'customerJournal' | null
 
   /** Eine Korrekturfassung dieses Zettels ist `approved` (4.4). */
   readonly correctionApproved: boolean
@@ -366,14 +377,33 @@ const TRANSITIONS = {
     ],
   },
 
-  /** `rejected` → `recorded` (4.4): nacharbeiten. */
+  /**
+   * `rejected` → `recorded` (4.4): nacharbeiten.
+   *
+   * **Nur der Betreiber** (Entscheidung zu *Frage 49*). Der Lieferant stand
+   * hier früher mit — 4.4 nannte ihn, Fußnote [20] in 2.2 deckte ihn nicht,
+   * und der Widerspruch wurde als Verweigerung mit Fundstelle sichtbar
+   * gehalten. Er ist entschieden: die Nacharbeit ist die Umsetzung einer
+   * **Kundenentscheidung**, keine Handlung der erfassenden Seite an ihrem
+   * eigenen Vorgang. Deshalb braucht sie auch eine Grundlage von der
+   * Kundenseite — `reworkAuthorization`.
+   */
   rework: {
     from: ['rejected'],
     to: 'recorded',
     label: 'nacharbeiten',
-    roles: ['temporaryWorker', 'supplierCoordinator', 'operatorCoordinator', 'operatorAdmin'],
+    roles: ['operatorCoordinator', 'operatorAdmin'],
     specReference: 'SPEC 4.4, rejected → recorded',
-    preconditions: [periodOpen],
+    preconditions: [
+      periodOpen,
+      {
+        description:
+          'Die Grundlage der Nacharbeit liegt vor: Zustimmung des Kunden oder ein neues, ' +
+          'korrigiertes Stundenjournal von ihm (4.4, Frage 49).',
+        specReference: 'SPEC 4.4, rejected → recorded; Frage 49',
+        isSatisfied: (facts) => facts.reworkAuthorization !== null,
+      },
+    ],
   },
 
   /**
