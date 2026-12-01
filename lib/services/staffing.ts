@@ -118,6 +118,7 @@ import {
 import { DEMAND_REQUEST_MODEL } from '../status/demandRequest'
 import { attemptTransition, isTerminal, transitionsFrom, type TransitionOutcome } from '../status/machine'
 import { concealedFields, project } from '../visibility/projections'
+import { pseudonymVorbelegung } from '../visibility/pseudonym'
 import {
   asFailure,
   assignmentRef,
@@ -1087,7 +1088,15 @@ export async function createCandidate(
   if (input.givenName.trim() === '' || input.familyName.trim() === '') {
     return failure('Vorname und Name sind Pflicht (3.6).')
   }
-  if (input.pseudonym.trim() === '') {
+  // **Vorbelegung statt Verweigerung** (6.4, Bildungsregel): bleibt das Feld
+  // leer, entsteht „Vorname + erster Buchstabe des Nachnamens". Pflicht ist
+  // das Pseudonym weiterhin — es ist jetzt nur ableitbar, und nur aus Namen,
+  // die oben schon als nicht leer geprüft sind.
+  const pseudonym =
+    input.pseudonym.trim() === ''
+      ? pseudonymVorbelegung(input.givenName, input.familyName)
+      : input.pseudonym.trim()
+  if (pseudonym === '') {
     return failure(
       'Das Pseudonym ist Pflicht: es ist die Anzeigeform für das pseudonymisierte Profil (3.6, 6.4).',
       'SPEC 3.6, candidate.pseudonym',
@@ -1108,7 +1117,7 @@ export async function createCandidate(
       decision,
       'create',
       'candidate',
-      `${input.pseudonym.trim()} (Lieferant ${supplier.supplierNumber})`,
+      `${pseudonym} (Lieferant ${supplier.supplierNumber})`,
       identity.tenant.id,
     )
   }
@@ -1126,7 +1135,7 @@ export async function createCandidate(
           familyName: input.familyName.trim(),
           dateOfBirth: input.dateOfBirth,
           placeOfBirth: input.placeOfBirth,
-          pseudonym: input.pseudonym.trim(),
+          pseudonym,
           employmentStatusWithSupplier: input.employmentStatusWithSupplier,
           employedSince: input.employedSince,
           workPermitRequired: input.workPermitRequired,

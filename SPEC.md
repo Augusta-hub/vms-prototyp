@@ -1412,7 +1412,7 @@ ist er im Einsatz (3.7) der Leiharbeitnehmer — dieselbe Person, anderes Objekt
 | Vorname / Name | `givenName` / `familyName` | Text | Pflicht | Klardaten; Sichtbarkeit nach 6.4 |
 | Geburtsdatum | `dateOfBirth` | Datum | Pflicht | nötig für Identitätsabgleich (unten) und Drehtürprüfung (5.3) |
 | Kontaktdaten | `contactData` | E-Mail, Telefon | optional | für den Kunden nur nach Zusage ([23]) |
-| Pseudonym | `pseudonym` | Text | Pflicht | Anzeigeform für das pseudonymisierte Profil (6.4) |
+| Pseudonym | `pseudonym` | Text | Pflicht | Anzeigeform für das pseudonymisierte Profil (6.4); **vorbelegt Vorname + erster Buchstabe des Nachnamens**, überschreibbar durch den Betreiber ([22]) |
 | Qualifikationen | `qualifications` | Liste (Qualifikation, Nachweis) | optional | Nachweise als Dokumente (3.10) |
 | Beschäftigungsverhältnis | `employmentStatusWithSupplier` | `employed`, `applicant` | Pflicht | Überlassung setzt ein Arbeitsverhältnis beim Verleiher voraus; Prüfzeitpunkt in 5.3 |
 | Beschäftigt seit | `employedSince` | Datum | Pflicht bei `employed` | |
@@ -5504,7 +5504,7 @@ AÜG-Regel noch etwas verhindern kann und nach dem keine mehr etwas heilt.
 - 6.2 Verzeichnis der Verarbeitungstätigkeiten (Gliederung) — TODO
 - 6.3 Datenkategorien und Rechtsgrundlagen je Objekt — TODO
 - 6.4 Datenminimierung: welche Kandidatendaten der Kunde überhaupt sieht
-  (Pseudonymisierung von Profilen) — TODO
+  (Pseudonymisierung von Profilen) — **ausgearbeitet**, siehe 6.4 unten
 - 6.5 Löschfristen je Datenkategorie (abgelehnte Kandidaten, beendete
   Einsätze, Abrechnungsbelege mit handels-/steuerrechtlicher
   Aufbewahrungspflicht) — TODO
@@ -5523,6 +5523,59 @@ AÜG-Regel noch etwas verhindern kann und nach dem keine mehr etwas heilt.
   Betreiber des Mailwegs ist damit Auftragsverarbeiter und unterliegt AVV und
   Serverstandort wie der Hoster selbst (*offene Frage 2*).
 - 6.10 Umgang mit Testdaten (nur synthetisch, siehe CLAUDE.md) — TODO
+
+### 6.4 Datenminimierung am Profilvorschlag
+
+**Gegenstand.** Welche Angaben zu einer Person der **Kunde** sieht, solange der
+Profilvorschlag die Offenlegungsstufe `pseudonymized` trägt — also **vor** der
+Zusage (3.6, 4.2.3). Nach der Zusage braucht der Entleiher die Klardaten: er
+führt die Person fachlich, unterweist sie und trägt die Arbeitsschutzpflichten.
+
+**Die Liste** (Entscheidung zu *Frage 40*, fachliche Prüfung vom 27.11.2026):
+
+| Angabe | Vor der Zusage | Bezeichner (3.6) |
+|---|---|---|
+| Vorname | **sichtbar** | `givenName` |
+| Nachname | **verdeckt** | `familyName`, `name` |
+| Erster Buchstabe des Nachnamens | **sichtbar** — über das Pseudonym | `pseudonym` |
+| Geburtsdatum | **sichtbar** | `dateOfBirth` |
+| Geburtsort | **sichtbar** | `placeOfBirth` |
+| Kontaktdaten | **verdeckt** | `contactEmail`, `contactPhone`, `contactData` |
+| Erklärung zur Vorbeschäftigung | **sichtbar** | `previousEmployment*` |
+| Qualifikationen | **sichtbar** | 3.10 |
+| Verfügbarkeit | **sichtbar** | `availableFrom` |
+| Kandidatennummer des Lieferanten | **dauerhaft verdeckt** | `candidateNumber` |
+| Personenidentität | **dauerhaft verdeckt** | `workerIdentityId` ([43]) |
+
+Die **Lieferantenidentität** ist sichtbar und hängt nicht an der Stufe
+(Entscheidung zu *Frage 11*).
+
+**Bildungsregel des Pseudonyms.** Vorbelegt ist **Vorname + erster Buchstabe
+des Nachnamens** („Ahmet G.“). Das Pseudonym ist der Platz, an dem die Initiale
+sichtbar wird — das Feld `familyName` bleibt verdeckt, damit nicht zwei Wege
+zum selben Namen führen. Überschreiben darf es der Betreiber ([22]).
+
+**Die Abwägung, ausdrücklich.** Vorname, Initiale, **volles Geburtsdatum** und
+**Geburtsort** zusammen machen eine Person in der Praxis oft bestimmbar — es
+ist genau der Merkmalssatz, mit dem der Betreiber selbst die Personenidentität
+führt (3.6, *Frage 18*), nur ohne den vollen Nachnamen. Die Pseudonymisierung
+vor der Zusage ist damit eine **Abschwächung der Zuordenbarkeit**, keine
+Anonymisierung; die Angaben bleiben personenbezogene Daten im Sinne der DSGVO,
+und 6.3 bindet sie an ihren Zweck. Die Entscheidung ist bewusst so getroffen:
+der Entleiher trägt die Auswahlverantwortung mit und wählt nach Eignung,
+Verfügbarkeit **und** Vorbeschäftigung (§ 8 Abs. 3, § 1 Abs. 1b AÜG) — ohne
+Geburtsdatum lässt sich eine Vorbeschäftigung beim selben Entleiher
+kundenseitig nicht einmal plausibilisieren. Die strengere Fassung (Geburtsdatum
+nur als Jahr, kein Geburtsort) bleibt als Variante dokumentiert und ist eine
+Konfiguration, keine Umschreibung dieses Kapitels.
+
+**Was die Pseudonymisierung _nicht_ leisten muss.** Sie muss dem Kunden
+**nicht** erlauben zu erkennen, ob derselbe Kandidat ihm schon einmal
+vorgeschlagen wurde. Dieser Abgleich geschieht **beim Betreiber** über die
+Personenidentität (3.6), die über Lieferanten hinweg verbindet; der
+Doppelvorschlag wird dort sichtbar und nur dort (2.3 Regel 4; 4.2.3). Der Kunde
+erfährt nicht einmal, dass eine Personenidentität existiert ([43]). Eine
+Lockerung der Feldliste ist dafür also nicht erforderlich.
 
 ## 7. Offene Fragen
 
@@ -5568,7 +5621,7 @@ AÜG-Regel noch etwas verhindern kann und nach dem keine mehr etwas heilt.
 | 38 | Wen benennt `createdOnBehalfOf` in 3.4 — den **Auftraggeber** oder den Handelnden? Die Feldbezeichnung („Im Auftrag angelegt von") liest sich wie die handelnde Person, Fußnote [10] verlangt dagegen „die Kennzeichnung des Auftraggebers", und 4.1 macht das Feld bei Anlage durch `MD` zur Pflicht. Beide Angaben sind nötig: der Handelnde steht schon in `createdBy` (3.0). Die Umsetzung führt das Feld deshalb als **Auftraggeber** (den Bedarfsträger des Kunden) und setzt es nur bei Anlage durch den Betreiber. | Kapitel 3.4, 4.1 | offen |
 
 | 39 | **Wie erfasst die beantragende Seite einen Antrag auf vorzeitige Beendigung — und wo steht die Genehmigung der Kundenseite?** 4.3.1 gibt dem Antrag **keinen** Zustand (der Einsatz läuft weiter), 4.3.2 benennt die Lücke ausdrücklich, und die Zeile „Einsatz, Verlängerung, Unterbrechung" in 2.2 gibt `KB` und `LD` nur `L` und `S[25]` — **kein** `Ä`. Damit gibt es für den Antrag weder einen Übergang noch ein Änderungsrecht der antragstellenden Rolle. Zusätzlich führt 3.7 für die Genehmigung durch `KG` **kein Feld**, obwohl 4.3.1 sie bei Antrag der Kundenseite zur Vorbedingung macht. Die Umsetzung lässt den Antrag deshalb über den Betreiber laufen (`recordTerminationRequest` in `lib/services/staffing.ts`, mit Angabe der antragstellenden Person) und trägt die Genehmigung als `terminationApprovedAt` / `terminationApprovedById` über 3.7 hinaus nach. Zu entscheiden: eigener Vorgang analog `assignmentExtension` (dann mit Statusmodell in 4.3), oder Feldsatz mit `Ä[25]` für `KB` und `LD` in 2.2. | Kapitel 2.2, 3.7, 4.3 | **entschieden:** **Feldsatz, kein eigener Vorgang.** Das Enddatum — den letzten Einsatztag — gibt in der Regel der **Betreiber** ein (fachliche Prüfung, 27.11.2026); der Antrag der Gegenseite erreicht ihn außerhalb des Systems und wird von ihm erfasst, mit Angabe der antragstellenden Person (`terminationRequestedBy`). Ein Antragsvorgang mit eigenem Statusmodell wäre ein Zustand für einen Vorgang, den niemand im System führt. `KB` und `LD` erhalten in 2.2 **kein** `Ä`. Die Genehmigung der Kundenseite trägt 3.7 jetzt als `terminationApprovedAt` / `terminationApprovedById`. |
-| 40 | **Welche Felder umfasst die Datenminimierung aus 6.4 am Profilvorschlag genau?** 3.6 und 4.2.3 legen die Mechanik fest (Offenlegungsstufe, Klardaten erst nach Zusage), Fußnote [23] nennt „pseudonymisiertes Profil" — eine **Feldliste** gibt es nicht, und Kapitel 6.4 ist noch nicht ausgearbeitet. Die Umsetzung verdeckt gegenüber Kundenrollen, solange die Stufe `pseudonymized` ist: Vorname, Name, Geburtsdatum, Geburtsort, Kontaktdaten und die Erklärung zur Vorbeschäftigung; dauerhaft verdeckt bleiben die Lieferantenidentität (Frage 11) und die Personenidentität ([43]). Sichtbar bleiben Pseudonym, Qualifikationen, Verfügbarkeit und der Vorgangsstand. Zu entscheiden ist die Liste mit 6.4 — und ob die Qualifikationen ohne Weiteres pseudonym bleiben (ein seltener Nachweis kann eine Person bestimmbar machen). | Kapitel 3.6, 6.4 | **entschieden:** verdeckt bleiben, solange die Stufe `pseudonymized` ist: **Vorname, Name, Geburtsdatum, Geburtsort, Kontaktdaten** und die **Erklärung zur Vorbeschäftigung**. Sichtbar bleiben **Pseudonym, Qualifikationen, Verfügbarkeit** und der Vorgangsstand — ohne die Qualifikation wäre die Vorlage sinnlos, denn der Kunde soll auswählen. Dauerhaft verdeckt bleibt die Personenidentität ([43]). So ist es umgesetzt; 6.4 übernimmt die Liste. |
+| 40 | **Welche Felder umfasst die Datenminimierung aus 6.4 am Profilvorschlag genau?** 3.6 und 4.2.3 legen die Mechanik fest (Offenlegungsstufe, Klardaten erst nach Zusage), Fußnote [23] nennt „pseudonymisiertes Profil" — eine **Feldliste** gibt es nicht, und Kapitel 6.4 ist noch nicht ausgearbeitet. Die Umsetzung verdeckt gegenüber Kundenrollen, solange die Stufe `pseudonymized` ist: Vorname, Name, Geburtsdatum, Geburtsort, Kontaktdaten und die Erklärung zur Vorbeschäftigung; dauerhaft verdeckt bleiben die Lieferantenidentität (Frage 11) und die Personenidentität ([43]). Sichtbar bleiben Pseudonym, Qualifikationen, Verfügbarkeit und der Vorgangsstand. Zu entscheiden ist die Liste mit 6.4 — und ob die Qualifikationen ohne Weiteres pseudonym bleiben (ein seltener Nachweis kann eine Person bestimmbar machen). | Kapitel 3.6, 6.4 | **entschieden** (korrigiert): verdeckt bleiben vor der Zusage nur **Nachname** und **Kontaktdaten**. Sichtbar sind **Vorname**, der **erste Buchstabe des Nachnamens** (über das Pseudonym), **Geburtsdatum**, **Geburtsort**, die **Erklärung zur Vorbeschäftigung**, **Qualifikationen** und **Verfügbarkeit**. Dauerhaft verdeckt bleiben Kandidatennummer und Personenidentität ([43]). Die Liste und die **Abwägung** stehen jetzt in **6.4**. <br>*Zuvor stand hier die strengere Fassung (Vorname, Geburtsdatum, Geburtsort und Vorbeschäftigung ebenfalls verdeckt). Die fachliche Prüfung vom 27.11.2026 hat sie als falsch markiert: der Kunde wählt nach Eignung, Verfügbarkeit und Vorbeschäftigung aus. 6.4 benennt ausdrücklich, was das für die Bestimmbarkeit bedeutet.* Die Rückfrage aus der Prüfung — wie der Abgleich auf einen schon vorgeschlagenen Kandidaten läuft — ist mit 6.4 beantwortet: **beim Betreiber** über die Personenidentität, nicht beim Kunden. |
 | 41 | Zählt ein **unterbrochener** Einsatz als „wirksamer Einsatz" im Sinne von 4.1? 4.1 nennt bei `inSelection` → `filled` Einsätze „in `planned` oder `active`" und bei `→ cancelled` „kein wirksamer Einsatz"; 4.3.1 beschreibt `interrupted` als laufenden Einsatz, in dem nur keine Arbeitsleistung erbracht wird. Die Umsetzung zählt `planned`, `active` **und** `interrupted` (`submissionAndAssignmentCounts` in `lib/services/demand.ts`), weil sonst eine Anfrage mit laufendem, unterbrochenem Einsatz noch storniert werden könnte. | Kapitel 4.1, 4.3 | offen |
 | 42 | **Darf der Bedarfsträger (`KB`) einen einsatzbezogenen Nachweis selbst einstellen?** 5.4.3 nennt ihn in der Zeile `— → submitted` ausdrücklich unter den auslösenden Rollen („`KB` ([35], einsatzbezogene Nachweise zum eigenen Kunden"), die Zeile „Dokument / Nachweis (3.10)" in 2.2 gibt ihm dagegen nur `L[35]` — **kein** `A`. Beides ist Spezifikation, und eines von beidem ist zu ändern: entweder trägt die Matrix für `KB` ein `A[35]`, oder 5.4.3 streicht ihn und die Unterweisung am Standort wird vom Betreiber oder vom Lieferanten eingestellt. Die Umsetzung nennt die Rolle am Übergang wie 5.4.3 und lässt die Prüffunktion sie anhand von 2.2 verweigern; der Widerspruch wird damit zu einer Verweigerung mit Fundstelle und nicht zu einer stillen Entscheidung (`lib/status/document.ts`). | Kapitel 2.2, 5.4.3 | **entschieden:** **nein** — die Matrix behält recht, 5.4.3 streicht `KB`. Einstellen dürfen `LA`/`LD` (Lieferanten- und Kandidatennachweise) und `MA` (Vertragsunterlagen); die Unterweisung am Standort stellt der **Betreiber** nach Meldung des Kunden ein. Eine Rolle weniger mit Schreibrecht auf Nachweise, und die Prüfkette bleibt beim Betreiber. Der Widerspruch zwischen 2.2 und 5.4.3 ist damit aufgelöst — im Statusmodell nennt der Übergang `KB` nicht mehr. |
 | 43 | **Wo stehen Aufhebungs- und Reaktivierungsgrund des Lieferanten?** 4.6 macht beide zur Vorbedingung („Sperrgrund behoben und **dokumentiert**“, „Begründung Pflicht“) und legt sie als Nebenwirkung in den **Protokolleintrag** — die Attributtabelle in 3.2 führt für beide kein Feld. Ohne Feld wäre die Vorbedingung nicht prüfbar: der Übergang **liest** die Begründung, bevor er sie schreibt, und das Protokoll entsteht erst mit dem vollzogenen Übergang. Die Umsetzung führt sie deshalb als `unblockReason` und `reactivationReason` am Lieferanten (über 3.2 hinaus, wie `terminationApprovedAt` bei 3.7, *Frage 39*) **und** als `reason` im Audit-Eintrag (3.12), der mit diesem Kapitel umgesetzt ist. Die Dokumentation liegt damit an beiden Stellen; zu entscheiden bleibt, ob 3.2 die Felder aufnimmt oder ob der Audit-Eintrag sie allein trägt — dann braucht die Vorbedingung eine andere Tatsache als die eigene Nebenwirkung. | Kapitel 3.2, 3.12, 4.6 | offen |

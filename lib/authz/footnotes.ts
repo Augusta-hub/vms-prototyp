@@ -470,20 +470,24 @@ export const FOOTNOTES = {
           'workerIdentity',
         ]
         if (identified) return alwaysHidden
+        // Die Feldliste steht in **6.4** und ist dort begründet; sie ist
+        // kürzer, als sie es vor der fachlichen Prüfung vom 27.11.2026 war.
+        // Verdeckt sind nur **Nachname und Kontaktdaten**: der Entleiher trägt
+        // die Auswahlverantwortung mit und wählt nach Eignung, Verfügbarkeit
+        // und Vorbeschäftigung (§ 8 Abs. 3, § 1 Abs. 1b AÜG).
+        //
+        // `givenName` bleibt sichtbar, `familyName` nicht — die **Initiale**
+        // des Nachnamens trägt das `pseudonym` (6.4, Bildungsregel). Dass
+        // Vorname, Initiale, Geburtsdatum und Geburtsort zusammen eine Person
+        // oft bestimmbar machen, sagt 6.4 ausdrücklich; es ist eine Abwägung,
+        // kein Versehen.
         return [
           ...alwaysHidden,
-          'givenName',
           'familyName',
           'name',
-          'dateOfBirth',
-          'placeOfBirth',
           'contactEmail',
           'contactPhone',
           'contactData',
-          'previousEmploymentDeclaredAt',
-          'previousEmploymentExisted',
-          'previousEmploymentEndedOn',
-          'previousEmploymentEmployer',
         ]
       },
     },

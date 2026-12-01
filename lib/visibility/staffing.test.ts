@@ -109,18 +109,25 @@ describe('6.4 — der Kunde sieht ein pseudonymisiertes Profil ([23])', () => {
     expect(visible?.qualifications).toBe('Erfahrung Metallmontage')
   })
 
-  it('sieht **keine** Klardaten: Name, Geburtsdatum, Geburtsort, Kontaktdaten', () => {
+  it('sieht **weder Nachname noch Kontaktdaten** — die Liste aus 6.4', () => {
     const visible = project(SUBMISSION, decision)
     if (visible === null) throw new Error('Der vorgelegte Vorschlag muss lesbar sein.')
-    for (const field of [
-      'givenName',
-      'familyName',
-      'dateOfBirth',
-      'placeOfBirth',
-      'contactEmail',
-      'contactPhone',
-    ]) {
+    for (const field of ['familyName', 'name', 'contactEmail', 'contactPhone', 'contactData']) {
       expect(shows(visible, field)).toBe(false)
+    }
+  })
+
+  it('sieht Vorname, Geburtsdatum, Geburtsort und Vorbeschäftigung — so entscheidet 6.4', () => {
+    // Die fachliche Prüfung vom 27.11.2026 hat die strengere Fassung
+    // verworfen: der Entleiher trägt die Auswahlverantwortung mit und wählt
+    // nach Eignung, Verfügbarkeit **und** Vorbeschäftigung (§ 8 Abs. 3,
+    // § 1 Abs. 1b AÜG). Dass diese Angaben zusammen eine Person oft
+    // bestimmbar machen, benennt 6.4 als Abwägung — der Test hält fest,
+    // dass sie **bewusst** sichtbar sind.
+    const visible = project(SUBMISSION, decision)
+    if (visible === null) throw new Error('Der vorgelegte Vorschlag muss lesbar sein.')
+    for (const field of ['givenName', 'dateOfBirth', 'placeOfBirth']) {
+      expect(shows(visible, field)).toBe(true)
     }
   })
 
