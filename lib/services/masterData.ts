@@ -18,7 +18,7 @@
  *     und nicht mitten in der Transaktion: ein verweigerter Versuch würde
  *     seinen eigenen Eintrag zurückrollen.
  */
-import type { FederalState } from '@prisma/client'
+import type { FederalState, MunicipalHoliday } from '@prisma/client'
 import { schreibEintrag } from '../audit/entry'
 import { protokolliere, protokolliereGetrennt } from '../audit/record'
 import { ablehnungsEintrag, uebergangsEintrag } from '../audit/transitions'
@@ -690,6 +690,11 @@ export interface NewSiteInput {
    * geratener Wert.
    */
   readonly federalState: FederalState | null
+  /**
+   * Gemeindegebundene Feiertage dieses Standorts (3.1, 4.0 — *Frage 59*).
+   * Leer = nur die Feiertage des Landes.
+   */
+  readonly municipalHolidays: readonly MunicipalHoliday[]
   readonly standardWeeklyHours: number | null
   readonly safetyBriefingRequired: boolean
   readonly validFrom: Date
@@ -729,6 +734,7 @@ export async function createSite(
           addressCity: input.addressCity.trim(),
           addressCountry: 'DE',
           federalState: input.federalState,
+          municipalHolidays: [...input.municipalHolidays],
           standardWeeklyHours: input.standardWeeklyHours,
           safetyBriefingRequired: input.safetyBriefingRequired,
           validFrom: input.validFrom,

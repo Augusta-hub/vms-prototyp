@@ -828,6 +828,21 @@ model ContactPerson {
 /// Ein Katalog und keine freie Zeichenkette: die Feiertagsregeln in 4.0 hängen
 /// an genau diesen Werten, und ein Tippfehler wäre ein stilles „keine
 /// Landesfeiertage".
+/// Gemeindegebundene Feiertage (SPEC 4.0, Entscheidung zu Frage 59). Sie
+/// gelten **zusaetzlich** zu den Feiertagen des Landes und nur dort, wo der
+/// Standort sie fuehrt.
+enum MunicipalHoliday {
+  /// Augsburger Friedensfest, 8. August — nur Stadt Augsburg (BY).
+  augsburgPeaceFestival
+  /// Mariae Himmelfahrt, 15. August — ueberwiegend katholische Gemeinden in
+  /// Bayern. Im Saarland gilt der Tag landesweit und braucht diese Angabe
+  /// nicht.
+  assumptionDay
+  /// Fronleichnam — einzelne Gemeinden in Sachsen und Thueringen. In sechs
+  /// Laendern gilt der Tag landesweit und braucht diese Angabe nicht.
+  corpusChristi
+}
+
 enum FederalState {
   BW
   BY
@@ -868,6 +883,15 @@ model Site {
   /// Optional, weil ein geratener Wert schlechter wäre als keiner: fehlt es,
   /// gelten nur die bundeseinheitlichen Feiertage (4.0), und das ist sichtbar.
   federalState                    FederalState?
+  /// Gemeindegebundene Feiertage dieses Standorts (3.1, 4.0 — Frage 59). Die
+  /// Angabe steht hier und nicht in einer Gemeindeschluesseltabelle: ob
+  /// Mariae Himmelfahrt gilt, haengt in Bayern an der Konfession der Mehrheit
+  /// in ueber 2 000 Gemeinden, und eine unvollstaendige Tabelle waere ein
+  /// stillschweigend falscher Kalender. Am Standort ist sie pflegbar und
+  /// protokolliert.
+  ///
+  /// Leer = nur die Feiertage des Landes.
+  municipalHolidays               MunicipalHoliday[]
   /// Betriebsvereinbarung (3.1) — Verweis auf `document` (3.10). Das Objekt
   /// ist noch nicht modelliert; bis dahin ein benannter Skalar.
   worksCouncilAgreementRef        String?

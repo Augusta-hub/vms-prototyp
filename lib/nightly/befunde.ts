@@ -45,7 +45,7 @@ import {
 import { REGELWERK, type Regelwerkkonfiguration } from '../aueg/regelwerk'
 import { istVorOderGleich } from '../aueg/kalender'
 import type { Rollenkuerzel } from '../aueg/typen'
-import { arbeitstageSpaeter, arbeitstageZwischen, type Bundesland } from '../process/arbeitstage'
+import { arbeitstageSpaeter, arbeitstageZwischen, type Ortsangabe } from '../process/arbeitstage'
 import { stufenkreis } from '../process/fristen'
 import { ausfallstufe, type Laufstand } from './zeitplan'
 
@@ -676,10 +676,10 @@ function tag(wert: Date): string {
 function arbeitstageSeitFrist(
   frist: string,
   stichtag: Date,
-  land: Bundesland | null,
+  ort: Ortsangabe,
 ): number | null {
   if (istVorOderGleich(tag(stichtag), frist)) return null
-  return Math.max(0, arbeitstageZwischen(frist, tag(stichtag), land) - 1)
+  return Math.max(0, arbeitstageZwischen(frist, tag(stichtag), ort) - 1)
 }
 
 /**
@@ -709,8 +709,11 @@ export interface Anfragelage {
   readonly status: string
   /** `submittedAt` (3.4); ohne ihn ist die Frist nicht zu rechnen. */
   readonly submittedAt: Date | null
-  /** Bundesland des Standorts (3.1) für die Arbeitstage (4.0). */
-  readonly land: Bundesland | null
+  /**
+   * Einsatzort des Standorts (3.1) für die Arbeitstage (4.0) — Land und die
+   * dort geführten gemeindegebundenen Feiertage (*Frage 59*).
+   */
+  readonly land: Ortsangabe
   /** `demandApprovalDeadlineDays` in Arbeitstagen (4.0). */
   readonly fristArbeitstage: number
   /** `demandApprovalEscalationStepDays` in Arbeitstagen (4.0, 2.4 Regel 6). */
@@ -783,7 +786,7 @@ export interface Einladungslage {
   readonly kenntnisFristArbeitstage: number
   /** `invitationViewEscalationStepDays` in Arbeitstagen (4.0). */
   readonly kenntnisStufenabstandArbeitstage: number
-  readonly land: Bundesland | null
+  readonly land: Ortsangabe
   /** `offerDeadlineEscalationStepDays` in Arbeitstagen (4.0). */
   readonly stufenabstandArbeitstage: number
 }
@@ -911,7 +914,7 @@ export interface Vorschlagslage {
   readonly status: string
   /** `releasedToCustomerAt` (3.6). */
   readonly releasedToCustomerAt: Date | null
-  readonly land: Bundesland | null
+  readonly land: Ortsangabe
   /** `submissionFeedbackDeadlineDays` in Arbeitstagen (4.0). */
   readonly fristArbeitstage: number
   /** `submissionFeedbackEscalationStepDays` in Arbeitstagen (4.0). */
@@ -979,7 +982,7 @@ export interface Verlaengerungslage {
   readonly requestedAt: Date
   /** Geplantes Einsatzende (3.7) für die zweite Grenze aus 4.0. */
   readonly plannedEndDate: Date | null
-  readonly land: Bundesland | null
+  readonly land: Ortsangabe
   /** `extensionApprovalDeadlineDays` in Arbeitstagen (4.0). */
   readonly fristArbeitstage: number
   /** `extensionApprovalLatestDaysBeforeEnd` in Kalendertagen (4.0). */

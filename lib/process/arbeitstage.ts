@@ -3,11 +3,20 @@
  * Arbeitstag ist".
  *
  * Ein Arbeitstag ist Montag bis Freitag ohne gesetzlichen Feiertag des
- * maßgeblichen **Bundeslands**. Maßgeblich ist das Land des **Standorts des
- * Vorgangs** (3.1): der Vorgang hat einen Einsatzort, und der ist für alle
- * Beteiligten derselbe — nicht der Sitz des Lieferanten und nicht der des
- * Betreibers. Fehlt das Bundesland, gelten **nur** die bundeseinheitlichen
- * Feiertage.
+ * maßgeblichen **Einsatzorts**. Maßgeblich ist der Standort des **Vorgangs**
+ * (3.1): der Vorgang hat einen Einsatzort, und der ist für alle Beteiligten
+ * derselbe — nicht der Sitz des Lieferanten und nicht der des Betreibers.
+ * Fehlt das Bundesland, gelten **nur** die bundeseinheitlichen Feiertage.
+ *
+ * **Der Ort ist mehr als das Land** (Entscheidung zu *Frage 59*). Drei
+ * Feiertage gelten nur in Teilen eines Landes — das Augsburger Friedensfest,
+ * Mariä Himmelfahrt in überwiegend katholischen Gemeinden Bayerns und
+ * Fronleichnam in einzelnen Gemeinden Sachsens und Thüringens. Sie stehen
+ * deshalb am Standort und nicht in einer Gemeindeschlüsseltabelle: ob Mariä
+ * Himmelfahrt gilt, hängt in Bayern an der Konfession der Mehrheit in über
+ * 2 000 Gemeinden, und eine unvollständige Tabelle wäre ein stillschweigend
+ * falscher Kalender. Am Standort ist die Angabe pflegbar, prüfbar und
+ * protokolliert.
  *
  * **Abgrenzung zu `lib/aueg/kalender.ts`.** Dort wird in **Kalendertagen**
  * gerechnet, und das ausdrücklich: 5.0 schreibt „keine Arbeitstage" für die
@@ -20,6 +29,41 @@
  * falscher Kalender.
  */
 import { istVorOderGleich, tag, tagVersetzt, type Tag } from '../aueg/kalender'
+
+/**
+ * Die gemeindegebundenen Feiertage (4.0, *Frage 59*). Sie gelten **zusätzlich**
+ * zu den Feiertagen des Landes und nur dort, wo der Standort sie führt.
+ */
+export type Gemeindefeiertag = 'augsburgPeaceFestival' | 'assumptionDay' | 'corpusChristi'
+
+/**
+ * Die Werte sind die des Datenmodells (`MunicipalHoliday`, 3.1) — englisch wie
+ * jeder Bezeichner (CLAUDE.md). Eine zweite, deutsche Schreibweise wäre eine
+ * Abbildung, die irgendwann auseinanderläuft.
+ */
+
+/**
+ * Der Einsatzort, soweit der Kalender ihn braucht: Land und die am Standort
+ * geführten gemeindegebundenen Feiertage (3.1).
+ *
+ * Jede Funktion dieses Moduls nimmt **entweder** ein Land **oder** einen Ort.
+ * Das ist kein Entgegenkommen an alte Aufrufstellen, sondern die Aussage, dass
+ * ein Land ein Ort ohne Gemeindefeiertage ist — wer nur das Land kennt,
+ * rechnet richtig, nur eben ohne sie.
+ */
+export interface Kalenderort {
+  readonly land: Bundesland | null
+  readonly gemeindefeiertage: readonly Gemeindefeiertag[]
+}
+
+/** Land oder Ort — siehe `Kalenderort`. */
+export type Ortsangabe = Bundesland | Kalenderort | null
+
+function ortVon(angabe: Ortsangabe): Kalenderort {
+  if (angabe === null) return { land: null, gemeindefeiertage: [] }
+  if (typeof angabe === 'string') return { land: angabe, gemeindefeiertage: [] }
+  return angabe
+}
 
 /** Die 16 Länder in den Kürzeln aus 4.0. */
 export type Bundesland =
@@ -80,16 +124,23 @@ interface Feiertagsregel {
   readonly bussUndBettag?: true
   /** Leer = bundeseinheitlich. */
   readonly laender?: readonly Bundesland[]
+  /**
+   * Gesetzt = gilt nur, wo der Standort diesen Feiertag führt (*Frage 59*).
+   * `laender` bleibt daneben wirksam und ist die Plausibilitätsschranke: ein
+   * Augsburger Friedensfest an einem Standort in Hamburg gibt es nicht.
+   */
+  readonly gemeinde?: Gemeindefeiertag
 }
 
 /**
- * Die Tabelle aus 4.0, Zeile für Zeile.
+ * Die Tabelle aus 4.0, Zeile für Zeile — zuerst die bundeseinheitlichen, dann
+ * die der Länder, zuletzt die **gemeindegebundenen** (*Frage 59*).
  *
- * Gemeindegebundene Feiertage fehlen und zwar absichtlich: das Augsburger
- * Friedensfest, Mariä Himmelfahrt in Teilen Bayerns und Fronleichnam in
- * einzelnen Gemeinden Sachsens und Thüringens hängen an einer Gemeinde, nicht
- * an einem Land (*offene Frage 59*). Eine Frist endet dort einen Arbeitstag
- * früher als vor Ort.
+ * Die drei letzten Zeilen tragen `gemeinde` und greifen nur, wo der Standort
+ * sie führt. Zwei von ihnen stehen auch weiter oben: Mariä Himmelfahrt gilt
+ * im **Saarland** landesweit, Fronleichnam in sechs Ländern — dort braucht es
+ * die Angabe am Standort nicht. Doppelt gezählt wird nichts: das Ergebnis ist
+ * eine Abbildung von Tag auf Namen.
  */
 const FEIERTAGE: readonly Feiertagsregel[] = [
   { name: 'Neujahr', datum: '01-01' },
@@ -113,6 +164,19 @@ const FEIERTAGE: readonly Feiertagsregel[] = [
   },
   { name: 'Allerheiligen', datum: '11-01', laender: ['BW', 'BY', 'NW', 'RP', 'SL'] },
   { name: 'Buß- und Bettag', bussUndBettag: true, laender: ['SN'] },
+  {
+    name: 'Augsburger Friedensfest',
+    datum: '08-08',
+    laender: ['BY'],
+    gemeinde: 'augsburgPeaceFestival',
+  },
+  {
+    name: 'Mariä Himmelfahrt',
+    datum: '08-15',
+    laender: ['BY'],
+    gemeinde: 'assumptionDay',
+  },
+  { name: 'Fronleichnam', ostern: 60, laender: ['SN', 'TH'], gemeinde: 'corpusChristi' },
 ]
 
 function jahrVon(wert: Tag): number {
@@ -140,31 +204,39 @@ function tagDerRegel(regel: Feiertagsregel, jahr: number): Tag {
 }
 
 /**
- * Die Feiertage eines Jahres im angegebenen Land — ohne Land nur die
+ * Die Feiertage eines Jahres am angegebenen Ort — ohne Angabe nur die
  * bundeseinheitlichen (4.0).
  */
-export function feiertage(
-  jahr: number,
-  land: Bundesland | null = null,
-): ReadonlyMap<Tag, string> {
+export function feiertage(jahr: number, angabe: Ortsangabe = null): ReadonlyMap<Tag, string> {
+  const ort = ortVon(angabe)
   const treffer = new Map<Tag, string>()
   for (const regel of FEIERTAGE) {
-    if (regel.laender !== undefined && (land === null || !regel.laender.includes(land))) continue
+    if (
+      regel.laender !== undefined &&
+      (ort.land === null || !regel.laender.includes(ort.land))
+    ) {
+      continue
+    }
+    // Ein gemeindegebundener Feiertag gilt nur, wo der Standort ihn führt
+    // (*Frage 59*) — das Land allein sagt es nicht.
+    if (regel.gemeinde !== undefined && !ort.gemeindefeiertage.includes(regel.gemeinde)) {
+      continue
+    }
     treffer.set(tagDerRegel(regel, jahr), regel.name)
   }
   return treffer
 }
 
-/** Ist dieser Tag im angegebenen Land ein Feiertag (4.0)? */
-export function istFeiertag(wert: Tag, land: Bundesland | null = null): boolean {
-  return feiertage(jahrVon(wert), land).has(wert)
+/** Ist dieser Tag am angegebenen Ort ein Feiertag (4.0)? */
+export function istFeiertag(wert: Tag, angabe: Ortsangabe = null): boolean {
+  return feiertage(jahrVon(wert), angabe).has(wert)
 }
 
-/** Montag bis Freitag und kein Feiertag des Landes (4.0). */
-export function istArbeitstag(wert: Tag, land: Bundesland | null = null): boolean {
+/** Montag bis Freitag und kein Feiertag des Orts (4.0). */
+export function istArbeitstag(wert: Tag, angabe: Ortsangabe = null): boolean {
   const woche = wochentag(wert)
   if (woche === 0 || woche === 6) return false
-  return !istFeiertag(wert, land)
+  return !istFeiertag(wert, angabe)
 }
 
 /**
@@ -178,17 +250,13 @@ export function istArbeitstag(wert: Tag, land: Bundesland | null = null): boolea
  * `anzahl` null oder negativ gibt den Ausgangstag zurück: eine Frist ohne Tage
  * ist am Ausgangstag abgelaufen.
  */
-export function arbeitstageSpaeter(
-  ausgang: Tag,
-  anzahl: number,
-  land: Bundesland | null = null,
-): Tag {
+export function arbeitstageSpaeter(ausgang: Tag, anzahl: number, angabe: Ortsangabe = null): Tag {
   let gezaehlt = 0
   let aktuell = ausgang
   const ziel = Math.floor(anzahl)
   while (gezaehlt < ziel) {
     aktuell = tagVersetzt(aktuell, 1)
-    if (istArbeitstag(aktuell, land)) gezaehlt += 1
+    if (istArbeitstag(aktuell, angabe)) gezaehlt += 1
   }
   return aktuell
 }
@@ -200,17 +268,13 @@ export function arbeitstageSpaeter(
  * Liegt `bis` nicht nach `von`, ist das Ergebnis null: eine Stufe steigt nicht
  * rückwärts.
  */
-export function arbeitstageZwischen(
-  von: Tag,
-  bis: Tag,
-  land: Bundesland | null = null,
-): number {
+export function arbeitstageZwischen(von: Tag, bis: Tag, angabe: Ortsangabe = null): number {
   if (istVorOderGleich(bis, von)) return 0
   let gezaehlt = 0
   let aktuell = von
   while (!istVorOderGleich(bis, aktuell)) {
     aktuell = tagVersetzt(aktuell, 1)
-    if (istArbeitstag(aktuell, land)) gezaehlt += 1
+    if (istArbeitstag(aktuell, angabe)) gezaehlt += 1
   }
   return gezaehlt
 }

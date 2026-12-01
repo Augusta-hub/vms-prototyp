@@ -47,11 +47,29 @@ import {
 } from '../nightly/befunde'
 import { NOTIFICATION_KIND_LABELS } from '../notifications/bezeichnungen'
 import { prozessfristTage, type Prozessfristschluessel } from '../process/fristen'
+import type { Gemeindefeiertag, Kalenderort } from '../process/arbeitstage'
 import { prisma } from '../prisma'
 import { asFailure, failure, notificationRef, success, type ActionResult } from './common'
 import { KUERZEL_JE_ROLLE, ROLLE_JE_KUERZEL, schreibeBenachrichtigung } from './notifications'
 import { runUebergangslauf } from './demand'
 import { postausgangAbarbeiten } from './zustellung'
+
+/**
+ * Der Einsatzort eines Standorts, wie der Arbeitstagkalender ihn braucht —
+ * Land und die dort geführten gemeindegebundenen Feiertage (3.1, 4.0;
+ * Entscheidung zu *Frage 59*).
+ *
+ * Eine Zeile, aber eine eigene Funktion: sie ist die **einzige** Stelle, an
+ * der aus einem Standort ein Kalenderort wird. Vier Befundsucher brauchen ihn,
+ * und ein fünfter, der das Feld vergisst, würde eine Frist einen Arbeitstag
+ * zu früh enden lassen — ohne dass es auffällt.
+ */
+function kalenderort(site: {
+  readonly federalState: Kalenderort['land']
+  readonly municipalHolidays: readonly Gemeindefeiertag[]
+}): Kalenderort {
+  return { land: site.federalState, gemeindefeiertage: site.municipalHolidays }
+}
 
 export interface NightlyRunResult {
   readonly runDate: string
@@ -444,7 +462,7 @@ async function ladeLagen(operatorTenantId: string) {
     where: { status: 'submitted' },
     include: {
       customer: { select: { tenantId: true, processDeadlineConfig: true } },
-      site: { select: { federalState: true } },
+      site: { select: { federalState: true, municipalHolidays: true } },
     },
   })
   const einladungen = await prisma.tenderInvitation.findMany({
@@ -460,7 +478,7 @@ async function ladeLagen(operatorTenantId: string) {
           demandRequest: {
             select: {
               customer: { select: { tenantId: true, processDeadlineConfig: true } },
-              site: { select: { federalState: true } },
+              site: { select: { federalState: true, municipalHolidays: true } },
             },
           },
         },
@@ -473,7 +491,7 @@ async function ladeLagen(operatorTenantId: string) {
       demandRequest: {
         select: {
           customer: { select: { tenantId: true, processDeadlineConfig: true } },
-          site: { select: { federalState: true } },
+          site: { select: { federalState: true, municipalHolidays: true } },
         },
       },
     },
@@ -487,7 +505,7 @@ async function ladeLagen(operatorTenantId: string) {
           tenantId: true,
           plannedEndDate: true,
           customer: { select: { tenantId: true, processDeadlineConfig: true } },
-          site: { select: { federalState: true } },
+          site: { select: { federalState: true, municipalHolidays: true } },
         },
       },
     },
@@ -593,7 +611,7 @@ async function ladeLagen(operatorTenantId: string) {
       customerTenantId: anfrage.customer.tenantId,
       status: anfrage.status,
       submittedAt: anfrage.submittedAt,
-      land: anfrage.site.federalState,
+      land: kalenderort(anfrage.site),
       fristArbeitstage: prozessfristTage(
         anfrage.customer.processDeadlineConfig,
         'demandApprovalDeadlineDays',
@@ -623,7 +641,7 @@ async function ladeLagen(operatorTenantId: string) {
         einladung.tender.demandRequest.customer.processDeadlineConfig,
         'invitationViewEscalationStepDays',
       ),
-      land: einladung.tender.demandRequest.site.federalState,
+      land: kalenderort(einladung.tender.demandRequest.site),
       stufenabstandArbeitstage: prozessfristTage(
         einladung.tender.demandRequest.customer.processDeadlineConfig,
         'offerDeadlineEscalationStepDays',
@@ -636,7 +654,7 @@ async function ladeLagen(operatorTenantId: string) {
       customerTenantId: vorschlag.demandRequest.customer.tenantId,
       status: vorschlag.status,
       releasedToCustomerAt: vorschlag.releasedToCustomerAt,
-      land: vorschlag.demandRequest.site.federalState,
+      land: kalenderort(vorschlag.demandRequest.site),
       fristArbeitstage: prozessfristTage(
         vorschlag.demandRequest.customer.processDeadlineConfig,
         'submissionFeedbackDeadlineDays',
@@ -656,7 +674,7 @@ async function ladeLagen(operatorTenantId: string) {
       status: verlaengerung.status,
       requestedAt: verlaengerung.requestedAt,
       plannedEndDate: verlaengerung.assignment.plannedEndDate,
-      land: verlaengerung.assignment.site.federalState,
+      land: kalenderort(verlaengerung.assignment.site),
       fristArbeitstage: prozessfristTage(
         verlaengerung.assignment.customer.processDeadlineConfig,
         'extensionApprovalDeadlineDays',

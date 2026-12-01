@@ -41,6 +41,22 @@ export const dynamic = 'force-dynamic'
  * nur die bundeseinheitlichen Feiertage (4.0), und das soll man wählen können,
  * ohne es zu raten.
  */
+/**
+ * Die gemeindegebundenen Feiertage (4.0, Entscheidung zu *Frage 59*).
+ *
+ * Drei Zeilen, und mehr werden es nicht: das sind die Tage, die in Deutschland
+ * an einer Gemeinde hängen statt an einem Land. Die Beschreibung nennt, **wo**
+ * sie gelten — sonst kreuzt jemand an, was er nicht prüfen kann.
+ */
+const GEMEINDEFEIERTAGE: readonly { readonly id: string; readonly label: string }[] = [
+  { id: 'augsburgPeaceFestival', label: 'Augsburger Friedensfest (8. August, Stadt Augsburg)' },
+  {
+    id: 'assumptionDay',
+    label: 'Mariä Himmelfahrt (15. August, überwiegend katholische Gemeinden in Bayern)',
+  },
+  { id: 'corpusChristi', label: 'Fronleichnam (einzelne Gemeinden in Sachsen und Thüringen)' },
+]
+
 const BUNDESLAENDER: readonly { readonly id: string; readonly label: string }[] = [
   { id: '', label: '— ohne Land (nur bundeseinheitliche Feiertage)' },
   { id: 'BW', label: 'BW — Baden-Württemberg' },
@@ -154,6 +170,20 @@ export default async function StammdatenPage({
                 label="Bundesland (Feiertage, 4.0)"
                 options={BUNDESLAENDER}
               />
+              <fieldset className="grid">
+                <legend>Gemeindegebundene Feiertage (4.0)</legend>
+                {GEMEINDEFEIERTAGE.map((feiertag) => (
+                  <label key={feiertag.id}>
+                    <input type="checkbox" name="municipalHolidays" value={feiertag.id} />{' '}
+                    {feiertag.label}
+                  </label>
+                ))}
+                <span className="hint">
+                  Nur ankreuzen, wo der Tag an diesem Standort tatsächlich gilt. Mariä
+                  Himmelfahrt gilt im Saarland und Fronleichnam in sechs Ländern ohnehin
+                  landesweit — dort ist die Angabe nicht nötig.
+                </span>
+              </fieldset>
               <Feld name="standardWeeklyHours" label="Regelarbeitszeit (Std./Woche)" />
               <Auswahl
                 name="safetyBriefingRequired"

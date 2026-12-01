@@ -92,9 +92,59 @@ describe('Feiertage je Land (4.0)', () => {
     expect(istFeiertag(tag('2026-11-18'), 'TH')).toBe(false)
   })
 
-  it('zählt Mariä Himmelfahrt im Saarland — in Bayern bleibt es offene Frage 59', () => {
+  it('zählt Mariä Himmelfahrt im Saarland landesweit — in Bayern nur nach Gemeinde', () => {
     expect(istFeiertag(tag('2026-08-15'), 'SL')).toBe(true)
     expect(istFeiertag(tag('2026-08-15'), 'BY')).toBe(false)
+  })
+})
+
+describe('Gemeindegebundene Feiertage (4.0, Frage 59)', () => {
+  // Ein Ort, der den Tag führt, und derselbe Ort ohne ihn — die Angabe am
+  // Standort ist der einzige Unterschied.
+  const augsburg = { land: 'BY', gemeindefeiertage: ['augsburgPeaceFestival'] } as const
+  const muenchen = { land: 'BY', gemeindefeiertage: [] } as const
+
+  it('zählt das Augsburger Friedensfest nur, wo der Standort es führt', () => {
+    expect(istFeiertag(tag('2026-08-08'), augsburg)).toBe(true)
+    expect(istFeiertag(tag('2026-08-08'), muenchen)).toBe(false)
+    expect(istFeiertag(tag('2026-08-08'), 'BY')).toBe(false)
+  })
+
+  it('zählt Mariä Himmelfahrt in einer katholischen Gemeinde Bayerns', () => {
+    const gemeinde = { land: 'BY', gemeindefeiertage: ['assumptionDay'] } as const
+    expect(istFeiertag(tag('2026-08-15'), gemeinde)).toBe(true)
+    expect(istFeiertag(tag('2026-08-15'), muenchen)).toBe(false)
+  })
+
+  it('zählt Fronleichnam in einer Gemeinde Sachsens — 2026 der 4. Juni', () => {
+    const gemeinde = { land: 'SN', gemeindefeiertage: ['corpusChristi'] } as const
+    expect(istFeiertag(tag('2026-06-04'), gemeinde)).toBe(true)
+    expect(istFeiertag(tag('2026-06-04'), { land: 'SN', gemeindefeiertage: [] })).toBe(false)
+  })
+
+  it('trägt die Länderschranke: ein Friedensfest in Hamburg gibt es nicht', () => {
+    const unplausibel = { land: 'HH', gemeindefeiertage: ['augsburgPeaceFestival'] } as const
+    expect(istFeiertag(tag('2026-08-08'), unplausibel)).toBe(false)
+  })
+
+  it('zählt nichts doppelt, wo der Tag ohnehin landesweit gilt', () => {
+    // Fronleichnam gilt in NRW landesweit; die Angabe am Standort ändert
+    // nichts, auch nicht die Zahl der Feiertage.
+    const mit = { land: 'NW', gemeindefeiertage: ['corpusChristi'] } as const
+    expect(feiertage(2026, mit).size).toBe(feiertage(2026, 'NW').size)
+  })
+
+  it('verschiebt eine Frist in Arbeitstagen um den Gemeindefeiertag', () => {
+    // Der 8. August 2026 ist ein Samstag — dort fällt er nicht auf. 2025 war
+    // er ein Freitag: eine Frist von zwei Arbeitstagen ab Mittwoch, dem
+    // 6. August, endet in Augsburg am Montag, sonst am Freitag.
+    expect(arbeitstageSpaeter(tag('2025-08-06'), 2, 'BY')).toBe(tag('2025-08-08'))
+    expect(
+      arbeitstageSpaeter(tag('2025-08-06'), 2, {
+        land: 'BY',
+        gemeindefeiertage: ['augsburgPeaceFestival'],
+      }),
+    ).toBe(tag('2025-08-11'))
   })
 })
 

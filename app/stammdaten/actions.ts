@@ -8,7 +8,7 @@
  * Dienst über `checkPermission` (2.2, 2.3). Scheitert eine Handlung, trägt die
  * Meldung die Begründung mit SPEC-Verweis.
  */
-import { FederalState } from '@prisma/client'
+import { FederalState, MunicipalHoliday } from '@prisma/client'
 import { redirect } from 'next/navigation'
 import { currentIdentity } from '../identity'
 import type { ActionResult } from '../../lib/services/common'
@@ -89,6 +89,20 @@ function bundesland(formData: FormData): FederalState | null {
   return wert !== '' && wert in FederalState ? (wert as FederalState) : null
 }
 
+/**
+ * Die gemeindegebundenen Feiertage aus dem Formular (3.1, 4.0 — *Frage 59*).
+ *
+ * Mehrfachauswahl: `formData.getAll` liefert jeden angekreuzten Wert. Geprüft
+ * wird gegen den Katalog, aus demselben Grund wie beim Bundesland — ein
+ * unbekannter Wert wäre ein stilles „kein Feiertag".
+ */
+function gemeindefeiertage(formData: FormData): readonly MunicipalHoliday[] {
+  return formData
+    .getAll('municipalHolidays')
+    .filter((wert): wert is string => typeof wert === 'string')
+    .filter((wert): wert is MunicipalHoliday => wert in MunicipalHoliday)
+}
+
 export async function createSiteAction(formData: FormData): Promise<void> {
   const { identity, hint } = await currentIdentity()
   if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
@@ -101,6 +115,7 @@ export async function createSiteAction(formData: FormData): Promise<void> {
       addressPostalCode: text(formData, 'addressPostalCode'),
       addressCity: text(formData, 'addressCity'),
       federalState: bundesland(formData),
+      municipalHolidays: gemeindefeiertage(formData),
       standardWeeklyHours: decimal(formData, 'standardWeeklyHours'),
       safetyBriefingRequired: text(formData, 'safetyBriefingRequired') === 'ja',
       validFrom: date(formData, 'validFrom') ?? new Date(),
