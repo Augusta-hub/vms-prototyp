@@ -33,7 +33,7 @@ import {
   baueWelt,
   legeAbrechnungsperiodeAn,
   legeEinsatzAn,
-  legeGenehmigtenZettelAn,
+  legeGenehmigtesJournalAn,
   legeProfilvorschlagAn,
   leereDatenbank,
   tag,
@@ -436,14 +436,14 @@ describe('N3 — Equal-Pay-Fälligkeit (5.0)', () => {
 })
 
 describe('Prozessfristen aus 2.4', () => {
-  it('meldet einen nicht eingereichten Stundenzettel an `LD`', async () => {
+  it('meldet ein nicht eingereichtes Stundenjournal an `LD`', async () => {
     const periode = await legeAbrechnungsperiodeAn(welt, {
       nummer: '2026-10',
       von: tag('2026-10-01'),
       bis: tag('2026-10-31'),
       schlusstermin: tag('2026-11-10'),
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -474,7 +474,7 @@ describe('Prozessfristen aus 2.4', () => {
       bis: tag('2026-10-31'),
       schlusstermin: tag('2026-11-10'),
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -512,7 +512,7 @@ describe('Prozessfristen aus 2.4', () => {
       bis: tag('2026-10-31'),
       schlusstermin: tag('2026-11-10'),
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -528,14 +528,14 @@ describe('Prozessfristen aus 2.4', () => {
     expect(nachrichten.map((n) => n.recipientRoleCode)).toEqual(['supplierCoordinator'])
   })
 
-  it('meldet einen nicht genehmigten Zettel an die Rolle der offenen Stufe', async () => {
+  it('meldet ein nicht genehmigtes Journal an die Rolle der offenen Stufe', async () => {
     const periode = await legeAbrechnungsperiodeAn(welt, {
       nummer: '2026-10',
       von: tag('2026-10-01'),
       bis: tag('2026-10-31'),
       schlusstermin: tag('2026-11-10'),
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-2',
       einsatz,
       periode,
@@ -554,14 +554,14 @@ describe('Prozessfristen aus 2.4', () => {
     expect(nachricht.message).toContain('Genehmigungsfiktion')
   })
 
-  it('genehmigt den Zettel **nicht** — Fristablauf wechselt keinen Status (2.4, Regel 1)', async () => {
+  it('genehmigt das Journal **nicht** — Fristablauf wechselt keinen Status (2.4, Regel 1)', async () => {
     const periode = await legeAbrechnungsperiodeAn(welt, {
       nummer: '2026-10',
       von: tag('2026-10-01'),
       bis: tag('2026-10-31'),
       schlusstermin: tag('2026-11-10'),
     })
-    const zettel = await legeGenehmigtenZettelAn(welt, {
+    const journal = await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-3',
       einsatz,
       periode,
@@ -571,7 +571,7 @@ describe('Prozessfristen aus 2.4', () => {
       status: 'inApproval',
     })
     ok(await runNightly(administrator, HEUTE))
-    expect((await prisma.timesheet.findUniqueOrThrow({ where: { id: zettel } })).status).toBe(
+    expect((await prisma.timesheet.findUniqueOrThrow({ where: { id: journal } })).status).toBe(
       'inApproval',
     )
   })
@@ -618,7 +618,7 @@ describe('Sichtbarkeit der Nachrichten (3.14, Fußnote [47])', () => {
       bis: tag('2026-10-31'),
       schlusstermin: tag('2026-11-10'),
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-LD',
       einsatz,
       periode,

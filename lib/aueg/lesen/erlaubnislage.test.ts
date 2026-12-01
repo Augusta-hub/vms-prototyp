@@ -258,7 +258,7 @@ describe('Prüfzeitraum je Prüfanlass (SPEC 5.0)', () => {
   it('Q38: der Leistungszeitraum des Belegs', () => {
     const lage = lies(
       [
-        'der Einkaufsbeleg zur Periode März 2026 beruht auf genehmigten Stundenzetteln zu Einsätzen über "Rheinpersonal GmbH"',
+        'der Einkaufsbeleg zur Periode März 2026 beruht auf genehmigten Stundenjournalen zu Einsätzen über "Rheinpersonal GmbH"',
         'der Leistungszeitraum ist der 01.03.2026 bis 31.03.2026',
       ],
       ausloeser('der MSP-Disponent den Beleg in den Status "created" überführt', {

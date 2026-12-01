@@ -1,5 +1,5 @@
 /**
- * Statusmodell des Stundenzettels — SPEC **4.4**, Objekte `timesheet` und
+ * Statusmodell des Stundenjournals — SPEC **4.4**, Objekte `timesheet` und
  * `timesheetApproval` (3.8).
  *
  * Zustände: `recorded` → `submitted` → `inApproval` → `approved`, dazu
@@ -25,25 +25,25 @@
  * Prüfung **hinzuzufügen**. Daraus folgen drei Vorbedingungen, die hier stehen
  * und nicht im Dienst: jede Stufenfolge enthält mindestens eine Kundenstufe
  * (`customerStagePresent`), eine offene Stufe wird nur von der Rolle
- * entschieden, der sie zugewiesen ist (`openStageRoleCode`), und wer den Zettel
+ * entschieden, der sie zugewiesen ist (`openStageRoleCode`), und wer das Journal
  * erfasst oder eingereicht hat, entscheidet keine Stufe (2.4, Regel 5).
  *
  * Nicht vorhanden — und damit nicht ausdrückbar:
  *
  *  - **`recorded` → `approved`.** Einreichen und Genehmigen sind getrennt.
- *  - **Nacharbeit durch den Lieferanten.** Der abgelehnte Zettel wird nur vom
+ *  - **Nacharbeit durch den Lieferanten.** Das abgelehnte Journal wird nur vom
  *    Betreiber wieder geöffnet, und nur auf einer Grundlage, die von der
  *    Kundenseite kommt (Entscheidung zu *Frage 49*).
  *  - **Genehmigung durch die erfassende Seite.** Das trifft `LD` und `AN`
  *    immer und den Betreiber dann, wenn er im Namen des Leiharbeitnehmers
  *    erfasst hat ([27]) — die Vorbedingung prüft die Person, nicht die Rolle.
- *  - **Ein Übergang durch Fristablauf.** Ein nicht genehmigter Zettel wird mit
+ *  - **Ein Übergang durch Fristablauf.** Ein nicht genehmigtes Journal wird mit
  *    `closingDate` eskaliert und bleibt in `inApproval`; er gilt **nicht** als
  *    genehmigt (2.4, Regel 1; 4.0, Regel 4). Er kann dadurch die Abrechnung
  *    blockieren — das ist beabsichtigt.
  *  - **`approved` → `recorded` und `approved` → `rejected`.** Nachträgliche
  *    Änderungen laufen ausschließlich über eine Korrekturfassung ([28]).
- *  - **Ein Weg aus `corrected`.** Der ersetzte Zettel bleibt als Beleg der
+ *  - **Ein Weg aus `corrected`.** Das ersetzte Journal bleibt als Beleg der
  *    Historie stehen (4.0, Regel 9).
  *
  * **Endzustände:** `corrected`. `approved` ist ein Ruhezustand — endgültig,
@@ -85,12 +85,12 @@ export interface TimesheetFacts {
   readonly assignmentStatus: 'planned' | 'active' | 'interrupted' | 'completed' | 'terminatedEarly'
   /** Zustand der Abrechnungsperiode (3.9, 4.5). */
   readonly billingPeriodStatus: 'open' | 'closed'
-  /** Gibt es zu Einsatz und Periode schon einen **gültigen** Zettel? (3.13) */
+  /** Gibt es zu Einsatz und Periode schon einen **gültigen** Journals? (3.13) */
   readonly timesheetExistsForPeriod: boolean
 
   // — Einreichen (4.4, recorded → submitted) —
   readonly entryCount: number
-  /** Alle Positionen liegen in `periodFrom` bis `periodTo` des Zettels. */
+  /** Alle Positionen liegen in `periodFrom` bis `periodTo` des Journals. */
   readonly entriesWithinPeriod: boolean
   /** Keine Position fällt in eine laufende Unterbrechung des Einsatzes (4.3). */
   readonly entriesOutsideInterruption: boolean
@@ -108,7 +108,7 @@ export interface TimesheetFacts {
   readonly remainingOpenStages: number
   /** Trägt mindestens eine Stufe eine Kundenrolle? (2.1, 2.4 Regel 3) */
   readonly customerStagePresent: boolean
-  /** Hat eine Stufe abgelehnt? Dann ist der Zettel `rejected` (4.4). */
+  /** Hat eine Stufe abgelehnt? Dann ist das Journal `rejected` (4.4). */
   readonly anyStageRejected: boolean
 
   // — Vier-Augen-Prinzip (2.4, Regel 5) —
@@ -125,15 +125,15 @@ export interface TimesheetFacts {
   /**
    * Grundlage der Nacharbeit nach einer Ablehnung (4.4, Entscheidung zu
    * *Frage 49*): die Zustimmung des Kunden oder ein neues, korrigiertes
-   * Stundenjournal von ihm. `null` = keine Grundlage, dann bleibt der Zettel
+   * Stundenjournal von ihm. `null` = keine Grundlage, dann bleibt das Journal
    * `rejected`.
    */
   readonly reworkAuthorization: 'customerConsent' | 'customerJournal' | null
 
-  /** Eine Korrekturfassung dieses Zettels ist `approved` (4.4). */
+  /** Eine Korrekturfassung dieses Journals ist `approved` (4.4). */
   readonly correctionApproved: boolean
 
-  /** Stichtag: Prüfzeitraum ist `periodFrom` bis `periodTo` des Zettels (5.0). */
+  /** Stichtag: Prüfzeitraum ist `periodFrom` bis `periodTo` des Journals (5.0). */
   readonly evaluationDate: Date
 }
 
@@ -182,7 +182,7 @@ const openStageIsAssignedToActor: TimesheetPrecondition = {
  */
 const fourEyes: TimesheetPrecondition = {
   description:
-    'Die entscheidende Person hat den Zettel weder erfasst noch eingereicht — ' +
+    'Die entscheidende Person hat das Journal weder erfasst noch eingereicht — ' +
     'Vier-Augen-Prinzip (2.4, Regel 5).',
   specReference: 'SPEC 4.4, Ausgeschlossen; 2.4, Regel 5',
   isSatisfied: (facts) =>
@@ -192,7 +192,7 @@ const fourEyes: TimesheetPrecondition = {
 
 /**
  * Eine abgelehnte Stufe lässt sich nicht übergehen. 4.4 sagt: lehnt eine Stufe
- * ab, ist der Zettel `rejected` und die noch offenen Stufen entfallen — eine
+ * ab, ist das Journal `rejected` und die noch offenen Stufen entfallen — eine
  * folgende Stufe kann die Ablehnung **nicht** aufheben.
  */
 const noStageRejected: TimesheetPrecondition = {
@@ -230,7 +230,7 @@ const TRANSITIONS = {
       },
       {
         description:
-          'Zu Einsatz und Periode gibt es noch keinen gültigen Zettel — genau einer je ' +
+          'Zu Einsatz und Periode gibt es noch kein gültiges Journal — genau einer je ' +
           'Einsatz und Periode (3.13).',
         specReference: 'SPEC 4.4, — → recorded; 3.13',
         isSatisfied: (facts) => !facts.timesheetExistsForPeriod,
@@ -253,7 +253,7 @@ const TRANSITIONS = {
       },
       {
         description:
-          'Alle Zeitpositionen liegen im Zeitraum des Zettels (`periodFrom` bis `periodTo`).',
+          'Alle Zeitpositionen liegen im Zeitraum des Journals (`periodFrom` bis `periodTo`).',
         specReference: 'SPEC 4.4, recorded → submitted',
         isSatisfied: (facts) => facts.entriesWithinPeriod,
       },
@@ -419,7 +419,7 @@ const TRANSITIONS = {
     preconditions: [
       {
         description:
-          'Eine Korrekturfassung mit `correctionOf` auf diesen Zettel ist genehmigt (4.4).',
+          'Eine Korrekturfassung mit `correctionOf` auf dieses Journal ist genehmigt (4.4).',
         specReference: 'SPEC 4.4, approved → corrected',
         isSatisfied: (facts) => facts.correctionApproved,
       },
@@ -434,7 +434,7 @@ export const TIMESHEET_MODEL: StatusModel<
   TimesheetFacts,
   typeof TRANSITIONS
 > = {
-  object: 'Stundenzettel (3.8)',
+  object: 'Stundenjournal (3.8)',
   specReference: 'SPEC 4.4',
   states: ['recorded', 'submitted', 'inApproval', 'approved', 'rejected', 'corrected'],
   // `approved` ist **kein** Endzustand: aus ihm führt `markCorrected` nach

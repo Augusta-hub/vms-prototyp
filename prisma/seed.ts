@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   await prisma.notification.deleteMany()
   await prisma.nightlyRuleRun.deleteMany()
   // 3.8 und 3.9 danach: der Zuschlag hängt an der Zeitposition, diese am
-  // Zettel, der Zettel an Einsatz und Periode — und der **Beleg** am Zettel,
+  // Journal, das Journal an Einsatz und Periode — und der **Beleg** am Journal,
   // deshalb geht er allen voraus.
   await prisma.billingDocumentItem.deleteMany()
   // Der Storno verweist auf den stornierten Beleg (3.9); die Kante wird vor dem
@@ -969,7 +969,7 @@ async function main(): Promise<void> {
   //
   // **Ein Eintrag trägt die Tätigkeit eines Einsatzes wörtlich.** 5.2.4
   // Schritt 1 wählt den Eintrag über die `activityDescription` des Einsatzes;
-  // ohne eine Übereinstimmung sperrt P4 **jede** Zettelgenehmigung (Q36), und
+  // ohne eine Übereinstimmung sperrt P4 **jede** Journalgenehmigung (Q36), und
   // der Beispielstand könnte weder eine Genehmigung noch eine Abrechnung
   // zeigen — und damit auch keine der Warnungen, die 4.7 an diesen Übergängen
   // führt. Die übrigen Einträge bleiben bewusst unpassend: die Sperre aus Q36
@@ -2431,7 +2431,7 @@ async function main(): Promise<void> {
   // Eine zweite ist **vor dem Ende ihres Einsatzes abgelaufen**: E-2026-0005
   // lief bis zum 28.11., die Unterweisung deckt nur bis zum 31.10. Damit ist
   // die Warnung aus **Q37** an echten Daten zu sehen — die Genehmigung eines
-  // Novemberzettels findet statt und meldet den Mangel an `KB` und `LD`
+  // Novemberjournals findet statt und meldet den Mangel an `KB` und `LD`
   // (4.7, 5.4.4). Ohne diesen Fall bliebe die Zeile eine Zusicherung, die man
   // nur im Test sieht.
   const unterweisungen: ReadonlyArray<readonly [string, string, string | null]> = [
@@ -2755,8 +2755,8 @@ async function main(): Promise<void> {
     })
   }
 
-  // Zwei offene Perioden, damit ein Zettel anzulegen ist (3.9). Das Schließen
-  // steht seit der Abrechnung (4.5.1); es verlangt, dass **jeder** Zettel der
+  // Zwei offene Perioden, damit ein Journal anzulegen ist (3.9). Das Schließen
+  // steht seit der Abrechnung (4.5.1); es verlangt, dass **jedes** Journal der
   // Periode entschieden und **jeder** Beleg abgegeben ist (offene Frage 24).
   for (const periode of [
     {

@@ -233,9 +233,9 @@ function bestimmePruefzeitraum(
       const start = zeit.tatsaechlicherBeginn ?? stichtag
       return start === null ? zeit.zeitraum : { von: start, bis: start }
     }
-    // „Stundenzettel (alle Übergänge): periodFrom bis periodTo des Zettels."
+    // „Stundenjournal (alle Übergänge): periodFrom bis periodTo des Journals."
     case 'Q37':
-      return zeit.zettel ?? zeit.periode ?? zeit.zeitraum
+      return zeit.journal ?? zeit.periode ?? zeit.zeitraum
     // „Lieferant onboarding / blocked / inactive → active: Tag des Übergangs."
     case 'Q42':
     case 'Q43':

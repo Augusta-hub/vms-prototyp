@@ -2419,7 +2419,7 @@ model AuditSequence {
 //  - **Frage 5:** Die Freigabestufen sind Konfiguration je Kunde
 //    (`CustomerTimesheetApprovalStage`), nicht Code. Das Rollenkürzel wird
 //    beim Einreichen in den Freigabeschritt **kopiert** — eine spätere
-//    Änderung der Konfiguration darf einen laufenden Zettel nicht umhängen.
+//    Änderung der Konfiguration darf ein laufendes Journal nicht umhängen.
 //  - **Frage 16:** Zwei Erfassungsformen in **einer** Tabelle, Tagessumme oder
 //    Abschnitt. Welche es ist, steht nicht als Spalte da: es folgt daraus, ob
 //    `startTime` und `endTime` gesetzt sind (3.8, `entryForm` ist *abgeleitet*).
@@ -2455,7 +2455,7 @@ enum BillingPeriodStatus {
 
 /// Abrechnungsperiode (`billingPeriod`, SPEC 3.9).
 ///
-/// Hier nur, weil 4.4 sie braucht: ein Stundenzettel gehört zu genau einer
+/// Hier nur, weil 4.4 sie braucht: ein Stundenjournal gehört zu genau einer
 /// Periode, und erfasst wird nur in einer **offenen**. Der Abrechnungsbeleg
 /// und das vollständige Statusmodell sind M6 (3.9, 4.5).
 model BillingPeriod {
@@ -2499,7 +2499,7 @@ model BillingPeriod {
   @@index([status])
 }
 
-/// Zustände des Stundenzettels (3.8, Statusmodell 4.4).
+/// Zustände des Stundenjournals (3.8, Statusmodell 4.4).
 enum TimesheetStatus {
   recorded
   submitted
@@ -2515,7 +2515,7 @@ enum ApprovalDecision {
   rejected
 }
 
-/// Stundenzettel (`timesheet`, SPEC 3.8, Statusmodell 4.4).
+/// Stundenjournal (`timesheet`, SPEC 3.8, Statusmodell 4.4).
 ///
 /// Geführt im **Betreibermandanten**: er verbindet beide Seiten und ist
 /// Grundlage beider Belegseiten (3.8, 3.9).
@@ -2570,12 +2570,12 @@ model Timesheet {
   entries   TimeEntry[]
   approvals TimesheetApproval[]
 
-  /// 1 Stundenzettel : n Belegpositionen (3.9) — die Kundenseite und die
-  /// Lieferantenseite rechnen denselben Zettel ab.
+  /// 1 Stundenjournal : n Belegpositionen (3.9) — die Kundenseite und die
+  /// Lieferantenseite rechnen dasselbe Journal ab.
   billingDocuments     BillingDocument[]     @relation("BillingDocumentTimesheets")
   billingDocumentItems BillingDocumentItem[]
 
-  /// Je Einsatz und Periode genau **ein** Zettel (3.13) — Korrekturfassungen
+  /// Je Einsatz und Periode genau **ein** Journal (3.13) — Korrekturfassungen
   /// bilden eine Kette und sind deshalb über `correctionOfId` abgegrenzt, nicht
   /// über diesen Index. Die Eindeutigkeit prüft der Dienst (4.4).
   @@index([tenantId])
@@ -2926,7 +2926,7 @@ model BillingDocument {
   deactivatedBy   User?     @relation("BillingDocumentDeactivatedBy", fields: [deactivatedById], references: [id])
 
   /// `basedOnTimesheets` (3.9) — mindestens einer, und nur **genehmigte**
-  /// (4.4). Die Positionen verweisen zusätzlich einzeln auf ihren Zettel; diese
+  /// (4.4). Die Positionen verweisen zusätzlich einzeln auf ihr Journal; diese
   /// Kante trägt die Liste, die 3.9 am Beleg führt.
   basedOnTimesheets Timesheet[]           @relation("BillingDocumentTimesheets")
   items             BillingDocumentItem[]
@@ -2942,7 +2942,7 @@ model BillingDocument {
 ///
 /// Unterobjekt des Belegs: es teilt dessen Matrixzeile (2.2, Lesart) und
 /// dessen Mandanten und trägt deshalb keine eigene `tenantId`. Der Verweis auf
-/// den **Stundenzettel** ist Pflicht — er ist die Nachvollziehbarkeit bis zur
+/// das **Stundenjournal** ist Pflicht — er ist die Nachvollziehbarkeit bis zur
 /// Zeiterfassung (3.9).
 model BillingDocumentItem {
   id                String          @id @default(cuid())
@@ -2978,12 +2978,12 @@ model BillingDocumentItem {
   createdBy   User?     @relation("BillingItemCreatedBy", fields: [createdById], references: [id])
   updatedAt   DateTime? @updatedAt
 
-  /// Je Beleg, Zettel und Zuschlagsart **eine** Position: die Grundleistung
+  /// Je Beleg, Journal und Zuschlagsart **eine** Position: die Grundleistung
   /// (ohne Zuschlagsart) und je Zuschlagsart eine. Zwei Positionen über
   /// dieselbe Leistung wären eine doppelte Abrechnung.
   ///
   /// Dieser Index deckt nur die **Zuschlagspositionen**: in SQL sind zwei
-  /// `NULL` verschieden, zwei Grundleistungspositionen zum selben Zettel also
+  /// `NULL` verschieden, zwei Grundleistungspositionen zum selben Journal also
   /// erlaubt — gerade sie soll der Index verhindern. Die Lücke schließt ein
   /// **partieller** Index in der Migration
   /// (`… WHERE "premiumTypeId" IS NULL`), den Prisma nicht ausdrücken kann.
@@ -3021,9 +3021,9 @@ enum NotificationTrigger {
   documentExpiry
   /// N6 (5.5.1): Unterbrechung überschreitet die Drei-Monats-Schwelle.
   interruptionThreshold
-  /// 2.4: Stundenzettel nicht eingereicht (`timesheetSubmissionDeadlineDays`).
+  /// 2.4: Stundenjournal nicht eingereicht (`timesheetSubmissionDeadlineDays`).
   timesheetNotSubmitted
-  /// 2.4: Stundenzettel nicht genehmigt vor Periodenschluss (`closingDate`).
+  /// 2.4: Stundenjournal nicht genehmigt vor Periodenschluss (`closingDate`).
   timesheetNotApproved
   /// 2.4: Abrechnungsbeleg beanstandet und nicht geklärt.
   billingDocumentDisputed

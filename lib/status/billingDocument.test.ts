@@ -94,7 +94,7 @@ function facts(overrides: Partial<BillingDocumentFacts> = {}): BillingDocumentFa
 }
 
 describe('Erstellen (— → created, SPEC 4.5.2)', () => {
-  it('erstellt den Beleg aus genehmigten Zetteln in einer offenen Periode', () => {
+  it('erstellt den Beleg aus genehmigten Journalen in einer offenen Periode', () => {
     const outcome = attemptTransition(BILLING_DOCUMENT_MODEL, 'create', {
       currentStatus: null,
       subject: subject('operatorCoordinator'),
@@ -116,7 +116,7 @@ describe('Erstellen (— → created, SPEC 4.5.2)', () => {
     if (!outcome.applied) expect(outcome.rejection.kind).toBe('precondition')
   })
 
-  it('verweigert ihn ohne Stundenzettel — 3.9 verlangt mindestens einen', () => {
+  it('verweigert ihn ohne Stundenjournal — 3.9 verlangt mindestens einen', () => {
     const outcome = attemptTransition(BILLING_DOCUMENT_MODEL, 'create', {
       currentStatus: null,
       subject: subject('operatorCoordinator'),
@@ -201,7 +201,7 @@ describe('Prüfen (created → inReview, SPEC 4.5.2)', () => {
     expect(outcome.applied).toBe(true)
   })
 
-  it('verweigert sie, wenn die Summen nicht zu den Zetteln passen (4.5.2)', () => {
+  it('verweigert sie, wenn die Summen nicht zu den Journalen passen (4.5.2)', () => {
     const outcome = attemptTransition(BILLING_DOCUMENT_MODEL, 'review', {
       currentStatus: 'created',
       subject: subject('operatorCoordinator'),
@@ -443,7 +443,7 @@ describe('Klären (disputed → inReview, SPEC 4.5.2)', () => {
       currentStatus: 'disputed',
       subject: subject('operatorCoordinator'),
       resource: salesResource('disputed'),
-      facts: facts({ disputeResolutionNote: 'Stunden geprüft, Zettel unverändert.' }),
+      facts: facts({ disputeResolutionNote: 'Stunden geprüft, Journal unverändert.' }),
     })
     expect(outcome.applied).toBe(true)
     if (outcome.applied) expect(outcome.to).toBe('inReview')

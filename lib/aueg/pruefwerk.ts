@@ -689,7 +689,7 @@ function dauerbefund(lage: Kettenprueflage, ergebnis: Dauerergebnis): Befund {
     meldung: feststellung
       ? `${ergebnis.meldung} Der Verstoß liegt in der Vergangenheit; er wird festgestellt und an ` +
         'den MSP-Administrator eskaliert, nicht gesperrt (SPEC 5.5.3, R3). Bereits vollzogene ' +
-        'Übergänge, genehmigte Stundenzettel und freigegebene Belege bleiben wirksam (R4).'
+        'Übergänge, genehmigte Stundenjournale und freigegebene Belege bleiben wirksam (R4).'
       : ergebnis.meldung,
   })
 }

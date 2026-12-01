@@ -46,15 +46,15 @@ describe('Suche nach der Zeile eines Übergangs', () => {
 
   it('liefert nichts für einen Übergang, den 4.7 zu P9 nicht nennt', () => {
     expect(zeileFuerUebergang('P9', 'einsatz', 'active', 'interrupted')).toBeNull()
-    expect(zeileFuerUebergang('P9', 'stundenzettel', 'inApproval', 'approved')).toBeNull()
+    expect(zeileFuerUebergang('P9', 'stundenjournal', 'inApproval', 'approved')).toBeNull()
   })
 
   it('liefert nichts für einen Übergang, den 4.7 einer Prüfung nicht zuordnet', () => {
     // Mit P7 und P8 sind alle elf Prüfungen abgeschrieben. Geprüft wird jetzt
     // die andere Richtung: eine Zeile entsteht nicht dadurch, dass es die
-    // Prüfung gibt. 4.7 nennt P8 nicht am Stundenzettel und P7 nicht an der
+    // Prüfung gibt. 4.7 nennt P8 nicht am Stundenjournal und P7 nicht an der
     // Bedarfsanfrage `draft` → `submitted`.
-    expect(zeileFuerUebergang('P8', 'stundenzettel', 'inApproval', 'approved')).toBeNull()
+    expect(zeileFuerUebergang('P8', 'stundenjournal', 'inApproval', 'approved')).toBeNull()
     expect(zeileFuerUebergang('P7', 'bedarfsanfrage', 'draft', 'submitted')).toBeNull()
     expect(zeileFuerUebergang('P7', 'profilvorschlag', null, 'accepted')).toBeNull()
   })
@@ -85,10 +85,10 @@ describe('Suche nach der Zeile eines Übergangs', () => {
   it('findet die Zeilen zu P3, P4 und P5 (SPEC 5.2)', () => {
     expect(zeileFuerUebergang('P3', 'einsatz', null, 'completed')?.nummer).toBe('Q27')
     expect(zeileFuerUebergang('P3', 'verlaengerung', 'requested', 'approved')?.nummer).toBe('Q29')
-    expect(zeileFuerUebergang('P3', 'stundenzettel', 'submitted', 'inApproval')?.nummer).toBe('Q34')
+    expect(zeileFuerUebergang('P3', 'stundenjournal', 'submitted', 'inApproval')?.nummer).toBe('Q34')
     expect(zeileFuerUebergang('P4', 'einsatz', null, 'planned')?.nummer).toBe('Q18')
     expect(zeileFuerUebergang('P4', 'einsatz', 'planned', 'active')?.nummer).toBe('Q48')
-    expect(zeileFuerUebergang('P4', 'stundenzettel', 'inApproval', 'approved')?.nummer).toBe('Q36')
+    expect(zeileFuerUebergang('P4', 'stundenjournal', 'inApproval', 'approved')?.nummer).toBe('Q36')
     expect(zeileFuerUebergang('P4', 'beleg', null, 'created')?.nummer).toBe('Q39')
     expect(zeileFuerUebergang('P5', 'einsatz', null, 'planned')?.nummer).toBe('Q19')
     expect(zeileFuerUebergang('P5', 'beleg', null, 'created')?.nummer).toBe('Q40')
@@ -97,7 +97,7 @@ describe('Suche nach der Zeile eines Übergangs', () => {
   it('führt Q36 und Q48 als nicht übersteuerbar (SPEC 5.5.4)', () => {
     // P4 ist nicht übersteuerbar: der Weg ist die Ergänzung des Werts durch den
     // Entleiher, nicht eine Abweichung von der Regel.
-    expect(zeileFuerUebergang('P4', 'stundenzettel', 'inApproval', 'approved')?.nichtUebersteuerbar).toBe(true)
+    expect(zeileFuerUebergang('P4', 'stundenjournal', 'inApproval', 'approved')?.nichtUebersteuerbar).toBe(true)
     expect(zeileFuerUebergang('P4', 'einsatz', 'planned', 'active')?.nichtUebersteuerbar).toBe(true)
   })
 

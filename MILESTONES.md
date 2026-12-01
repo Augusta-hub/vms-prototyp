@@ -215,7 +215,7 @@ Tabelle nieder (siehe [tests/aueg/README.md](tests/aueg/README.md)).
 
 ## M5 — Zeiterfassung und Freigabe 🟨
 
-- ✅ SPEC Kapitel 3.8 und 4.4 ausgearbeitet — Stundenzettel, Freigabeschritt,
+- ✅ SPEC Kapitel 3.8 und 4.4 ausgearbeitet — Stundenjournal, Freigabeschritt,
   Zeitposition und Zuschlagsart samt Statusmodell
 - ✅ **Die drei Fragen entschieden, die M5 blockiert haben** (11.11.2026):
   **Frage 5** — die Freigabestufen sind Konfiguration je Kunde
@@ -229,8 +229,8 @@ Tabelle nieder (siehe [tests/aueg/README.md](tests/aueg/README.md)).
   DSGVO. Neu offen daraus: **Frage 47** (welche Kundenrolle trägt die erste
   Stufe in der Vorbelegung) und **Frage 48** (Rundung der Stunden) — beide
   blockieren die Umsetzung nicht
-- ✅ **Stundenzettel, Zuschläge, Genehmigungsworkflow** (11.11.2026) —
-  Stundenzettel, Zeitposition, Freigabeschritt und Zuschlagsart mit dem
+- ✅ **Stundenjournal, Zuschläge, Genehmigungsworkflow** (11.11.2026) —
+  Stundenjournal, Zeitposition, Freigabeschritt und Zuschlagsart mit dem
   Statusmodell 4.4, dazu die Abrechnungsperiode aus 3.9 in dem Umfang, den 4.4
   braucht (`open`/`closed`; 3.9 nennt das selbst den „fachlichen
   Mindestumfang"). Die Freigabestufen sind **Konfiguration je Kunde** (3.1) und

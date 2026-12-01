@@ -53,8 +53,8 @@ export interface Zeitangaben {
   leistung: Zeitraum | null
   /** Abrechnungsperiode als Monat (3.9), wenn kein Leistungszeitraum genannt ist. */
   periode: Zeitraum | null
-  /** Zeitraum eines Stundenzettels (`periodFrom` / `periodTo`, 3.8). */
-  zettel: Zeitraum | null
+  /** Zeitraum eines Stundenjournals (`periodFrom` / `periodTo`, 3.8). */
+  journal: Zeitraum | null
   angebotsfrist: Tag | null
   uebergangstag: Tag | null
   tatsaechlicherBeginn: Tag | null
@@ -105,7 +105,7 @@ const STANDORT = /Standort(?:s|es)?\s+"([^"]+)"|"(Werk [^"]+)"/g
 
 /** Objektarten, die einen Vorgang mit Status bezeichnen (SPEC Kapitel 4). */
 const VORGANGSWORT =
-  /Bedarfsanfrage|Ausschreibung|Einladung|Profilvorschlag|Einsatz|Einsätze|Verlängerung|Stundenzettel|Beleg/
+  /Bedarfsanfrage|Ausschreibung|Einladung|Profilvorschlag|Einsatz|Einsätze|Verlängerung|Stundenjournal|Beleg/
 
 /** Liest die Teile des Vorgangs, die jede Prüfung braucht. */
 export function leseVorgangslage(
@@ -117,7 +117,7 @@ export function leseVorgangslage(
     geplant: null,
     leistung: null,
     periode: null,
-    zettel: null,
+    journal: null,
     angebotsfrist: null,
     uebergangstag: null,
     tatsaechlicherBeginn: null,
@@ -252,7 +252,7 @@ export function objektartAusSatz(satz: string): Objektart | null {
     [/Einladung/, 'einladung'],
     [/Profilvorschlag/, 'profilvorschlag'],
     [/Verlängerung/, 'verlaengerung'],
-    [/Stundenzettel/, 'stundenzettel'],
+    [/Stundenjournal/, 'stundenjournal'],
     [/\bBeleg\b/, 'beleg'],
     [/\bEinsatz\b|\bEinsätze\b/, 'einsatz'],
     [/\bLieferant\b|\bLieferanten\b/, 'lieferant'],
@@ -268,7 +268,7 @@ export function alsObjektart(wert: string): Objektart {
     'profilvorschlag',
     'einsatz',
     'verlaengerung',
-    'stundenzettel',
+    'stundenjournal',
     'beleg',
     'lieferant',
     'nachweis',
@@ -380,10 +380,10 @@ function leseGesperrtenVorgang(satz: string): Gesperrter | null {
   if (/Wiederaufnahme/.test(satz)) {
     return { objektart: 'einsatz', nachStatus: 'active', vonStatus: 'interrupted' }
   }
-  // Q36: „die Genehmigung des Stundenzettels »SZ-2026-10-001« ist durch die
-  // Prüfung P4 gesperrt". Der Zettel bleibt in `inApproval` (4.0, Regel 5).
-  if (/Genehmigung des Stundenzettels/.test(satz)) {
-    return { objektart: 'stundenzettel', nachStatus: 'approved', vonStatus: 'inApproval' }
+  // Q36: „die Genehmigung des Stundenjournals »SZ-2026-10-001« ist durch die
+  // Prüfung P4 gesperrt". Das Journal bleibt in `inApproval` (4.0, Regel 5).
+  if (/Genehmigung des Stundenjournals/.test(satz)) {
+    return { objektart: 'stundenjournal', nachStatus: 'approved', vonStatus: 'inApproval' }
   }
   if (/Wirksamkeit der Verlängerung/.test(satz)) {
     return { objektart: 'verlaengerung', nachStatus: 'effective', vonStatus: 'approved' }
@@ -435,12 +435,12 @@ function leseZeitangaben(satz: string, zeit: Zeitangaben): void {
     neuerZeitraum(satz, new RegExp(`Leistungen vom ${DATUM} bis (?:zum )?${DATUM}`))
   if (leistung !== null) zeit.leistung = leistung
 
-  // „Sein Zeitraum ist der 01.09.2027 bis 30.09.2027" am Stundenzettel (3.8).
-  const zettel = neuerZeitraum(
+  // „Sein Zeitraum ist der 01.09.2027 bis 30.09.2027" am Stundenjournal (3.8).
+  const journal = neuerZeitraum(
     satz,
     new RegExp(`(?:sein|ihr) Zeitraum ist der ${DATUM} bis (?:zum )?${DATUM}`),
   )
-  if (zettel !== null) zeit.zettel = zettel
+  if (journal !== null) zeit.journal = journal
 
   // „Der Einkaufsbeleg zur Periode Juli 2026" nennt die Abrechnungsperiode
   // (3.9) statt der Tage. Sie ist ein Kalendermonat; 5.0 verlangt für Q38 den

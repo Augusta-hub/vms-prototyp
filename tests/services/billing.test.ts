@@ -3,18 +3,18 @@
  *
  * Was hier geprüft wird und **nirgends sonst**:
  *
- *  - dass die Belegpositionen aus genehmigten Zetteln **entstehen** und keine
- *    Eingabe sind — Menge aus dem Zettel, Preis aus der Preisliste **derselben
+ *  - dass die Belegpositionen aus genehmigten Journalen **entstehen** und keine
+ *    Eingabe sind — Menge aus dem Journal, Preis aus der Preisliste **derselben
  *    Seite**, und die Marge zwischen den Seiten bleibt sichtbar,
- *  - dass **beide Seiten denselben Zettel** abrechnen, dieselbe Seite aber
+ *  - dass **beide Seiten dasselbe Journal** abrechnen, dieselbe Seite aber
  *    nicht zweimal,
  *  - dass die **Belegnummer lückenlos** ist und ein gesperrter Versuch keine
  *    Nummer verbraucht (3.9),
- *  - dass der **Storno** einen Gegenbeleg erzeugt und die Zettel wieder
+ *  - dass der **Storno** einen Gegenbeleg erzeugt und die Journale wieder
  *    abrechenbar macht,
  *  - dass die **Prüffrist** die Beanstandung begrenzt und ihr Ablauf **keinen**
  *    Übergang erzeugt (2.4, Regel 1),
- *  - dass der **Periodenschluss** an einem hängenden Zettel und an einem nicht
+ *  - dass der **Periodenschluss** an einem hängenden Journal und an einem nicht
  *    abgegebenen Beleg scheitert (4.5.1, offene Frage 24),
  *  - dass eine Sperre **nichts schreibt** (4.0, Regel 5) und jeder Schreibweg
  *    seinen Audit-Eintrag trägt (3.12).
@@ -42,7 +42,7 @@ import {
   baueWelt,
   legeAbrechnungsperiodeAn,
   legeEinsatzAn,
-  legeGenehmigtenZettelAn,
+  legeGenehmigtesJournalAn,
   legeZuschlagsartAn,
   legeZuschlagssatzAn,
   leereDatenbank,
@@ -103,9 +103,9 @@ beforeEach(async () => {
   })
 })
 
-/** Ein genehmigter Zettel über 100 Stunden, ohne Zuschlag. */
-async function zettel(nummer = 'SZ-1'): Promise<string> {
-  return legeGenehmigtenZettelAn(welt, {
+/** Ein genehmigtes Journal über 100 Stunden, ohne Zuschlag. */
+async function journal(nummer = 'SZ-1'): Promise<string> {
+  return legeGenehmigtesJournalAn(welt, {
     nummer,
     einsatz,
     periode,
@@ -137,8 +137,8 @@ async function verkaufsbeleg(taxRate = 19): Promise<string> {
 }
 
 describe('Beleg erstellen (4.5.2, — → created)', () => {
-  it('leitet Grundleistung und Summen aus dem Zettel ab', async () => {
-    await zettel()
+  it('leitet Grundleistung und Summen aus dem Journal ab', async () => {
+    await journal()
     const meldung = ok(
       await createBillingDocument(
         administrator,
@@ -168,7 +168,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
   })
 
   it('rechnet die Einkaufsseite mit dem **anderen** Satz — die Differenz ist die Marge', async () => {
-    await zettel()
+    await journal()
     ok(
       await createBillingDocument(
         administrator,
@@ -204,7 +204,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
     })
     await legeZuschlagssatzAn(welt, { artId: art, seite: 'sales', wert: '25.0000' })
     await legeZuschlagssatzAn(welt, { artId: art, seite: 'purchase', wert: '20.0000' })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-N',
       einsatz,
       periode,
@@ -249,7 +249,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
     // Vorbelegungswert der Zuschlagsart tritt nicht ein — er ist keine
     // Vereinbarung zwischen den Parteien.
     const art = await legeZuschlagsartAn(welt, { code: 'ERSCH', grundlage: 'manual' })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-E',
       einsatz,
       periode,
@@ -275,8 +275,8 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
     expect(await prisma.billingDocument.count()).toBe(0)
   })
 
-  it('verweigert ihn ohne genehmigten Zettel und schreibt nichts (4.0, Regel 5)', async () => {
-    await legeGenehmigtenZettelAn(welt, {
+  it('verweigert ihn ohne genehmigten Journal und schreibt nichts (4.0, Regel 5)', async () => {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-OFFEN',
       einsatz,
       periode,
@@ -316,7 +316,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
       bis: tag('2026-09-30'),
       status: 'closed',
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-SEP',
       einsatz,
       periode: geschlossen,
@@ -339,7 +339,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
   })
 
   it('verweigert ihn ohne Steuersatz und nennt offene Frage 52', async () => {
-    await zettel()
+    await journal()
     const ergebnis = await createBillingDocument(
       administrator,
       {
@@ -356,7 +356,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
   })
 
   it('verweigert ihn dem Lieferanten — im Gutschriftverfahren legt er keinen Beleg an ([32])', async () => {
-    await zettel()
+    await journal()
     const ergebnis = await createBillingDocument(
       lieferantDisponent,
       {
@@ -373,7 +373,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
   })
 
   it('verweigert ihn der Kundenseite — `KE` trägt nur `L[2] S[31]`', async () => {
-    await zettel()
+    await journal()
     const ergebnis = await createBillingDocument(
       einkauf,
       {
@@ -389,7 +389,7 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
   })
 
   it('vergibt lückenlose Nummern je Nummernkreis (3.9)', async () => {
-    await zettel('SZ-1')
+    await journal('SZ-1')
     await verkaufsbeleg()
     ok(
       await createBillingDocument(
@@ -412,11 +412,11 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
   })
 })
 
-describe('Derselbe Zettel, zwei Seiten (3.9, 3.3)', () => {
-  it('rechnet denselben Zettel auf beiden Seiten ab, dieselbe Seite aber nicht zweimal', async () => {
-    await zettel()
+describe('Dasselbe Journal, zwei Seiten (3.9, 3.3)', () => {
+  it('rechnet dasselbe Journal auf beiden Seiten ab, dieselbe Seite aber nicht zweimal', async () => {
+    await journal()
     await verkaufsbeleg()
-    // Dieselbe Seite: es bleibt kein Zettel übrig, und ohne Zettel entsteht
+    // Dieselbe Seite: es bleibt kein Journal übrig, und ohne Journal entsteht
     // kein Beleg (3.9 verlangt mindestens einen).
     const zweiter = await createBillingDocument(
       administrator,
@@ -449,7 +449,7 @@ describe('Derselbe Zettel, zwei Seiten (3.9, 3.3)', () => {
   })
 
   it('zählt in den Optionen, was noch abzurechnen ist', async () => {
-    await zettel()
+    await journal()
     const vorher = await loadBillingOptions(administrator)
     expect(vorher.billable).toHaveLength(2)
     expect(vorher.billable.every((zeile) => zeile.timesheetCount === 1)).toBe(true)
@@ -462,7 +462,7 @@ describe('Derselbe Zettel, zwei Seiten (3.9, 3.3)', () => {
 
 describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
   it('führt den Beleg von `created` über `inReview` nach `released`', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await transitionBillingDocument(
@@ -484,7 +484,7 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
   })
 
   it('verweigert die Freigabe durch den Ersteller — Vier-Augen-Prinzip ([30])', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await transitionBillingDocument(
@@ -505,12 +505,12 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
   })
 
   it('verweigert die Prüfung, wenn die Zeiten sich nach der Erstellung geändert haben', async () => {
-    // Der Abgleich aus 4.5.2 läuft gegen den **heutigen** Stand der Zettel.
+    // Der Abgleich aus 4.5.2 läuft gegen den **heutigen** Stand der Journale.
     // Ein Beleg, der nur mit sich selbst stimmig ist, ist nicht abgeglichen.
-    const zettelId = await zettel()
+    const journalId = await journal()
     const beleg = await verkaufsbeleg()
     await prisma.timeEntry.updateMany({
-      where: { timesheetId: zettelId },
+      where: { timesheetId: journalId },
       data: { hours: '90.0000' },
     })
     const ergebnis = await transitionBillingDocument(
@@ -522,7 +522,7 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
   })
 
   it('der Lieferant bestätigt die Gutschrift ([32]) — der Kunde kann das nicht', async () => {
-    await zettel()
+    await journal()
     ok(
       await createBillingDocument(
         administrator,
@@ -571,7 +571,7 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
   })
 
   it('verweigert die Bestätigung eines Verkaufsbelegs — die Verkaufsseite kennt sie nicht', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await transitionBillingDocument(
@@ -598,7 +598,7 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
 
 describe('Beanstanden und klären (4.5.2)', () => {
   async function freigegeben(): Promise<string> {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await transitionBillingDocument(
@@ -701,7 +701,7 @@ describe('Beanstanden und klären (4.5.2)', () => {
         {
           billingDocumentId: beleg,
           transition: 'clarify',
-          disputeResolutionNote: 'Stunden geprüft, Zettel unverändert.',
+          disputeResolutionNote: 'Stunden geprüft, Journal unverändert.',
         },
         HEUTE,
       ),
@@ -745,7 +745,7 @@ describe('Beanstanden und klären (4.5.2)', () => {
 
 describe('Stornieren (4.5.2, 3.9)', () => {
   it('erzeugt einen Stornobeleg mit Gegenbuchung und lückenloser Nummer', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     const meldung = ok(
       await cancelBillingDocument(
@@ -771,8 +771,8 @@ describe('Stornieren (4.5.2, 3.9)', () => {
     expect(Number(original.netAmount) + Number(storno.netAmount)).toBeCloseTo(0, 4)
   })
 
-  it('macht die Stundenzettel wieder abrechenbar', async () => {
-    await zettel()
+  it('macht die Stundenjournale wieder abrechenbar', async () => {
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await cancelBillingDocument(
@@ -802,7 +802,7 @@ describe('Stornieren (4.5.2, 3.9)', () => {
   })
 
   it('verweigert den Storno ohne Begründung und ändert nichts', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     const ergebnis = await cancelBillingDocument(
       administrator,
@@ -817,7 +817,7 @@ describe('Stornieren (4.5.2, 3.9)', () => {
   })
 
   it('verweigert ihn der Kundenseite — [31] gibt `KE` nur die Beanstandung', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     const ergebnis = await cancelBillingDocument(
       einkauf,
@@ -830,7 +830,7 @@ describe('Stornieren (4.5.2, 3.9)', () => {
 
 describe('Sichtbarkeit (2.2, 2.3)', () => {
   it('der Betreiber sieht beide Seiten', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     ok(
       await createBillingDocument(
@@ -849,7 +849,7 @@ describe('Sichtbarkeit (2.2, 2.3)', () => {
   })
 
   it('der Kunde sieht nur seinen Verkaufsbeleg, nicht die Gutschrift', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     ok(
       await createBillingDocument(
@@ -871,7 +871,7 @@ describe('Sichtbarkeit (2.2, 2.3)', () => {
   })
 
   it('der Lieferant sieht nur seine Gutschrift', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     ok(
       await createBillingDocument(
@@ -892,13 +892,13 @@ describe('Sichtbarkeit (2.2, 2.3)', () => {
   })
 
   it('der Bedarfsträger sieht keinen Beleg — `KB` fehlt in der Zeile vollständig', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     expect(await loadBillingDocuments(bedarfstraeger, HEUTE)).toEqual([])
   })
 
   it('ein anderer Lieferant sieht die Gutschrift nicht (2.3)', async () => {
-    await zettel()
+    await journal()
     ok(
       await createBillingDocument(
         administrator,
@@ -918,7 +918,7 @@ describe('Sichtbarkeit (2.2, 2.3)', () => {
 
 describe('Befunde aus Kapitel 5 am Beleg (4.7, Q38 bis Q40)', () => {
   it('trägt Q39 und Q40 auf der Verkaufsseite, Q38 nur auf der Einkaufsseite', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     const verkauf = (await loadBillingDocuments(administrator, HEUTE))[0]
     expect(verkauf?.findings.map((befund) => befund.row)).toEqual(['Q39', 'Q40'])
@@ -942,7 +942,7 @@ describe('Befunde aus Kapitel 5 am Beleg (4.7, Q38 bis Q40)', () => {
   })
 
   it('trägt am Beleg **keine** Sperre — die Leistung ist erbracht (5.5.5)', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     const belege = await loadBillingDocuments(administrator, HEUTE)
     for (const befund of belege[0]?.findings ?? []) {
@@ -955,8 +955,8 @@ describe('Befunde aus Kapitel 5 am Beleg (4.7, Q38 bis Q40)', () => {
       where: { id: einsatz },
       data: { equalPayDueDate: tag('2026-10-10'), comparableWage: null },
     })
-    await zettel()
-    // Die Erstellung gelingt — anders als am Zettel (Q36) ist P4 hier nur eine
+    await journal()
+    // Die Erstellung gelingt — anders als am Journal (Q36) ist P4 hier nur eine
     // Warnung.
     await verkaufsbeleg()
     const belege = await loadBillingDocuments(administrator, HEUTE)
@@ -1055,15 +1055,15 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
     expect(ergebnis.ok).toBe(false)
   })
 
-  it('schließt eine Periode ohne offene Zettel und ohne offene Belege', async () => {
+  it('schließt eine Periode ohne offene Journale und ohne offene Belege', async () => {
     ok(await closeBillingPeriod(administrator, { billingPeriodId: periode }, HEUTE))
     const stand = await prisma.billingPeriod.findUniqueOrThrow({ where: { id: periode } })
     expect(stand.status).toBe('closed')
     expect(stand.closedById).toBe(welt.administrator)
   })
 
-  it('verweigert den Schluss bei einem hängenden Zettel — offene Frage 24', async () => {
-    await legeGenehmigtenZettelAn(welt, {
+  it('verweigert den Schluss bei einem hängenden Journal — offene Frage 24', async () => {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-HAENGT',
       einsatz,
       periode,
@@ -1081,14 +1081,14 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
   })
 
   it('verweigert ihn bei einem nicht abgegebenen Beleg (4.5.1)', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     const ergebnis = await closeBillingPeriod(administrator, { billingPeriodId: periode }, HEUTE)
     expect(ergebnis.ok).toBe(false)
   })
 
   it('lässt ihn zu, sobald der Beleg freigegeben ist', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await transitionBillingDocument(
@@ -1108,7 +1108,7 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
   })
 
   it('lässt ihn auch bei einem **stornierten** Beleg zu (4.5.1)', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await cancelBillingDocument(
@@ -1127,7 +1127,7 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
   })
 
   it('nennt in der Übersicht, was dem Schluss entgegensteht', async () => {
-    await zettel()
+    await journal()
     await verkaufsbeleg()
     const perioden = await loadBillingPeriods(administrator)
     const stand = perioden.find((zeile) => zeile.id === periode)
@@ -1166,7 +1166,7 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
 
 describe('Protokoll (3.12)', () => {
   it('trägt jeden Schreibweg mit Statuswechsel ein', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await transitionBillingDocument(
@@ -1196,7 +1196,7 @@ describe('Protokoll (3.12)', () => {
   })
 
   it('trägt den Storno und den **neuen** Stornobeleg ein', async () => {
-    await zettel()
+    await journal()
     const beleg = await verkaufsbeleg()
     ok(
       await cancelBillingDocument(
@@ -1216,7 +1216,7 @@ describe('Protokoll (3.12)', () => {
   })
 
   it('trägt einen abgelehnten Zugriff ein, ohne etwas zu schreiben (3.12)', async () => {
-    await zettel()
+    await journal()
     const ergebnis = await createBillingDocument(
       einkauf,
       {

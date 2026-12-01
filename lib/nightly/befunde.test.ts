@@ -8,7 +8,7 @@
  * Dazu die drei Dinge, die der Lauf nicht tut: kein Statuswechsel, keine
  * Sperre, keine Genehmigungsfiktion. Die ersten beiden
  * sind Eigenschaften des Ergebnistyps — er kennt `sperre` nicht —, die dritte
- * zeigt die Zeile „Stundenzettel nicht genehmigt".
+ * zeigt die Zeile „Stundenjournal nicht genehmigt".
  *
  * Diese Tests prüfen Anwendungscode und sind **nicht** die AÜG-Regeln; die
  * stehen als Gherkin in tests/aueg/ und werden hier nicht berührt.
@@ -24,8 +24,8 @@ import {
   befundeN3,
   befundeN5,
   befundeN6,
-  befundeZettelNichtEingereicht,
-  befundeZettelNichtGenehmigt,
+  befundeJournalNichtEingereicht,
+  befundeJournalNichtGenehmigt,
   restTage,
   befundeAnfrageOhneFreigabe,
   befundeAusschreibungOhneAngebot,
@@ -38,7 +38,7 @@ import {
   type Verlaengerungslage,
   type Vorschlagslage,
   type Lieferantenzeile,
-  type Zettellage,
+  type Journallage,
 } from './befunde'
 import { REGELWERK } from '../aueg/regelwerk'
 
@@ -92,9 +92,9 @@ function lieferant(overrides: Partial<Lieferantenzeile> = {}): Lieferantenzeile 
   }
 }
 
-function zettel(overrides: Partial<Zettellage> = {}): Zettellage {
+function journal(overrides: Partial<Journallage> = {}): Journallage {
   return {
-    id: 'zettel-1',
+    id: 'journal-1',
     timesheetNumber: 'SZ-0001',
     tenantId: OPERATOR_TENANT,
     customerTenantId: CUSTOMER_TENANT,
@@ -347,13 +347,13 @@ describe('N6 — offene Unterbrechung (P2, SPEC 5.1.4)', () => {
 })
 
 describe('Prozessfristen aus 2.4 und 4.0', () => {
-  // Frist des Zettels: `periodTo` (2026-10-31) + 3 Kalendertage = 2026-11-03.
+  // Frist des Journals: `periodTo` (2026-10-31) + 3 Kalendertage = 2026-11-03.
   // Tag 0 des Befundes ist der erste Tag **danach** (2.4, Regel 6).
   const stufeEinreichung = (stichtag: Date) =>
-    befundeZettelNichtEingereicht([zettel()], stichtag)[0]?.adressaten
+    befundeJournalNichtEingereicht([journal()], stichtag)[0]?.adressaten
 
-  it('meldet einen nicht eingereichten Zettel am ersten Tag nach Fristablauf an `LD`', () => {
-    const befunde = befundeZettelNichtEingereicht([zettel()], DAY('2026-11-04'))
+  it('meldet ein nicht eingereichtes Journal am ersten Tag nach Fristablauf an `LD`', () => {
+    const befunde = befundeJournalNichtEingereicht([journal()], DAY('2026-11-04'))
     expect(befunde).toHaveLength(1)
     expect(befunde[0]?.adressaten).toEqual(['LD'])
     expect(befunde[0]?.pruefung).toBeNull()
@@ -361,8 +361,8 @@ describe('Prozessfristen aus 2.4 und 4.0', () => {
   })
 
   it('meldet nichts vor Fristablauf — auch nicht am Tag des Ablaufs selbst', () => {
-    expect(befundeZettelNichtEingereicht([zettel()], DAY('2026-11-01'))).toEqual([])
-    expect(befundeZettelNichtEingereicht([zettel()], DAY('2026-11-03'))).toEqual([])
+    expect(befundeJournalNichtEingereicht([journal()], DAY('2026-11-01'))).toEqual([])
+    expect(befundeJournalNichtEingereicht([journal()], DAY('2026-11-03'))).toEqual([])
   })
 
   it('nimmt nach je einem Stufenabstand die nächste Stelle **hinzu** (2.4, Regel 6)', () => {
@@ -376,56 +376,56 @@ describe('Prozessfristen aus 2.4 und 4.0', () => {
   })
 
   it('achtet den Stufenabstand des Kunden (4.0, 2.4 Regel 5)', () => {
-    const langsam = zettel({ submissionEscalationStepDays: 5 })
+    const langsam = journal({ submissionEscalationStepDays: 5 })
     const stufe = (stichtag: Date) =>
-      befundeZettelNichtEingereicht([langsam], stichtag)[0]?.adressaten
+      befundeJournalNichtEingereicht([langsam], stichtag)[0]?.adressaten
     expect(stufe(DAY('2026-11-05'))).toEqual(['LD'])
     expect(stufe(DAY('2026-11-09'))).toEqual(['LD', 'LA'])
   })
 
   it('achtet die Frist des Kunden aus `processDeadlineConfig` (4.0, 2.4 Regel 5)', () => {
-    const grosszuegig = zettel({ submissionDeadlineDays: 30 })
-    expect(befundeZettelNichtEingereicht([grosszuegig], STICHTAG)).toEqual([])
+    const grosszuegig = journal({ submissionDeadlineDays: 30 })
+    expect(befundeJournalNichtEingereicht([grosszuegig], STICHTAG)).toEqual([])
   })
 
-  it('meldet nichts zu einem eingereichten Zettel', () => {
-    expect(befundeZettelNichtEingereicht([zettel({ status: 'inApproval' })], STICHTAG)).toEqual([])
+  it('meldet nichts zu einem eingereichten Journal', () => {
+    expect(befundeJournalNichtEingereicht([journal({ status: 'inApproval' })], STICHTAG)).toEqual([])
   })
 
-  it('meldet einen nicht genehmigten Zettel an die Rolle der **offenen Stufe**', () => {
-    const offen = zettel({ status: 'inApproval', openStageRole: 'KB' })
-    const befunde = befundeZettelNichtGenehmigt([offen], DAY('2026-11-11'))
+  it('meldet ein nicht genehmigtes Journal an die Rolle der **offenen Stufe**', () => {
+    const offen = journal({ status: 'inApproval', openStageRole: 'KB' })
+    const befunde = befundeJournalNichtGenehmigt([offen], DAY('2026-11-11'))
     expect(befunde[0]?.adressaten).toEqual(['KB'])
     // Keine Genehmigungsfiktion (2.4, Regel 1).
     expect(befunde[0]?.meldung).toContain('keine** Genehmigungsfiktion')
   })
 
   it('eskaliert die Kundenstufe über `KE` an `MD` (2.4)', () => {
-    const offen = zettel({ status: 'inApproval', openStageRole: 'KB' })
-    const stufe = (stichtag: Date) => befundeZettelNichtGenehmigt([offen], stichtag)[0]?.adressaten
+    const offen = journal({ status: 'inApproval', openStageRole: 'KB' })
+    const stufe = (stichtag: Date) => befundeJournalNichtGenehmigt([offen], stichtag)[0]?.adressaten
     expect(stufe(DAY('2026-11-12'))).toEqual(['KB', 'KE'])
     expect(stufe(DAY('2026-11-13'))).toEqual(['KB', 'KE', 'MD'])
   })
 
   it('eskaliert eine **Betreiberstufe** an `MA` und nicht über den Kunden (2.4)', () => {
-    const offen = zettel({ status: 'inApproval', openStageRole: 'MD' })
-    const stufe = (stichtag: Date) => befundeZettelNichtGenehmigt([offen], stichtag)[0]?.adressaten
+    const offen = journal({ status: 'inApproval', openStageRole: 'MD' })
+    const stufe = (stichtag: Date) => befundeJournalNichtGenehmigt([offen], stichtag)[0]?.adressaten
     expect(stufe(DAY('2026-11-11'))).toEqual(['MD'])
     expect(stufe(DAY('2026-11-12'))).toEqual(['MD', 'MA'])
     expect(stufe(DAY('2026-12-31'))).toEqual(['MD', 'MA'])
   })
 
   it('nennt eine Rolle nicht zweimal — `KE` als offene Stufe eskaliert an `MD`', () => {
-    const offen = zettel({ status: 'inApproval', openStageRole: 'KE' })
-    const stufe = (stichtag: Date) => befundeZettelNichtGenehmigt([offen], stichtag)[0]?.adressaten
+    const offen = journal({ status: 'inApproval', openStageRole: 'KE' })
+    const stufe = (stichtag: Date) => befundeJournalNichtGenehmigt([offen], stichtag)[0]?.adressaten
     expect(stufe(DAY('2026-11-11'))).toEqual(['KE'])
     expect(stufe(DAY('2026-11-12'))).toEqual(['KE', 'MD'])
     expect(stufe(DAY('2026-12-31'))).toEqual(['KE', 'MD'])
   })
 
   it('meldet ihn nicht ohne offene Stufe — es gäbe niemanden zu adressieren', () => {
-    const ohneStufe = zettel({ status: 'inApproval', openStageRole: null })
-    expect(befundeZettelNichtGenehmigt([ohneStufe], STICHTAG)).toEqual([])
+    const ohneStufe = journal({ status: 'inApproval', openStageRole: null })
+    expect(befundeJournalNichtGenehmigt([ohneStufe], STICHTAG)).toEqual([])
   })
 
   it('meldet einen beanstandeten Beleg am Tag der Beanstandung an `MD`', () => {
@@ -772,7 +772,7 @@ describe('Was der Lauf nicht tut (SPEC 5.5.1 c)', () => {
       ...befundeN1([lieferant()], DAY('2027-01-05'), OPERATOR_TENANT),
       ...befundeN2([einsatz({ maxDurationEndDate: DAY('2026-11-01') })], STICHTAG),
       ...befundeN3([einsatz({ equalPayDueDate: DAY('2026-11-01') })], STICHTAG),
-      ...befundeZettelNichtEingereicht([zettel()], STICHTAG),
+      ...befundeJournalNichtEingereicht([journal()], STICHTAG),
     ]
     expect(alle.length).toBeGreaterThan(0)
     for (const befund of alle) {

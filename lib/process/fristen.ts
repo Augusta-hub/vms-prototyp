@@ -15,7 +15,7 @@
  * **Einheit.** Gelesen werden hier **Tage**. Welche Tage, sagt 4.0 je Zeile:
  * Arbeitstage, wo die Frist in Arbeitstagen läuft, sonst Kalendertage. Der
  * nächtliche Lauf wertet bislang nur Anlässe mit **Kalendertagen** aus
- * (Stundenzettel und Abrechnungsbeleg); kommen die Anlässe aus 4.1 und 4.2
+ * (Stundenjournal und Abrechnungsbeleg); kommen die Anlässe aus 4.1 und 4.2
  * hinzu, braucht ihr Takt den Arbeitstagkalender aus `lib/aueg/kalender.ts`.
  */
 
@@ -23,7 +23,7 @@
  * Die Vorbelegungen aus 4.0, je Konfigurationsschlüssel.
  *
  * Enthalten ist, wofür 4.0 eine **Zahl** nennt. Die Genehmigungsfrist eines
- * Stundenzettels fehlt deshalb: ihr Termin ist der `closingDate` der
+ * Stundenjournals fehlt deshalb: ihr Termin ist der `closingDate` der
  * Abrechnungsperiode (3.9) und keine Tageszahl — nur ihr Stufenabstand steht
  * hier. Ebenso die Angebots- und die Bindefrist, die an Objektfeldern hängen.
  */

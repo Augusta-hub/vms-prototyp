@@ -5,6 +5,98 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-01 — Umbenennung Stundenzettel → Stundenjournal
+
+### Gemacht
+
+Die Arbeitseinheit, die der Eintrag von heute Vormittag als nächste nannte.
+Der Fachbegriff ist **Stundenjournal** (Entscheidung zu *Frage 47*); „Stundenzettel"
+kommt in Dokument, Code und Oberfläche nicht mehr vor. Drei Schritte, in dieser
+Reihenfolge:
+
+**1. Bezeichner** — 362 Umbenennungen in 15 Dateien: `zettel` → `journal`,
+`Zettellage` → `Journallage`, `legeGenehmigtenZettelAn` →
+`legeGenehmigtesJournalAn`, `LEERE_ZETTELTATSACHEN` → `LEERE_JOURNALTATSACHEN`,
+die React-Komponente `Zettel` → `Journal`. Dieser Schritt ist **vollständig
+compilergeprüft**: bleibt `tsc` still, ist er konsistent.
+
+Dazu die **Objektart** im AÜG-Querschnitt: `'stundenzettel'` →
+`'stundenjournal'` in `lib/aueg/querschnitt.ts` und im Gherkin-Lauf, samt dem
+Muster `/Stundenzettel/`, das die deutschen Szenariotexte auf diesen Schlüssel
+abbildet. Es ist eine Vokabel im Speicher, keine Spalte in der Datenbank — der
+Audit-Eintrag führt weiter `objectType = 'timesheet'`.
+
+**2. Prosa** — 48 Dateien. Das war die eigentliche Arbeit, denn der Begriff
+**wechselt das Genus**: „der Stundenzettel" (maskulin) wird „das
+Stundenjournal" (neutrum), und der Plural lautet „Journale". Ein Wortersatz
+hätte „mehrere Stundenjournal" und „ein genehmigter Journal" erzeugt. Statt
+dessen eine geordnete Regeltabelle, die Artikel, Demonstrativa,
+Adjektivketten und Numerus mitzieht und den **Genitiv Plural** („der zugrunde
+liegenden Journale" = mehrere) vor dem gleichlautenden Nominativ Singular
+(„das Journal" = eines) prüft.
+
+**3. Durchsicht** — und die war nötig. Siehe unten.
+
+### Der Fehler, der dabei aufgefallen ist
+
+Die Regeltabelle lief, die Testläufe waren grün, und die **Audits meldeten
+nichts**. Beim Lesen des Diffs standen dann Sätze wie „1 Stundenjournale : n
+Zeitpositionen", „Unbekannter Stundenjournal" und „Der ersetzte Journale".
+
+Ursache: jedes Prüfmuster hieß `(?:Stunden)?Journal` — und das trifft
+„Journal" und „StundenJournal", aber **nie** „Stundenjournal" mit kleinem j.
+Die Hälfte aller Fundstellen war für die Prüfung unsichtbar. Richtig ist
+`(?:Stundenj|J)ournal`. Damit gefunden und berichtigt: 13 Kardinalitäten und
+Artikel, 6 Fehlermeldungen der Oberfläche, 19 einzelne Sätze.
+
+**Was daraus folgt:** eine Prüfung, die nichts meldet, ist kein Beweis — sie
+kann auch am falschen Ort suchen. Der Diff-Durchgang hat gefunden, was das
+Muster übersah; ohne ihn wäre die Umbenennung mit falschem Deutsch grün
+durchgelaufen.
+
+Zusätzlich von Hand: 14 maskuline **Pronomen** („er", „ihn" → „es"), vier
+Fundstellen über einen Zeilenumbruch hinweg und ein Possessivpronomen. Die
+vier verbliebenen „er" in der Nähe von „Journal" zeigen auf den Kunden, den
+Beleg, den Verweis und den Vorgang — die bleiben maskulin.
+
+### Entscheidungen
+
+| Thema | Entscheidung | Grund |
+|---|---|---|
+| Bezeichner | `timesheet` bleibt, auch `timesheetApproval` und das Prisma-Modell | „timesheet" trägt beide Benennungen; eine Umbenennung im Datenmodell wäre Aufwand ohne fachlichen Gewinn |
+| Deutsche Bezeichner im Code | ziehen mit (`journal`, `Journallage`, …) | sie sind die deutsche Benennung im Code und sollen nicht auf den alten Begriff zeigen; der Compiler prüft es vollständig |
+| `tests/aueg/*.feature` | mit umbenannt | **keine** Änderung, um einen Test grün zu bekommen (CLAUDE.md, Regel 1), sondern eine Begriffsänderung der Spezifikation. 267 Szenarien, 120 grün, 0 rot — vor und nach der Umbenennung dieselbe Zahl |
+| Migrationsordner | `20261111093518_zeiterfassung_3_8_stundenzettel` bleibt | angewandte Historie: der Name steht in `_prisma_migrations` und darf sich nicht ändern |
+
+### Wo „Stundenzettel" absichtlich stehen bleibt
+
+Fünf Fundstellen, alle gewollt:
+
+- das **Zitat** der fachlichen Prüfung („Stundenzettel an sich gibt es keine …")
+  in SPEC *Frage 47* und im Eintrag von heute Vormittag — ein Zitat wird nicht
+  umgeschrieben,
+- die **Glossarzeile** in 1.5, die den alten Begriff als ältere Benennung nennt,
+- das **Vorwort zu 3.8**, das jetzt in einem Satz sagt, dass er nicht mehr
+  vorkommt,
+- der **Name dieser Arbeitseinheit** im Eintrag von heute Vormittag,
+- der **Migrationsordner**.
+
+### Geprüft
+
+`npx tsc --noEmit` still · `npm test` 1243 · `npm run test:services` 359 ·
+`npm run test:aueg` 267 Szenarien (120 grün, 0 rot) · `npm run build`
+erfolgreich. Alle vier Zahlen sind dieselben wie vor der Umbenennung — das ist
+der Punkt: eine Umbenennung darf nichts bewegen.
+
+### Offen / als Nächstes
+
+Unverändert das, was der Eintrag von heute Vormittag nennt — Zeitmodell und
+Journaleingang (hängen an den Fragen 60 und 61), die drei Schnittstellen aus
+Frage 7, die Fragen 34 und 35 neu stellen, Frage 17, Frage 22, die zwei
+fehlenden Statusmodelle, Kapitel 6 und das Reporting aus 3.15.
+
+---
+
 ## 2026-12-01 — Die fachliche Prüfung ausgewertet (acht Fragen)
 
 ### Gemacht
@@ -242,7 +334,7 @@ sind **32** übrig, davon vier „juristisch zu prüfen" (25–27, 29).
 | Frage | Antwort |
 |---|---|
 | 2 Hoster | **vertagt** — Prototyp läuft lokal; Zustellung und Planer bleiben unkonfiguriert |
-| 4 Zugang für Leiharbeitnehmer | **keiner**; erfasst wird im Namen ([27]), die Zettelfrist beginnt bei `LD` |
+| 4 Zugang für Leiharbeitnehmer | **keiner**; erfasst wird im Namen ([27]), die Journalfrist beginnt bei `LD` |
 | 7 Fremdsysteme | **keine** Schnittstelle; `externalReference` bleibt vorbereitet |
 | 8 Instanzen | **eine** Instanz, getrennt über 2.3 |
 | 11 Lieferantenidentität | **sichtbar** für den Kunden — Umsetzung folgt |
@@ -257,7 +349,7 @@ sind **32** übrig, davon vier „juristisch zu prüfen" (25–27, 29).
 - Kapitel 7 trägt jede Antwort mit Begründung. Dazu sind **alle** Verweise im
   Korpus nachgezogen: Glossar, Blockzitate in 2.0, 3.6, 3.8, 3.12, die
   Fußnoten [4], [6], [15], [27], [38], [45], acht `externalReference`-Zeilen,
-  die Eskalationsanlässe in 2.4 und die Übergänge des Stundenzettels in 4.4.
+  die Eskalationsanlässe in 2.4 und die Übergänge des Stundenjournals in 4.4.
 - **3.9** hat jetzt den Abschnitt „Rundung der Beträge" mit der entschiedenen
   Regel; 3.0 Festlegung 1 verwies dafür schon hierher.
 
@@ -722,12 +814,12 @@ der zuständigen Rolle.
   `billing.ts` sind dadurch verschwunden.
 - **`lib/nightly/befunde.ts`**: die drei Anlässe aus 2.4 bauen ihre Adressaten
   jetzt über `stufenkreis` — `LD` → `LA` → `MD` beim nicht eingereichten
-  Zettel, die offene Freigabestufe → `KE` → `MD` (bei einer Betreiberstufe
+  Journal, die offene Freigabestufe → `KE` → `MD` (bei einer Betreiberstufe
   → `MA`) beim nicht genehmigten, `MD` → `MA` beim beanstandeten Beleg.
 
 ### Entscheidungen
 
-1. **Je Anlass, nicht ein Takt für alle.** Ein Stundenzettel kurz vor
+1. **Je Anlass, nicht ein Takt für alle.** Ein Stundenjournal kurz vor
    Periodenschluss drängt anders als die Prüfung eines Abrechnungsbelegs: dort
    ein Kalendertag, hier sieben.
 2. **Je Kunde übersteuerbar** (2.4, Regel 5) — über `processDeadlineConfig`,
@@ -772,11 +864,11 @@ der zuständigen Rolle.
   durchgelassen", „Tag des Fristablaufs schon Tag 1", „Betreiberstufe
   eskaliert über den Kunden", „Rolle zweimal in der Stufenfolge".
 - Die drei Stufen am echten Vorgang stehen in `tests/services/nightly.test.ts`:
-  ein nicht eingereichter Zettel erreicht am ersten Tag nach Fristablauf nur
+  ein nicht eingereichtes Journal erreicht am ersten Tag nach Fristablauf nur
   `LD`, später `LD`/`LA`/`MD` mit `MD` im Betreibermandanten, und ein
   Stufenabstand von 30 Tagen beim Kunden hält es bei `LD`.
 - Die Oberfläche erklärt den Stufenabstand; am laufenden Prototyp geprüft.
-  Ein Durchlauf mit echten Stufen braucht Stundenzettel, die der Seed nicht
+  Ein Durchlauf mit echten Stufen braucht Stundenjournale, die der Seed nicht
   anlegt — den Weg deckt der Diensttest ab.
 
 ### Offen
@@ -787,7 +879,7 @@ der zuständigen Rolle.
   in 4.0, gelesen werden sie noch nicht — und ihr Takt läuft in
   **Arbeitstagen**, wofür der Lauf den Kalender aus `lib/aueg/kalender.ts`
   braucht.
-- **`AN` bleibt ohne Zugang** (*Frage 4*): beim nicht eingereichten Zettel
+- **`AN` bleibt ohne Zugang** (*Frage 4*): beim nicht eingereichten Journal
   beginnt die Stufenfolge deshalb bei `LD`.
 - Unverändert offen: Mailbetreiber und Planer am Hoster (*Frage 2*),
   Fremdsystem (*Frage 7*), **P7** ohne Rechenweg (*Frage 30*), **Q02** ohne
@@ -1176,10 +1268,10 @@ Nr. 1).
 
 4.7 sagt zu jeder **Warnung**: „Der Übergang findet statt, erzeugt aber eine
 Benachrichtigung an die zuständige Rolle und einen Eskalationsanlass." Die
-vorige Einheit löste das für **P1** am Stundenzettel ein; jetzt tun es alle
+vorige Einheit löste das für **P1** am Stundenjournal ein; jetzt tun es alle
 Warnungen, die ein Fachdienst an seinem Übergang rechnet:
 
-- **Stundenzettel** (4.4): **P3** an Q34, **P10** an Q37 — zusätzlich zu P1 an
+- **Stundenjournal** (4.4): **P3** an Q34, **P10** an Q37 — zusätzlich zu P1 an
   Q33 und Q35. Q34 gehört dem Systemübergang `submitted` → `inApproval` und
   wird jetzt **vor** der Transaktion gerechnet, damit seine Warnung mit ihm
   entsteht und nicht nach ihm.
@@ -1194,7 +1286,7 @@ in Kapitel 5 und in der Regelwerkkonfiguration, nicht im Fachdienst.
 
 Die Belegprüfungen laufen jetzt auf der **Ableitung** statt auf dem
 gespeicherten Beleg: Q38 bis Q40 gehören dem Übergang „— → `created`", und zu
-diesem Zeitpunkt gibt es den Beleg noch nicht. `befunde` nimmt deshalb Zettel-
+diesem Zeitpunkt gibt es den Beleg noch nicht. `befunde` nimmt deshalb Journal-
 und Einsatzkennungen entgegen (`Belegbezug`), nicht die geladene Zeile.
 
 ### Entscheidungen
@@ -1222,7 +1314,7 @@ und Einsatzkennungen entgegen (`Belegbezug`), nicht die geladene Zeile.
    Zeilen im Seed: die Unterweisung von E-2026-0005 läuft vor dem Ende des
    Einsatzes ab (Q37), und **ein** Vergleichsentgelt-Eintrag trägt die
    Tätigkeit eines Einsatzes wörtlich. Ohne den zweiten sperrte P4 jede
-   Genehmigung (Q36) — es gab im Beispielstand keinen genehmigten Zettel, keine
+   Genehmigung (Q36) — es gab im Beispielstand kein genehmigtes Journal, keine
    Abrechnung und damit auch keine der Warnungen zu sehen. Die übrigen Einträge
    bleiben bewusst unpassend: die Sperre aus Q36 ist an ihnen genauso zu sehen.
 
@@ -1250,7 +1342,7 @@ und Einsatzkennungen entgegen (`Belegbezug`), nicht die geladene Zeile.
   Übergang", „P4/P9/P10 geben ihre Adressaten nicht heraus" und vier am Beleg.
   Zwei Mutationen am Filter überlebten zunächst in den Fachdiensten; sie sind
   der Grund, warum er jetzt an **einer** Stelle steht und dort eigene Tests hat.
-- In der Oberfläche: ein Novemberzettel zu E-2026-0005, vom Lieferanten
+- In der Oberfläche: ein Novemberjournal zu E-2026-0005, vom Lieferanten
   erfasst und eingereicht, vom Bedarfsträger und vom Betreiber genehmigt. Die
   Genehmigung erzeugt die Warnung aus Q37 — „Der Nachweis ist am 2026-11-01
   abgelaufen" — an `KB` **und** `LD`, jeden in seiner Organisation, neben der
@@ -1325,8 +1417,8 @@ Migration `20261112170000_benachrichtigung_aus_uebergaengen`.
 ### Offen
 
 - **Die Warnungen aus 4.7 sind erst zur Hälfte angebunden.** Gemeldet wird
-  **P1** am Stundenzettel (Q33 und Q35), weil 5.1.6 für genau diesen Befund
-  die Adressaten nennt. **P3**, **P10** (Zettel) und **P9**, **P4**, **P5**
+  **P1** am Stundenjournal (Q33 und Q35), weil 5.1.6 für genau diesen Befund
+  die Adressaten nennt. **P3**, **P10** (Journal) und **P9**, **P4**, **P5**
   (Beleg) fehlen: ihre Adressaten hängen an einer **Stufe** (5.0 für Equal Pay,
   5.4.4 je Nachweisart), und die trägt der Befund in `TimesheetFinding` bzw.
   in der Belegprüfung nicht. Sie durch `lib/aueg/anbindung.ts` zu führen ist
@@ -1369,8 +1461,8 @@ Der **nächtliche Lauf** aus 5.5.1 c rechnet und meldet: **N1** (P9, Ablauf der
 AÜG-Erlaubnis), **N2** (P1, Höchstüberlassungsdauer), **N3** (P3/P4,
 Equal-Pay-Fälligkeit ohne Vergleichsentgelt), **N5** (P10, Ablauf eines
 Nachweises) und **N6** (P2, Unterbrechung über drei Monate). Dazu drei
-Eskalationsanlässe aus 2.4, die an einer Frist hängen: Stundenzettel nicht
-eingereicht, Stundenzettel nicht genehmigt vor Periodenschluss, Beleg
+Eskalationsanlässe aus 2.4, die an einer Frist hängen: Stundenjournal nicht
+eingereicht, Stundenjournal nicht genehmigt vor Periodenschluss, Beleg
 beanstandet und nicht geklärt.
 
 Damit sie einen Gegenstand haben, führt die Spezifikation jetzt ein Objekt für
@@ -1540,7 +1632,7 @@ belegt; die Fußnoten [30], [31] und [32] sind hinterlegt.
    Zeile **kein** `A`, sondern `L S[33]` — [33] lautet „Öffnen und Schließen".
    Der Übergang trägt deshalb `operation: 'transition'`; ohne diese Angabe
    könnte `MD` keine Periode öffnen, obwohl 4.5.1 und [33] es beide sagen.
-4. **Die Mengen kommen aus den Zetteln, die Preise aus den Preislisten.** Der
+4. **Die Mengen kommen aus den Journalen, die Preise aus den Preislisten.** Der
    Grundsatz wird am Einsatz **gelesen** (3.7 führt beide Seiten als Verweis),
    nicht aus Qualifikation und Standort neu gesucht — dieselbe Linie wie bei P1
    und P3. Gesucht wird nur der Zuschlagssatz, und zwar in der Preisliste
@@ -1552,11 +1644,11 @@ belegt; die Fußnoten [30], [31] und [32] sind hinterlegt.
    zwischen den Parteien. Ein Betrag aus dem Katalog statt aus der Preisliste
    wäre eine erfundene kaufmännische Abrede; 4.5.2 macht die Preisposition
    ausdrücklich zur Vorbedingung.
-6. **Ein Zettel wird nicht zweimal abgerechnet — auf derselben Seite.** Das
+6. **Ein Journal wird nicht zweimal abgerechnet — auf derselben Seite.** Das
    sagt 3.9 nicht ausdrücklich, folgt aber zwingend aus ihm. Die **andere**
-   Seite rechnet denselben Zettel sehr wohl ab: Kundenrechnung und
+   Seite rechnet dasselbe Journal sehr wohl ab: Kundenrechnung und
    Lieferantengutschrift beruhen auf denselben Stunden zu verschiedenen
-   Preisen. Ein **Storno** gibt die Zettel wieder frei — dafür ist er da.
+   Preisen. Ein **Storno** gibt die Journale wieder frei — dafür ist er da.
 7. **Der Storno bucht gegen, er löscht nicht.** Der stornierte Beleg bleibt
    und bekommt einen neuen Beleg mit `cancellationOf` und **negativen** Mengen
    (3.9): so bleibt jede Zeile bis zur Zeitposition nachvollziehbar, und die
@@ -1572,7 +1664,7 @@ belegt; die Fußnoten [30], [31] und [32] sind hinterlegt.
 
 ### Ein Fehler in M5, den die Abrechnung aufgedeckt hat
 
-**Q36 las zu milde.** Der Zettel-Dienst prüfte für P4 den Wert **am Einsatz**
+**Q36 las zu milde.** Das Journal-Dienst prüfte für P4 den Wert **am Einsatz**
 (`comparableWage !== null`), während 4.7 und 5.2.4 vom **Eintrag des
 Standorts** sprechen: „kein verwendbarer Vergleichsentgelt-Eintrag" (5.5.5).
 Beides ist P4, und zwei Lesarten derselben Prüfung in einem Programm sind eine
@@ -1606,7 +1698,7 @@ eine Mutation, die die alte Lesart wiederherstellt, wird gefangen.
   die Suche des Zuschlagssatzes über **beide** Preislisten — überlebte, weil
   der Satz der eigenen Seite zufällig zuerst in der Liste stand; jetzt steht
   der fremde zuerst **und** beginnt später, gewänne also über beide Wege.
-- **Gegenprüfung durch die Oberfläche**: ein Zettel über eine Nachtschicht
+- **Gegenprüfung durch die Oberfläche**: ein Journal über eine Nachtschicht
   22:00–06:00 ergibt 7,50 Arbeitsstunden und 7,00 Stunden Nachtzuschlag; der
   Verkaufsbeleg daraus trägt 183,75 EUR Grundleistung (7,50 h zu 24,50) und
   42,875 EUR Zuschlag (25 % von 24,50), netto 226,625 EUR **ungerundet**. Dem
@@ -1636,7 +1728,7 @@ Entscheidungen zu *Frage 6* (Gutschriftverfahren) und *Frage 5*
   sichtbar. Gehört zu *Frage 48*, die dasselbe für die Stunden offen lässt.
 - **Frage 54 — worauf bezieht sich die Mindestabrechnung?** `minimumHours`
   (3.3) geht nicht in den Beleg ein, weil „mindestens vier Stunden" je Tag, je
-  Zettel und je Periode verschiedene Beträge ergeben.
+  Journal und je Periode verschiedene Beträge ergeben.
 - **Frage 55 — wie sieht ein Lieferant die Periode, deren Schlusstermin seine
   Frist ist?** 2.2 gibt ihm `L[7]`, und [7] verlangt „die eigene
   Lieferantenorganisation" — die Periode gehört aber dem Betreiber und nennt
@@ -1668,9 +1760,9 @@ Entscheidungen zu *Frage 6* (Gutschriftverfahren) und *Frage 5*
 
 ### Gemacht
 
-Die Zeiterfassung ist umgesetzt — Stundenzettel, Zeitposition, Freigabeschritt
+Die Zeiterfassung ist umgesetzt — Stundenjournal, Zeitposition, Freigabeschritt
 und Zuschlagsart samt Statusmodell 4.4 und den fünf Querschnittszeilen, die 4.7
-dem Zettel zuordnet: **Q33** (P1 beim Einreichen), **Q34** (P3 beim Eröffnen
+dem Journal zuordnet: **Q33** (P1 beim Einreichen), **Q34** (P3 beim Eröffnen
 der Freigabe), **Q35** (P1 bei der Genehmigung), **Q36** (P4, **Sperre**) und
 **Q37** (P10 Unterweisung).
 
@@ -1698,11 +1790,11 @@ die Migrationen `20261111093518_zeiterfassung_3_8_stundenzettel` und
    `equalPayDueDate` stehen nach 5.1.3 und 5.2.3 am Einsatz und werden an
    dessen Übergängen fortgeschrieben. Sie hier ein zweites Mal aus der
    Überlassungskette zu rechnen wäre eine zweite Fassung derselben Regel — und
-   eine der beiden wäre falsch. Gerechnet wird nur, was der Zettel hergibt: ob
+   eine der beiden wäre falsch. Gerechnet wird nur, was das Journal hergibt: ob
    Positionen **nach** dem Fristende liegen, und ob die Fälligkeit **in** den
-   Zettelzeitraum fällt.
-3. **Der Prüfzeitraum ist der Zettelzeitraum, nicht „heute".** 5.0 führt dafür
-   eine eigene Zeile. Ein Zettel für den Oktober wird im November genehmigt,
+   Journalzeitraum fällt.
+3. **Der Prüfzeitraum ist der Journalzeitraum, nicht „heute".** 5.0 führt dafür
+   eine eigene Zeile. Ein Journal für den Oktober wird im November genehmigt,
    und geprüft wird der Oktober.
 4. **Die Stunden eines Abschnitts werden gerechnet, nicht übernommen.**
    Invariante 3 verlangt, dass `hours` die Dauer ist. Die Eingabe zu nehmen und
@@ -1710,7 +1802,7 @@ die Migrationen `20261111093518_zeiterfassung_3_8_stundenzettel` und
    selbst besser weiß. Bei einer Tagessumme ist die Menge die Eingabe — dort
    gibt es keine Dauer.
 5. **Das Rollenkürzel wird in den Freigabeschritt kopiert.** Ein Test hält das
-   fest: ändert sich die Konfiguration des Kunden, behält ein laufender Zettel
+   fest: ändert sich die Konfiguration des Kunden, behält ein laufendes Journal
    seine Folge. Eine getroffene Entscheidung gehört nicht nachträglich einer
    anderen Rolle.
 6. **Die Zuschlagsart trägt ihre Ableitungsgrundlage als Daten.** `timeOfDay`
@@ -1751,7 +1843,7 @@ der Entscheidung zu *Frage 16*. Eine Sonntags-Tagessumme ergibt dagegen einen
 **abgeleiteten** Sonntagszuschlag: `calendarDay` braucht keine Uhrzeit. Beim
 Einreichen entstehen für **Südharz** die konfigurierten Stufen (`approver`,
 `operatorCoordinator`), für **Nordwerk** die Vorbelegung (`demandOwner`,
-`operatorCoordinator`). Stufe 1 durch den Genehmiger lässt den Zettel in
+`operatorCoordinator`). Stufe 1 durch den Genehmiger lässt das Journal in
 „in Prüfung" stehen, Stufe 2 durch einen **zweiten** Disponenten führt nach
 „genehmigt" — dem Erfasser wird sie nicht angeboten. Alle vier Schreibwege
 stehen im Protokoll (3.12), der Systemübergang `openApproval` mit
@@ -1768,7 +1860,7 @@ Systemkennzeichen.
   die Periode dafür unmittelbar.
 - **P5** (Zuschlagsstufe) und der Teil von **P4** am Eintrag des Standorts
   bleiben unangebunden; **P7** wartet weiter auf *Frage 30*.
-- Neue offene Fragen: **49** (darf `LD` einen abgelehnten Zettel nacharbeiten —
+- Neue offene Fragen: **49** (darf `LD` ein abgelehntes Journal nacharbeiten —
   4.4 nennt ihn, [20] deckt es nicht), **50** (Verteilung der Pause auf die
   Zuschlagsfenster), **51** (Feiertagskalender).
 - Benachrichtigungen fehlen weiter; der nächtliche Lauf hat keinen Scheduler.
@@ -1799,7 +1891,7 @@ ersatzlos.
 
 Geändert wurden: 1.5 (Glossar), 2.1 (Aufgaben `KG`), 2.2 (Fußnote [29]), 2.4
 (Eskalationstabelle), 3.1 (neues Konfigurationsfeld), 3.7 (Querverweis
-Unterbrechungsgrund), 3.8 (Stundenzettel, Freigabeschritt, Zeitposition,
+Unterbrechungsgrund), 3.8 (Stundenjournal, Freigabeschritt, Zeitposition,
 Zuschlagsart), 4.4 (Kasten, Zustände, Übergänge, Ausschlüsse, Diagramm) und
 Kapitel 7 (Fragen 5, 16, 21 entschieden; 47 und 48 neu).
 
@@ -1816,15 +1908,15 @@ Kapitel 7 (Fragen 5, 16, 21 entschieden; 47 und 48 neu).
    durch Fristablauf ersetzt, sondern eskaliert; und hat die Kundenseite
    abgelehnt, kann eine folgende Betreiberstufe die Ablehnung nicht aufheben.
 2. **Das Rollenkürzel wird in den Freigabeschritt kopiert, nicht verwiesen.**
-   Sonst hinge ein laufender Zettel an der Konfiguration, und eine Änderung
-   der Stufenfolge würde ihn rückwirkend umhängen — eine Entscheidung, die
+   Sonst hinge ein laufendes Journal an der Konfiguration, und eine Änderung
+   der Stufenfolge würde es rückwirkend umhängen — eine Entscheidung, die
    getroffen wurde, gehört nicht nachträglich einer anderen Rolle.
 3. **Eine Sperre an der letzten Stufe nimmt die früheren nicht zurück.**
-   Erreicht der Zettel die letzte Stufe und sperrt dort Q36, bleibt er in
+   Erreicht das Journal die letzte Stufe und sperrt dort Q36, bleibt es in
    `inApproval` (4.0, Regel 5) — die schon getroffenen Stufenentscheidungen
    bleiben gültig. Sie sind Tatsachen mit Zeitpunkt und Person, kein
    Zwischenergebnis. Genau deshalb steht die Entscheidung am Freigabeschritt
-   und nicht am Zettel.
+   und nicht am Journal.
 4. **Die Erfassungsform entscheidet über die Rechenbarkeit, nicht über die
    Darstellung.** Aus einer Tagessumme folgt kein Nachtzuschlag — sie trägt
    keine Uhrzeit. Deshalb trägt jeder Zuschlag an einer Position seine
@@ -1850,15 +1942,15 @@ Kapitel 7 (Fragen 5, 16, 21 entschieden; 47 und 48 neu).
 7. **Was das System dadurch nicht weiß, steht ausdrücklich da.** Ein Tag ohne
    Position heißt „nicht gearbeitet" **oder** „noch nicht erfasst" — das
    System kann die beiden nicht unterscheiden. Eine Vollständigkeitsprüfung
-   des Zettels ist deshalb **nicht ableitbar**: die Einreichung ist eine
+   des Journals ist deshalb **nicht ableitbar**: die Einreichung ist eine
    **Erklärung** der erfassenden Seite, und die Stufen entscheiden über das,
-   was vorliegt. Dass ein Zettel ausbleibt, fängt die Eskalation aus 2.4 ab,
+   was vorliegt. Dass ein Journal ausbleibt, fängt die Eskalation aus 2.4 ab,
    nicht eine Rechnung. Diese Folge aufzuschreiben ist wichtiger als das Feld,
    das entfällt.
 8. **Eine veraltete Aussage in 6.3 berichtigt.** Die Datenkategorie des
-   Stundenzettels sagte, er ergebe „zusammen mit dem Einsatz ein vollständiges
+   Stundenjournals sagte, es ergebe „zusammen mit dem Einsatz ein vollständiges
    Bild von Anwesenheit **und Abwesenheit**". Mit Entscheidung 6 ist das nicht
-   mehr wahr — der Zettel ist kein Bild der Abwesenheit, und aus einem Tag
+   mehr wahr — das Journal ist kein Bild der Abwesenheit, und aus einem Tag
    ohne Position folgt nichts über die Person.
 
 ### Offen
@@ -1875,7 +1967,7 @@ Kapitel 7 (Fragen 5, 16, 21 entschieden; 47 und 48 neu).
   Umsetzung **ungerundet** und hält die Minutendifferenz sichtbar.
 - Unverändert offen in diesem Bereich: **Frage 4** (eigener Zugang für
   Leiharbeitnehmer — bestimmt, wer erfasst) und **Frage 24** (Periodenschluss
-  bei hängendem Zettel).
+  bei hängendem Journal).
 - M5 ist damit **implementierbar**: 3.8 und 4.4 haben keine offene Frage mehr,
   die ein Feld oder einen Übergang betrifft.
 
@@ -2411,7 +2503,7 @@ neuen Datei benennt die Abweichung.
 
 - **P7** bleibt ohne Anbindung: Kapitel 3 führt für die Arbeitskampfanzeige
   kein Feld (*offene Frage 30*).
-- **Q37, Q38 und Q41 bis Q44** warten auf die Statusmodelle 4.4 (Stundenzettel),
+- **Q37, Q38 und Q41 bis Q44** warten auf die Statusmodelle 4.4 (Stundenjournal),
   4.5 (Beleg) und 4.6 (Lieferantenstatus). Die Rechenwege liegen bereit.
 - Für Nachweise gibt es **keinen Dienst und keine Oberfläche**: sie entstehen
   im Seed und werden gelesen. Einstellen, Anerkennen und Zurückweisen (5.4.3)
@@ -2655,7 +2747,7 @@ durchgerechnet. Das fand vier Fälle:
 | Fund | Art | Behandlung |
 |---|---|---|
 | „eine Warnung **statt einer Sperre**" las der Runner als Sperre | Runner | `leseErgebnisart` kennt die Wendung jetzt als Verneinung, wie „keine Sperre" |
-| Der gesperrte Vorgang „Genehmigung des Stundenzettels" war nicht abgebildet | Anwendungscode | `leseGesperrtenVorgang` kennt ihn (Q36, bleibt in `inApproval`) |
+| Der gesperrte Vorgang „Genehmigung des Stundenjournals" war nicht abgebildet | Anwendungscode | `leseGesperrtenVorgang` kennt ihn (Q36, bleibt in `inApproval`) |
 | Der Stichtag einer **Berichtigung** wurde nicht gelesen | Anwendungscode | „am 20.11.2026 wird … nachgetragen" ist der Stichtag des zweiten Prüfanlasses (5.5.1 b) |
 | **Fachlogik fehlte:** 5.2.6 verlangt bei begrenzter Zählgrundlage und fehlendem Entgelt „mindestens eine Warnung" | Fachlogik | `mindestensWarnung` in P3, angehoben in `pruefwerk.ts` |
 
@@ -3348,7 +3440,7 @@ Das Regelwerk ist **nicht** Teil dieser Arbeitseinheit; `lib/aueg/` und
   eigene Arbeitseinheit am Runner.
 - **Anbindung an die Übergänge:** unverändert wie bei P9 — Q04 und Q06 sind
   angebunden (`lib/aueg/anbindung.ts`). Für Q10 (Profilvorschlag, 3.6), Q21
-  (Einsatz, 4.3), Q37 (Stundenzettel, 4.4), Q42 bis Q44 (Lieferantenstatus,
+  (Einsatz, 4.3), Q37 (Stundenjournal, 4.4), Q42 bis Q44 (Lieferantenstatus,
   4.6) gibt es **keine** Übergangsmenge in `lib/status/`; P10 rechnet diese
   Zeilen, es hängt nur kein Übergang daran.
 - **Nicht umgesetzt und nicht angefangen:** P1 bis P8 und P11. Die Zeilen stehen
@@ -3987,7 +4079,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
   `wageSource = estimate`.
 - **Fristablauf hat eigene Szenarien** mit der Erwartung „Status unverändert,
   Eskalation ausgelöst": die nicht entschiedene Verlängerung bleibt in
-  `requested`, der nicht genehmigte Stundenzettel bleibt in `inApproval`, und
+  `requested`, der nicht genehmigte Stundenjournale bleibt in `inApproval`, und
   eine AÜG-Sperre hebt sich nicht durch Zeitablauf auf.
 - **Der nächtliche Lauf ist abgedeckt** (N1 bis N6), jeweils mit der
   Erwartung, dass er keinen Statuswechsel und keine Sperre erzeugt — N1 mit
@@ -4102,7 +4194,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
   Statusmodell des Dokuments), 4.2.3 und seine Prüfungstabelle, 4.3.1
   (Vorbedingungen von → `planned` und `planned` → `active`,
   `interrupted` → `active`, Beendigung aus Rechtsgründen), 4.3 Prüfungstabelle,
-  4.4 (Zettelgenehmigung), 4.6 (automatische Sperre, laufende Einsätze), 4.7
+  4.4 (Journalgenehmigung), 4.6 (automatische Sperre, laufende Einsätze), 4.7
   (Szenarienregel 1, Abschlussabsatz).
 - **Kapitel 3 nachgezogen**, wo es auf Kapitel 5 verwies: 3.2 (`supplierPermit`
   Statusmodell), 3.6 (`previousEmploymentDeclaration`), 3.7 (Unterbrechung),
@@ -4136,14 +4228,14 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Drehtürklausel (Q12, Q15) | **Von Sperre auf Warnung.** § 8 Abs. 3 AÜG untersagt die Überlassung nicht — er nimmt die tarifliche Abweichung. Rechtsfolge ist Equal Pay ab dem ersten Tag. **Sperre bleibt nur bei fehlender Erklärung**, weil dann die Tatsachengrundlage fehlt |
 | Arbeitsverhältnis (Q13, Q17) | **Von Sperre auf Warnung.** Es muss am ersten Überlassungstag bestehen, nicht bei der Zusage oder Einsatzplanung — ein Kandidat als `applicant` ist der Regelfall der Branche. Die Sperre wandert in die neue Zeile **Q47** (Einsatzstart) |
 | Wiederaufnahme (Q26) | **Von Warnung auf Sperre**, wenn das Fristende erreicht ist. `interrupted` → `active` ist ein Überlassungsbeginn wie `planned` → `active`, und dort sperrt Q23 — eine Warnung wäre ein Widerspruch im selben Statusmodell |
-| Zettelgenehmigung (Q35) | **Von Sperre auf Warnung mit Pflicht-Eskalation.** Die Zeiten sind erbracht; die Sperre verhindert keine Überlassung, sondern nur die Abrechnung geleisteter Arbeit, belastet Leiharbeitnehmer und Lieferant für einen Fehler des Betreibers und erzeugt einen hängenden Zettel (Frage 24) |
+| Journalgenehmigung (Q35) | **Von Sperre auf Warnung mit Pflicht-Eskalation.** Die Zeiten sind erbracht; die Sperre verhindert keine Überlassung, sondern nur die Abrechnung geleisteter Arbeit, belastet Leiharbeitnehmer und Lieferant für einen Fehler des Betreibers und erzeugt ein hängendes Journal (Frage 24) |
 | Vergleichsentgelt (Q36) | **Sperre bestätigt**, aber präzisiert: nur bei **keinem verwendbaren** Eintrag. `wageSource = estimate` lässt den Übergang zu und warnt (3.3). Unterschied zu Q35: hier steht ein zumutbarer Weg offen, und ihn zu gehen ist die Pflicht des Entleihers |
 | Vier neue Zeilen | **Q45, Q46** (Kennzeichnung und Konkretisierung am Einsatz und am Einsatzstart — die schärfste Rechtsfolge des AÜG war in 4.7 nur an der Bedarfsanfrage geprüft), **Q47** (Arbeitsverhältnis am Einsatzstart), **Q48** (Vergleichsentgelt, wenn Equal Pay ab Tag eins geschuldet ist). Keine Zeile entfernt, keine umbenannt |
 | Erlaubnis sperrt nicht automatisch (4.6, Frage a) | **Nein, kein automatischer Übergang nach `blocked`.** Die Wirkung tritt ohne Statuswechsel über P9 ein; der nächtliche Lauf eskaliert mit dem Vorschlag zu sperren, den Übergang vollzieht ein Mensch mit `blockReason`. Ein Systemübergang würde die Pflichtbegründung und das Vier-Augen-Prinzip aus [5] unterlaufen |
 | Laufender Einsatz bei Erlöschen (4.6, Frage b) | **Das System beendet ihn nicht.** Einsatzstart und Verlängerung sind gesperrt, der laufende Einsatz erzeugt eine tägliche Warnung mit Pflicht-Eskalation, der Übergang `terminatedEarly` aus Rechtsgründen steht bereit. Die Rechtsfolge hängt vom Erlöschensgrund ab → **Frage 29** |
 | Sperre je Einladung | Q04 wirkt **je Lieferant**: ein gesperrter Lieferant wird nicht eingeladen, die Ausschreibung findet statt, solange eine zulässige Einladung bleibt. Nur wenn kein Lieferant zulässig ist, ist der Übergang gesperrt |
 | Prüfung sperrt nie das Speichern | Gesperrt werden **Handlungen** (Statusübergänge), nicht **Feststellungen**. Eine Korrektur der Wahrheit darf nicht daran scheitern, dass die Wahrheit unbequem ist |
-| Rückwirkende Änderungen | Neuberechnung ja, Rückbau von Übergängen nein. Ein Verstoß in der Vergangenheit wird **festgestellt und eskaliert**, nicht gesperrt — es gibt nichts mehr zu sperren. Genehmigte Zettel und freigegebene Belege werden nicht entwertet |
+| Rückwirkende Änderungen | Neuberechnung ja, Rückbau von Übergängen nein. Ein Verstoß in der Vergangenheit wird **festgestellt und eskaliert**, nicht gesperrt — es gibt nichts mehr zu sperren. Genehmigte Journale und freigegebene Belege werden nicht entwertet |
 | Übersteuerung (Frage 10) | **Dreiteiliger Grundsatz:** die Angabe ist nachweislich unrichtig, die Berichtigung nicht rechtzeitig möglich, **und** die Überlassung wäre nach richtiger Datenlage zulässig. Fehlt das Dritte, ist die Sperre nicht übersteuerbar. Eine Übersteuerung korrigiert eine falsche Datenlage, sie erlaubt keine rechtswidrige Überlassung. P4, P6, P7 und P8 sind **nicht** übersteuerbar |
 | Vorlauffristen | **Festwerte des Regelwerks**, nicht je Kunde konfigurierbar und keine Tarifwerte: sie beschreiben, wie früh gewarnt wird, nicht was rechtlich gilt. Sie stehen in 5.0 und 5.4.4, nicht in `processDeadlineConfig` |
 | Grenze der Prüfbarkeit | Ausdrücklich benannt statt stillschweigend überspielt: das System kann nicht feststellen, ob Equal Pay **gezahlt** wurde (kein Entgelt im Modell → **Frage 28**), ob eine Tätigkeitsbeschreibung die Wirklichkeit trifft, ob eine Überlassung verdeckt läuft, oder ob eine Erlaubnis widerrufen wurde, ohne dass es jemand einträgt |
@@ -4175,9 +4267,9 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
   Nachfrist, entscheidet die Antwort auf **Frage 10**; 5.5.4 hält die Stelle
   offen und nennt, was sich dann in Kapitel 2 und 3 ändert.
 - **Frage 24 ist entschärft, nicht gelöst:** mit der Änderung von Q35 entfällt
-  ein Anlass für hängende Stundenzettel (eine AÜG-Sperre an der
-  Zettelgenehmigung), der Grundkonflikt zwischen Periodenschluss und
-  unentschiedenen Zetteln bleibt.
+  ein Anlass für hängende Stundenjournale (eine AÜG-Sperre an der
+  Journalgenehmigung), der Grundkonflikt zwischen Periodenschluss und
+  unentschiedenen Journalen bleibt.
 - **Als Nächstes: die Szenarien in `tests/aueg/`** — 48 Zeilen aus 4.7, sechs
   Zeilen N1–N6 aus 5.5.1 und die Grenzfalltabellen aus 5.1.5, 5.2.6, 5.3 und
   5.4.5. Je Zeile mindestens zwei Szenarien, bei übersteuerbaren Sperren ein
@@ -4356,9 +4448,9 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Antrag auf Beendigung ist **kein** Zustand | Ein offener Antrag ändert nichts; erst die Wirksamkeit führt nach `terminatedEarly` (2.4 Regel 1) |
 | Rücknahme vor Beginn | wird als `terminatedEarly` geführt, nicht als eigener Zustand — so bleibt die Pflichtbegründung erhalten und erkennbar, dass keine Arbeitsleistung erbracht wurde |
 | Genehmigung nach [26] | Verlängerung: **immer** durch `KG`, unabhängig vom Antragsteller (Kostenwirkung). Vorzeitige Beendigung: durch `KG` nur bei Antrag der Kundenseite; auf Antrag des Lieferanten keine Genehmigung, nur Unterrichtung — der Verleiher entscheidet über den Einsatz seines Arbeitnehmers |
-| Stundenzettel und offene Frage 5 | Die Stufenzahl steht in den Daten (`timesheetApproval`), nicht im Statusmodell. `inApproval` trägt eine wie fünf Stufen; mit der Antwort ändert sich nur `assignedRoleCode` |
+| Stundenjournal und offene Frage 5 | Die Stufenzahl steht in den Daten (`timesheetApproval`), nicht im Statusmodell. `inApproval` trägt eine wie fünf Stufen; mit der Antwort ändert sich nur `assignedRoleCode` |
 | Keine Zeitfreigabe durch den Betreiber | `MD` darf erfassen und korrigieren ([27], [28]), aber keine Freigabestufe entscheiden — die Zeitfreigabe ist eine Kundenentscheidung |
-| Korrektur genehmigter Zeiten | ausschließlich über eine Korrekturfassung, die den vollen Zyklus durchläuft; erst ihre Genehmigung setzt den alten Zettel auf `corrected`. Die Regel „ein Zettel je Einsatz und Periode" (3.13) meint den jeweils **gültigen** Zettel |
+| Korrektur genehmigter Zeiten | ausschließlich über eine Korrekturfassung, die den vollen Zyklus durchläuft; erst ihre Genehmigung setzt das alte Journal auf `corrected`. Die Regel „ein Journal je Einsatz und Periode" (3.13) meint den jeweils **gültigen** Journals |
 | „Offen" gehört zur Periode, nicht zum Beleg | Die Gliederung nannte „offen → erstellt" als Belegzustände. `open` ist der Zustand der Abrechnungsperiode (4.5.1); der Beleg beginnt mit `created` |
 | Belegmodell trägt offene Frage 6 | Gutschriftverfahren und Rechnungseingang haben **dieselben** Zustände; unterschiedlich ist nur die auslösende Rolle. Die Übergangstabelle führt dafür die Spalte „Seite / Variante" (Verkauf, Einkauf A, Einkauf B) |
 | `confirmed` nur auf der Einkaufsseite | 2.2 gibt `KE` mit [31] nur die Beanstandung, keine Bestätigung. Auf der Verkaufsseite ist `released` der Ruhezustand — ohne Bestätigungsfiktion durch Fristablauf |
@@ -4378,9 +4470,9 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
     die **eigene** Einladung (analog [20]) oder der `MD` erfasst die Absage auf
     Meldung. Das ist eine Entscheidung über Kapitel 2.
   - **24** — Darf eine Abrechnungsperiode geschlossen werden, solange einzelne
-    Stundenzettel nicht entschieden sind? Die Vorbedingung in 4.5.1 verlangt
-    heute, dass alle Zettel entschieden sind — strenge Folge aus 2.4 Regel 1,
-    mit dem Preis, dass ein hängender Zettel die ganze Periode aufhält.
+    Stundenjournal nicht entschieden sind? Die Vorbedingung in 4.5.1 verlangt
+    heute, dass alle Journale entschieden sind — strenge Folge aus 2.4 Regel 1,
+    mit dem Preis, dass ein hängendes Journal die ganze Periode aufhält.
 - **Widersprüche und Lücken, die bei der Ausarbeitung aufgefallen sind** und
   bewusst **nicht** stillschweigend aufgelöst wurden. Sie stehen jeweils als
   Hinweis an der betroffenen Stelle in `SPEC.md`:
@@ -4488,12 +4580,12 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Historisierung statt Überschreiben | Stammdatenänderungen mit Wirkung für die Zukunft erzeugen einen neuen Gültigkeitszeitraum; das gilt für AÜG-Erlaubnis, Preisliste, Tarifzuordnung und Rahmenvertrag |
 | Zwei Vertragsstrecken | Nur Betreiber ↔ Kunde und Betreiber ↔ Lieferant. Ein Direktvertrag Kunde ↔ Lieferant ist nicht vorgesehen |
 | Preisseiten getrennt | Einkaufspreisliste (Betreiber ↔ Lieferant) und Kundenpreisliste (Betreiber ↔ Kunde) sind verschiedene Objekte; die Marge ist für beide Gegenseiten unsichtbar (neue Fußnoten [41], [42]) |
-| Einsatz im Betreibermandanten | Einsatz und Stundenzettel gehören dem Betreiber, weil sie beide Seiten verbinden; Kunde und Lieferant sehen jeweils nur ihren Umfang |
+| Einsatz im Betreibermandanten | Einsatz und Stundenjournal gehören dem Betreiber, weil sie beide Seiten verbinden; Kunde und Lieferant sehen jeweils nur ihren Umfang |
 | Ausschreibungsrunden | Eine Wiederholung ist eine neue Ausschreibung mit erhöhter Rundennummer, keine Änderung der alten; je Einladung höchstens ein Angebot |
 | Angebot ohne Kandidat | Zulässig — ein Angebot kann zunächst nur Verfügbarkeit und Preis melden, Profilvorschläge sind eigene Objekte |
 | Zuschläge | Die Zuschlagsart (Katalog beim Betreiber) sagt *dass und wie* gerechnet wird, die Preisposition *wie viel* |
-| Keine Statusdoppelung | Die Zeitposition trägt keinen Status — genehmigt wird der Stundenzettel (neue Fußnote [44]) |
-| Rückverfolgbarkeit | Jede Belegposition verweist auf genau einen Stundenzettel und einen Einsatz, damit jeder Betrag bis zur genehmigten Zeit zurückverfolgbar ist |
+| Keine Statusdoppelung | Die Zeitposition trägt keinen Status — genehmigt wird das Stundenjournal (neue Fußnote [44]) |
+| Rückverfolgbarkeit | Jede Belegposition verweist auf genau ein Stundenjournal und einen Einsatz, damit jeder Betrag bis zur genehmigten Zeit zurückverfolgbar ist |
 | Rechte sind kein Datenbestand | Die Rechte einer Rolle stehen in der Matrix 2.2 und sind Teil des Regelwerks; eine frei konfigurierbare Rechteverwaltung ist im Prototyp nicht vorgesehen |
 | Rollen als fester Katalog | Acht Rollencodes aus 2.1; `temporaryWorker` entfällt ersatzlos, falls offene Frage 4 mit „kein Zugang" beantwortet wird |
 | Keine Geheimnisse im Modell | Passwörter, Hashes, Token und Zwei-Faktor-Geheimnisse sind nicht Teil des Datenmodells und auch nicht der Beispieldaten (CLAUDE.md Regel 2) |
@@ -4510,7 +4602,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | (keine) | `AÜG-Erlaubnis (3.2)` | 3.2 trennt Erlaubnisdaten vom Lieferanten; Rechte unterscheiden sich (LA pflegt, MD erkennt an, KE sieht nur den Gültigkeitsstatus über [36]) |
 | `Rahmenvertrag, Preisliste, Tarifzuordnung (3.3)` | drei Zeilen | Die Rechte unterscheiden sich tatsächlich. `KG` behält `L[8]` nur bei der Preisliste, weil [8] ausdrücklich „nur die Kostenwirkung des zu genehmigenden Vorgangs" meint — bei Rahmenvertrag und Tarifzuordnung entfällt die Zeile für KG (vermerkt in [40]) |
 | (keine) | `Personenidentität (3.6)` | neues Objekt, ausschließlich Betreiber ([43]) |
-| `Stundenzettel, Zeitposition (3.8)` | zwei Zeilen | KB und KG genehmigen den Zettel, nicht die Position; die Position trägt keinen Status ([44]) |
+| `Stundenjournal, Zeitposition (3.8)` | zwei Zeilen | KB und KG genehmigen das Journal, nicht die Position; die Position trägt keinen Status ([44]) |
 | `Benutzer, Rolle, Mandantenzuordnung (3.11)` | zusätzlich `Vertretung (3.11)` | 2.4 Regel 7 lässt jeden Rolleninhaber die **eigene** Vertretung einrichten — das war in der Matrix nicht abgebildet ([45]) |
 | Zeilenbeschriftungen 3.5, 3.7, 3.9 | ergänzt um die Unterobjekte | Angebotsposition, Verlängerung, Unterbrechung, Freigabeschritt und Belegposition teilen die Zeile ihres Hauptobjekts (neue Lesart-Regel) |
 
@@ -4523,7 +4615,7 @@ der 17 alten Zeilen sind in den 21 neuen wiederzufinden.
   Zeiterfassungsgranularität (16), einsatzindividuelle Konditionen (17),
   Personenidentität über Lieferanten hinweg (18), gleichzeitige Einsätze
   derselben Person (19), Pflichtnachweise (20), Abwesenheitsart im
-  Stundenzettel (21), Aufbewahrung der Audit-Einträge (22).
+  Stundenjournal (21), Aufbewahrung der Audit-Einträge (22).
   **Frage 18 ist die wichtigste:** wird sie mit „nein" beantwortet, entfällt
   `workerIdentity` und mit ihr die lieferantenübergreifende Zählung aus 5.1 —
   dann braucht Kapitel 5 einen anderen Weg. Das ist keine Einzelheit, sondern
@@ -4600,7 +4692,7 @@ der 17 alten Zeilen sind in den 21 neuen wiederzufinden.
   wie Kapitel 3 — sie sind mit Kapitel 3 zu verfeinern, nicht in Kapitel 2
 - Glossar 1.5 um die Objektbezeichner aus Kapitel 3 ergänzen
 - Offene Frage 5 (Genehmigungsstufen) wirkt direkt auf die Matrixzeile
-  Stundenzettel und auf die Eskalationstabelle
+  Stundenjournal und auf die Eskalationstabelle
 
 ---
 

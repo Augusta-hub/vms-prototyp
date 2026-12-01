@@ -6,7 +6,7 @@
  * **derselben** Seite, der prozentuale und der absolute Zuschlag, der fehlende
  * Satz als **Mangel** und die Summen. Dazu die Zusicherung, die der Abgleich
  * in 4.5.2 einlöst: `summenStimmen` prüft nicht nur sich selbst, sondern die
- * Mengen gegen die Zettel.
+ * Mengen gegen die Journale.
  *
  * Diese Tests prüfen Anwendungscode und sind **nicht** die AÜG-Regeln; die
  * stehen als Gherkin in tests/aueg/ und werden hier nicht berührt.
@@ -46,7 +46,7 @@ function preisposition(overrides: Partial<Preisposition> = {}): Preisposition {
 
 function zeile(overrides: Partial<Abrechnungszeile> = {}): Abrechnungszeile {
   return {
-    timesheetId: 'zettel-1',
+    timesheetId: 'journal-1',
     timesheetNumber: 'SZ-2026-10-0001',
     assignmentId: 'einsatz-1',
     assignmentNumber: 'EI-0001',
@@ -61,7 +61,7 @@ function zeile(overrides: Partial<Abrechnungszeile> = {}): Abrechnungszeile {
 }
 
 describe('Grundleistung (3.9)', () => {
-  it('erzeugt je Zettel eine Position ohne Zuschlagsart', () => {
+  it('erzeugt je Journal eine Position ohne Zuschlagsart', () => {
     const ergebnis = belegpositionen({
       zeilen: [zeile()],
       preispositionen: [],
@@ -239,7 +239,7 @@ describe('Zuschläge (3.3, 3.8)', () => {
     expect(ergebnis.maengel).toEqual([])
   })
 
-  it('gliedert je Zettel in Grundleistung und je Zuschlagsart eine Position (3.9)', () => {
+  it('gliedert je Journal in Grundleistung und je Zuschlagsart eine Position (3.9)', () => {
     const ergebnis = belegpositionen({
       zeilen: [
         zeile({
@@ -316,7 +316,7 @@ describe('Summen (3.9, offene Fragen 52 und 53)', () => {
 describe('Abgleich der Summen (4.5.2, created → inReview)', () => {
   const positionen = [
     {
-      timesheetId: 'zettel-1',
+      timesheetId: 'journal-1',
       assignmentId: 'einsatz-1',
       premiumTypeId: null,
       quantity: 160,
@@ -326,7 +326,7 @@ describe('Abgleich der Summen (4.5.2, created → inReview)', () => {
       costCenterId: null,
     },
     {
-      timesheetId: 'zettel-1',
+      timesheetId: 'journal-1',
       assignmentId: 'einsatz-1',
       premiumTypeId: NACHT.id,
       quantity: 7,
@@ -357,7 +357,7 @@ describe('Abgleich der Summen (4.5.2, created → inReview)', () => {
     ).toBe(false)
   })
 
-  it('stimmt nicht, wenn die Menge nicht zum Stundenzettel passt', () => {
+  it('stimmt nicht, wenn die Menge nicht zum Stundenjournal passt', () => {
     // Das ist der zweite Teil der Zusicherung: ein in sich stimmiger Beleg
     // über **fremde** Stunden wäre sonst „abgeglichen".
     const geaendert = [zeile({ baseHours: 150, premiumHours: [{ premiumTypeId: NACHT.id, hours: 7 }] })]
@@ -366,14 +366,14 @@ describe('Abgleich der Summen (4.5.2, created → inReview)', () => {
     ).toBe(false)
   })
 
-  it('stimmt nicht, wenn eine Zuschlagsmenge am Zettel fehlt', () => {
+  it('stimmt nicht, wenn eine Zuschlagsmenge am Journal fehlt', () => {
     const geaendert = [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 9 }] })]
     expect(
       summenStimmen({ positionen, ...summen, taxRate: 19, zeilen: geaendert }),
     ).toBe(false)
   })
 
-  it('stimmt nicht, wenn der Zettel eine Zuschlagsart führt, die der Beleg nicht hat', () => {
+  it('stimmt nicht, wenn das Journal eine Zuschlagsart führt, die der Beleg nicht hat', () => {
     const geaendert = [
       zeile({
         premiumHours: [

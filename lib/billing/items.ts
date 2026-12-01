@@ -51,7 +51,7 @@ export interface Preisposition {
 }
 
 /**
- * Ein genehmigter Stundenzettel, soweit die Abrechnung ihn braucht (3.8).
+ * Ein genehmigtes Stundenjournal, soweit die Abrechnung es braucht (3.8).
  *
  * `basePrice` ist der Grundsatz der **abzurechnenden Seite**: auf der
  * Einkaufsseite `agreedHourlyRate` oder der Satz der vereinbarten
@@ -101,9 +101,9 @@ export interface Belegableitung {
 }
 
 /**
- * Die Positionen eines Belegs aus den genehmigten Zetteln (3.9).
+ * Die Positionen eines Belegs aus den genehmigten Journalen (3.9).
  *
- * Je Zettel entsteht **eine** Grundleistungsposition und **je Zuschlagsart
+ * Je Journal entsteht **eine** Grundleistungsposition und **je Zuschlagsart
  * eine** weitere — die Gliederung, die 3.9 mit `premiumTypeRef` am
  * Belegposten vorgibt („leer = Grundleistung"). Eine Position über null
  * Stunden entsteht nicht: sie wäre eine Zeile ohne Leistung.
@@ -255,11 +255,11 @@ export function belegsummen(
 
 /**
  * Stimmen die Summen des Belegs mit seinen Positionen überein (4.5.2,
- * `created` → `inReview`: „Summen abgeleitet und mit den Zetteln
+ * `created` → `inReview`: „Summen abgeleitet und mit den Journalen
  * abgeglichen")?
  *
  * Geprüft wird beides, was ein Beleg behaupten kann: dass seine Summen aus
- * seinen Positionen folgen **und** dass seine Mengen aus den Zetteln folgen.
+ * seinen Positionen folgen **und** dass seine Mengen aus den Journalen folgen.
  * Das erste allein wäre ein in sich stimmiger Beleg über fremde Stunden.
  *
  * Verglichen wird mit einer Toleranz von einem Zehntausendstel — der

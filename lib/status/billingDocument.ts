@@ -13,7 +13,7 @@
  * Bestätigung kennt" (4.5.2). Deshalb gibt es **zwei** Beanstandungsübergänge
  * mit demselben Ziel und nicht einen mit beiden Rollen: sonst könnte `KE`
  * einen Einkaufsbeleg beanstanden, den sie nie sieht. Dieselbe Bauart wie die
- * zwei Genehmigungsübergänge am Stundenzettel (4.4).
+ * zwei Genehmigungsübergänge am Stundenjournal (4.4).
  *
  * **Auf der Verkaufsseite ist `released` der Ruhezustand.** 2.2 gibt `KE` mit
  * [31] nur die Beanstandung, keine Bestätigung: der Beleg gilt als akzeptiert,
@@ -51,7 +51,7 @@
  *  - **Eine Bestätigungsfiktion.** Der Ablauf von `billingReviewDeadlineDays`
  *    erzeugt Erinnerung und Eskalation, nie den Übergang (2.4, Regel 1).
  *  - **Ein Beleg aus nicht genehmigten Zeiten.** `created` setzt ausschließlich
- *    Zettel in `approved` voraus (3.9, 4.4).
+ *    Journale in `approved` voraus (3.9, 4.4).
  *  - **Eine Änderung eines freigegebenen Belegs.** Korrekturen laufen über
  *    Storno und Nachbeleg; der alte Beleg bleibt (3.9).
  *  - **Ein Weg aus `confirmed` oder `cancelled`.**
@@ -94,9 +94,9 @@ export interface BillingDocumentFacts {
   readonly typeMatchesDirection: boolean
 
   // — Anlage (4.5.2, — → created) —
-  /** Zahl der zugrunde liegenden Stundenzettel; 3.9 verlangt mindestens einen. */
+  /** Zahl der zugrunde liegenden Stundenjournale; 3.9 verlangt mindestens einen. */
   readonly timesheetCount: number
-  /** Alle zugrunde liegenden Zettel stehen auf `approved` (3.9, 4.4). */
+  /** Alle zugrunde liegenden Journale stehen auf `approved` (3.9, 4.4). */
   readonly allTimesheetsApproved: boolean
   /** Zustand der Abrechnungsperiode (4.5.1). */
   readonly billingPeriodStatus: 'open' | 'closed'
@@ -106,7 +106,7 @@ export interface BillingDocumentFacts {
   readonly itemCount: number
 
   // — Prüfung (4.5.2, created → inReview) —
-  /** Summen abgeleitet und mit den Zetteln abgeglichen (4.5.2). */
+  /** Summen abgeleitet und mit den Journalen abgeglichen (4.5.2). */
   readonly amountsMatchTimesheets: boolean
 
   // — Freigabe (4.5.2, inReview → released) —
@@ -126,9 +126,9 @@ export interface BillingDocumentFacts {
   // — Klärung (4.5.2, disputed → inReview) —
   /** Pflicht bei der Rückführung (4.5.2: „Klärung dokumentiert"). */
   readonly disputeResolutionNote: string | null
-  /** Ein zugrunde liegender Zettel ist nicht mehr der gültige (4.4). */
+  /** Ein zugrunde liegendes Journal ist nicht mehr der gültige (4.4). */
   readonly timesheetsChanged: boolean
-  /** Zu jedem geänderten Zettel ist die Korrekturfassung genehmigt (4.4). */
+  /** Zu jedem geänderten Journal ist die Korrekturfassung genehmigt (4.4). */
   readonly correctionsApproved: boolean
 
   // — Storno (4.5.2, → cancelled) —
@@ -137,7 +137,7 @@ export interface BillingDocumentFacts {
 
   /**
    * Stichtag: Prüfzeitraum des Belegs ist „frühester `periodFrom` bis
-   * spätester `periodTo` der zugrunde liegenden Zettel" (5.0).
+   * spätester `periodTo` der zugrunde liegenden Journale" (5.0).
    */
   readonly evaluationDate: Date
 }
@@ -194,7 +194,7 @@ const withinReviewDeadline: BillingPrecondition = {
 const TRANSITIONS = {
   /**
    * `— → created` (4.5.2), Seite Verkauf und Einkauf A. Die Belegpositionen
-   * werden aus den Zetteln **abgeleitet**, nicht eingegeben (3.9).
+   * werden aus den Journalen **abgeleitet**, nicht eingegeben (3.9).
    */
   create: {
     from: [],
@@ -209,13 +209,13 @@ const TRANSITIONS = {
         isSatisfied: (facts) => facts.typeMatchesDirection,
       },
       {
-        description: 'Mindestens ein zugrunde liegender Stundenzettel (3.9).',
+        description: 'Mindestens ein zugrunde liegendes Stundenjournal (3.9).',
         specReference: 'SPEC 3.9',
         isSatisfied: (facts) => facts.timesheetCount > 0,
       },
       {
         description:
-          'Alle zugrunde liegenden Stundenzettel stehen auf „genehmigt" (3.9, 4.4) — ' +
+          'Alle zugrunde liegenden Stundenjournale stehen auf „genehmigt" (3.9, 4.4) — ' +
           'aus nicht genehmigten Zeiten entsteht kein Beleg.',
         specReference: 'SPEC 4.5.2, — → created; 4.4',
         isSatisfied: (facts) => facts.allTimesheetsApproved,
@@ -250,7 +250,7 @@ const TRANSITIONS = {
     preconditions: [
       {
         description:
-          'Die Summen sind abgeleitet und stimmen mit den Stundenzetteln überein (4.5.2).',
+          'Die Summen sind abgeleitet und stimmen mit den Stundenjournalen überein (4.5.2).',
         specReference: 'SPEC 4.5.2, created → inReview',
         isSatisfied: (facts) => facts.amountsMatchTimesheets,
       },
@@ -356,7 +356,7 @@ const TRANSITIONS = {
       },
       {
         description:
-          'Haben sich die Zeiten geändert, ist die Korrekturfassung des Stundenzettels ' +
+          'Haben sich die Zeiten geändert, ist die Korrekturfassung des Stundenjournals ' +
           'genehmigt (4.4) — ein Beleg über ersetzte Zeiten wäre ein Beleg über Zeiten, ' +
           'die niemand genehmigt hat.',
         specReference: 'SPEC 4.5.2, disputed → inReview; 4.4',

@@ -337,7 +337,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     supplierAdmin: { create: [7], read: [7], update: [7], delete: [7] },
   },
 
-  // | Stundenzettel, Freigabeschritt (3.8)
+  // | Stundenjournal, Freigabeschritt (3.8)
   // | MA: A L Ä S X | MD: A[27] L Ä[28] S | KB: L[2] S[29] | KG: L[2] S[29] |
   // | KE: L[2] | LD: A[27] L[7] Ä[28] S[20] | LA: L[7] | AN: A[4] L[4] Ä[4] S[4] |
   //

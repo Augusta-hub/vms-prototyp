@@ -46,7 +46,7 @@ export interface Welt {
    * Ein **zweiter** Disponent des Betreibers (`MD`).
    *
    * Nötig für das Vier-Augen-Prinzip an der Betreiberstufe (4.4, 2.4 Regel 5):
-   * wer den Zettel erfasst oder eingereicht hat, entscheidet keine Stufe — und
+   * wer das Journal erfasst oder eingereicht hat, entscheidet keine Stufe — und
    * im Prototyp erfasst der Betreiber im Namen des Leiharbeitnehmers ([27]).
    */
   readonly zweiterDisponent: string
@@ -977,15 +977,15 @@ export async function legeZuschlagssatzAn(
 }
 
 /**
- * Ein **genehmigter** Stundenzettel mit Positionen und Zuschlägen (3.8).
+ * Ein **genehmigter** Stundenjournal mit Positionen und Zuschlägen (3.8).
  *
  * Geschrieben wird direkt, nicht über den Weg durch 4.4: dieser Weg ist in
  * tests/services/timesheets.test.ts geprüft, und die Abrechnung braucht sein
- * **Ergebnis**. Die Freigabeschritte entstehen mit, damit der Zettel nicht
+ * **Ergebnis**. Die Freigabeschritte entstehen mit, damit das Journal nicht
  * genehmigt ohne entschiedene Stufen dasteht — das wäre eine Lage, die 4.4
  * nicht erzeugen kann.
  */
-export async function legeGenehmigtenZettelAn(
+export async function legeGenehmigtesJournalAn(
   welt: Welt,
   eigenes: {
     readonly nummer: string
@@ -1002,7 +1002,7 @@ export async function legeGenehmigtenZettelAn(
   },
 ): Promise<string> {
   const status = eigenes.status ?? 'approved'
-  const zettel = await prisma.timesheet.create({
+  const journal = await prisma.timesheet.create({
     data: {
       tenantId: welt.betreiberMandant,
       timesheetNumber: eigenes.nummer,
@@ -1022,7 +1022,7 @@ export async function legeGenehmigtenZettelAn(
     for (const [index, roleCode] of (['demandOwner', 'operatorCoordinator'] as const).entries()) {
       await prisma.timesheetApproval.create({
         data: {
-          timesheetId: zettel.id,
+          timesheetId: journal.id,
           level: index + 1,
           assignedRoleCode: roleCode,
           decision: status === 'approved' ? 'approved' : null,
@@ -1040,7 +1040,7 @@ export async function legeGenehmigtenZettelAn(
   for (const position of eigenes.positionen) {
     await prisma.timeEntry.create({
       data: {
-        timesheetId: zettel.id,
+        timesheetId: journal.id,
         workDate: position.tag,
         hours: position.stunden,
         premiums: {
@@ -1053,7 +1053,7 @@ export async function legeGenehmigtenZettelAn(
       },
     })
   }
-  return zettel.id
+  return journal.id
 }
 
 /**

@@ -88,7 +88,7 @@ export interface Entgeltlage {
   /**
    * Der Vorgang sagt ausdrücklich, dass die Fälligkeit **im** Prüfzeitraum
    * liegt, ohne den Zeitraum auszuschreiben (Beleg → `created`, wo die Tabelle
-   * in 5.0 ihn aus den zugrunde liegenden Zetteln bildet).
+   * in 5.0 ihn aus den zugrunde liegenden Journalen bildet).
    */
   readonly faelligkeitImZeitraumGenannt?: boolean
 }

@@ -627,9 +627,9 @@ export function documentRef(
 }
 
 /**
- * Stundenzettel (3.8) als Vorgang der Prüffunktion.
+ * Stundenjournal (3.8) als Vorgang der Prüffunktion.
  *
- * Der Zettel gehört dem **Betreibermandanten** — er verbindet beide Seiten und
+ * Das Journal gehört dem **Betreibermandanten** — es verbindet beide Seiten und
  * ist Grundlage beider Belegseiten (3.8, 3.9). Trotzdem geben ihm 2.2 die
  * Kundenseite (`L[2] S[29]`) und die Lieferantenseite (`A[27] L[7] Ä[28]
  * S[20]`) frei: das ist die ausdrückliche Ausnahme von der Mandantengrenze aus
@@ -677,7 +677,7 @@ export function timesheetRef(timesheet: {
 /**
  * Zeitposition (3.8) als Vorgang.
  *
- * `status` trägt den Zustand des **Stundenzettels**: die Position hat keinen
+ * `status` trägt den Zustand des **Stundenjournals**: die Position hat keinen
  * eigenen ([44], 3.8). Darauf beruhen [28] (keine Änderung nach der
  * Genehmigung) und [44] (Entfernen nur vor der Einreichung).
  */

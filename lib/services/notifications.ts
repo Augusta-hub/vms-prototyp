@@ -299,7 +299,7 @@ export async function rolleDesHandelnden(
     readonly userId: string | null
     /**
      * Die Organisation — oder **mehrere** in der Reihenfolge, in der sie zu
-     * prüfen sind: ein Zettel kann vom Lieferanten oder vom Betreiber
+     * prüfen sind: ein Journal kann vom Lieferanten oder vom Betreiber
      * eingereicht sein (4.4), und die Rolle steht dort, wo die Person eine
      * Zuweisung hat.
      */

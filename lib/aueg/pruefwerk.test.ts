@@ -140,7 +140,7 @@ describe('Ergebnisart aus 4.7, Treffer aus dem Rechenweg (SPEC 5.5.1 a)', () => 
     const [befund] = pruefe(
       auftrag(
         [
-          'der Einkaufsbeleg beruht auf genehmigten Stundenzetteln zu Einsätzen über "Rheinpersonal GmbH"',
+          'der Einkaufsbeleg beruht auf genehmigten Stundenjournalen zu Einsätzen über "Rheinpersonal GmbH"',
           'der Leistungszeitraum ist der 01.01.2027 bis 31.01.2027',
         ],
         {

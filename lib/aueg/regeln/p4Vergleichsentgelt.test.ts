@@ -136,7 +136,7 @@ describe('Wert am Einsatz (SPEC 5.2.4, Schritt 3)', () => {
 
   it('nimmt die ausdrückliche Aussage des Vorgangs über den Prüfzeitraum an', () => {
     // Beleg → `created`: die Tabelle in 5.0 bildet den Zeitraum aus den
-    // zugrunde liegenden Zetteln. Nennt der Vorgang ihn nicht, sagt er
+    // zugrunde liegenden Journalen. Nennt der Vorgang ihn nicht, sagt er
     // stattdessen, dass die Fälligkeit in ihn fällt.
     const ergebnis = pruefeVergleichsentgelt(
       lage({

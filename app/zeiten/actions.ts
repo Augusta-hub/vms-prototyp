@@ -141,7 +141,7 @@ export async function createCorrectionAction(formData: FormData): Promise<void> 
 }
 
 /**
- * Gibt einen abgelehnten Zettel zur Nacharbeit frei (4.4).
+ * Gibt ein abgelehntes Journal zur Nacharbeit frei (4.4).
  *
  * Die **Grundlage** ist Pflicht (Entscheidung zu *Frage 49*): Zustimmung des
  * Kunden oder ein neues, korrigiertes Stundenjournal. Beides erreicht den

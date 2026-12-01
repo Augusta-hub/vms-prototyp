@@ -17,8 +17,8 @@
  *    **vorgeschlagen**, nicht vollzogen (5.3.2).
  *  - **Keine Sperre** (5.5.1 c). Eine Sperre braucht einen Übergang, den sie
  *    verhindert; der Lauf hat keinen.
- *  - **Keine Genehmigungsfiktion** (2.4, Regel 1). Ein nicht genehmigter
- *    Stundenzettel bleibt nicht genehmigt — er wird eskaliert.
+ *  - **Keine Genehmigungsfiktion** (2.4, Regel 1). Ein nicht genehmigtes
+ *    Stundenjournal bleibt nicht genehmigt — es wird eskaliert.
  *
  * **Zwei Quellen der Stufe, eine Form.** Für die Anlässe aus Kapitel 5 nennen
  * 5.4.4, 5.1.6 und 5.0 Vorlaufwerte je Stufe: die Stufe steht in der
@@ -456,7 +456,7 @@ export function befundeN6(
 /* Prozessfristen aus 2.4 und 4.0                                      */
 /* ------------------------------------------------------------------ */
 
-export interface Zettellage {
+export interface Journallage {
   readonly id: string
   readonly timesheetNumber: string
   readonly tenantId: string
@@ -477,7 +477,7 @@ export interface Zettellage {
 }
 
 /**
- * **Stundenzettel nicht eingereicht** (2.4; Frist aus 4.0:
+ * **Stundenjournal nicht eingereicht** (2.4; Frist aus 4.0:
  * `timesheetSubmissionDeadlineDays`, Vorbelegung 3 Kalendertage nach
  * `periodTo`).
  *
@@ -488,12 +488,12 @@ export interface Zettellage {
 /** Stufenfolge aus 2.4: `LD` → `LA` → `MD`, ohne die Vertretung (Regel 6). */
 const STUFEN_ZETTEL_EINREICHUNG: readonly Rollenkuerzel[] = ['LD', 'LA', 'MD']
 
-export function befundeZettelNichtEingereicht(
-  zettel: readonly Zettellage[],
+export function befundeJournalNichtEingereicht(
+  journal: readonly Journallage[],
   stichtag: Date,
 ): readonly Nachtbefund[] {
   const befunde: Nachtbefund[] = []
-  for (const lage of zettel) {
+  for (const lage of journal) {
     if (lage.status !== 'recorded' && lage.status !== 'rejected') continue
     const frist = new Date(lage.periodTo)
     frist.setUTCDate(frist.getUTCDate() + lage.submissionDeadlineDays)
@@ -508,7 +508,7 @@ export function befundeZettelNichtEingereicht(
       pruefung: null,
       objectType: 'timesheet',
       objectRef: lage.id,
-      bezeichnung: `Stundenzettel ${lage.timesheetNumber}`,
+      bezeichnung: `Stundenjournal ${lage.timesheetNumber}`,
       tenantId: lage.tenantId,
       adressaten: stufenkreis(
         STUFEN_ZETTEL_EINREICHUNG,
@@ -521,7 +521,7 @@ export function befundeZettelNichtEingereicht(
         supplier: lage.supplierTenantId,
       }),
       meldung:
-        `Der Stundenzettel ${lage.timesheetNumber} ist seit dem ${tag(frist)} fällig und steht ` +
+        `Das Stundenjournal ${lage.timesheetNumber} ist seit dem ${tag(frist)} fällig und steht ` +
         'noch nicht auf „eingereicht" (SPEC 2.4, 4.0). Der Fristablauf reicht ihn **nicht** ' +
         'ein — er erzeugt Aufmerksamkeit, nie einen Statuswechsel (2.4, Regel 1).',
     })
@@ -530,7 +530,7 @@ export function befundeZettelNichtEingereicht(
 }
 
 /**
- * **Stundenzettel nicht genehmigt vor Periodenschluss** (2.4; Frist aus 4.0:
+ * **Stundenjournal nicht genehmigt vor Periodenschluss** (2.4; Frist aus 4.0:
  * bis `closingDate` der Abrechnungsperiode).
  *
  * Zuständig ist die Rolle der **offenen** Stufe (3.1, 4.4) — nicht eine feste
@@ -544,25 +544,25 @@ export function befundeZettelNichtEingereicht(
  * weitere Stufe — eine Eskalation an sich selbst wäre keine.
  */
 /**
- * Die Stufenfolge zur offenen Freigabestufe (2.4, Zeile „Stundenzettel nicht
+ * Die Stufenfolge zur offenen Freigabestufe (2.4, Zeile „Stundenjournal nicht
  * genehmigt vor Periodenschluss").
  *
  * `MD` und `MA` wirken beim Betreiber (2.1) — eine offene Stufe mit einer
  * dieser Rollen ist eine **Betreiberstufe**, und 2.4 führt dafür `MA` als
  * weitere Stelle. Sonst ist es eine Kundenstufe mit `KE` und danach `MD`.
  */
-function stufenZettelGenehmigung(zustaendig: Rollenkuerzel): readonly Rollenkuerzel[] {
+function stufenJournalGenehmigung(zustaendig: Rollenkuerzel): readonly Rollenkuerzel[] {
   const folge: Rollenkuerzel[] =
     zustaendig === 'MD' || zustaendig === 'MA' ? [zustaendig, 'MA'] : [zustaendig, 'KE', 'MD']
   return folge.filter((rolle, index) => folge.indexOf(rolle) === index)
 }
 
-export function befundeZettelNichtGenehmigt(
-  zettel: readonly Zettellage[],
+export function befundeJournalNichtGenehmigt(
+  journal: readonly Journallage[],
   stichtag: Date,
 ): readonly Nachtbefund[] {
   const befunde: Nachtbefund[] = []
-  for (const lage of zettel) {
+  for (const lage of journal) {
     if (lage.status !== 'submitted' && lage.status !== 'inApproval') continue
     if (restTage(stichtag, lage.closingDate) >= 0) continue
     const zustaendig = lage.openStageRole
@@ -575,10 +575,10 @@ export function befundeZettelNichtGenehmigt(
       pruefung: null,
       objectType: 'timesheet',
       objectRef: lage.id,
-      bezeichnung: `Stundenzettel ${lage.timesheetNumber}`,
+      bezeichnung: `Stundenjournal ${lage.timesheetNumber}`,
       tenantId: lage.tenantId,
       adressaten: stufenkreis(
-        stufenZettelGenehmigung(zustaendig),
+        stufenJournalGenehmigung(zustaendig),
         tageSeitBefund,
         lage.approvalEscalationStepDays,
       ),
@@ -588,10 +588,10 @@ export function befundeZettelNichtGenehmigt(
         supplier: lage.supplierTenantId,
       }),
       meldung:
-        `Der Stundenzettel ${lage.timesheetNumber} ist seit dem Schlusstermin der ` +
+        `Das Stundenjournal ${lage.timesheetNumber} ist seit dem Schlusstermin der ` +
         `Abrechnungsperiode (${tag(lage.closingDate)}) nicht entschieden; die offene Stufe ` +
         `trägt ${zustaendig} (SPEC 4.4). Es gibt **keine** Genehmigungsfiktion (2.4, Regel 1): ` +
-        'der Zettel hält die Abrechnung der Periode auf (4.5.1).',
+        'das Journal hält die Abrechnung der Periode auf (4.5.1).',
     })
   }
   return befunde

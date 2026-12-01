@@ -64,7 +64,7 @@ export default async function ZeitenPage({
     <>
       <h1>Zeiten (SPEC 3.8, 4.4)</h1>
       <p>
-        Stundenzettel, Zeitposition, Freigabeschritt und Zuschlagsart. Der Zettel ist der
+        Stundenjournal, Zeitposition, Freigabeschritt und Zuschlagsart. Das Journal ist der
         Gegenstand der Genehmigung — die Zeitposition trägt <strong>keinen</strong> eigenen Status
         (Fußnote [44]). Erfasst werden <strong>ausschließlich produktive Zeiten</strong>: eine
         Abwesenheitsart gibt es nicht, und damit entsteht hier kein Gesundheitsdatum nach Art. 9
@@ -79,20 +79,20 @@ export default async function ZeitenPage({
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
-      <h2>Stundenzettel</h2>
+      <h2>Stundenjournal</h2>
       {timesheets.length === 0 ? (
         <p className="hint">
-          Keine Stundenzettel für diese Identität sichtbar. Das kann beides heißen: es gibt keine,
+          Keine Stundenjournale für diese Identität sichtbar. Das kann beides heißen: es gibt keine,
           oder die Mandantengrenze und die Fußnoten aus 2.2 zeigen sie dieser Rolle nicht (2.3).
         </p>
       ) : (
-        timesheets.map((zettel) => <Zettel key={zettel.id} zettel={zettel} />)
+        timesheets.map((journal) => <Journal key={journal.id} journal={journal} />)
       )}
 
       <h2>Anlegen (4.4, — → erfasst)</h2>
       {!options.mayCreate ? (
         <p className="hint">
-          Diese Rolle legt keine Stundenzettel an. Nach 2.2 tun das <code>AN</code> (offene Frage
+          Diese Rolle legt keine Stundenjournale an. Nach 2.2 tun das <code>AN</code> (offene Frage
           4), <code>LD</code> und <code>MD</code> im Namen des Leiharbeitnehmers ([27]).
         </p>
       ) : options.periods.length === 0 ? (
@@ -118,10 +118,10 @@ export default async function ZeitenPage({
                 </option>
               ))}
             </select>{' '}
-            <button type="submit">Stundenzettel anlegen</button>
+            <button type="submit">Stundenjournal anlegen</button>
           </p>
           <p className="hint">
-            Der Zeitraum des Zettels ist der Schnitt aus Periode und Einsatz: ein Einsatz, der
+            Der Zeitraum des Journals ist der Schnitt aus Periode und Einsatz: ein Einsatz, der
             mitten in der Periode beginnt, trägt keine Zeiten davor.
           </p>
         </form>
@@ -165,54 +165,54 @@ export default async function ZeitenPage({
   )
 }
 
-function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
-  const stufeOffen = zettel.approvals.find((stufe) => stufe.decision === null)
-  const kannEntscheiden = zettel.availableTransitions.some(
+function Journal({ journal }: { readonly journal: TimesheetView }) {
+  const stufeOffen = journal.approvals.find((stufe) => stufe.decision === null)
+  const kannEntscheiden = journal.availableTransitions.some(
     (uebergang) =>
       uebergang.name === 'approve' ||
       uebergang.name === 'approveStage' ||
       uebergang.name === 'reject',
   )
-  const kannEinreichen = zettel.availableTransitions.some(
+  const kannEinreichen = journal.availableTransitions.some(
     (uebergang) => uebergang.name === 'submit',
   )
-  const kannNacharbeiten = zettel.availableTransitions.some(
+  const kannNacharbeiten = journal.availableTransitions.some(
     (uebergang) => uebergang.name === 'rework',
   )
-  // Eine Korrekturfassung entsteht nur zu einem **genehmigten** Zettel und nur
+  // Eine Korrekturfassung entsteht nur zu einem **genehmigten** Journals und nur
   // einmal (4.4, 3.13). Sie ist ein eigener Vorgang und deshalb kein Übergang
   // in `availableTransitions`: für sie gilt `A`, nicht `Ä` ([28]).
-  const kannKorrigieren = zettel.status === 'approved' && !zettel.hasCorrection
+  const kannKorrigieren = journal.status === 'approved' && !journal.hasCorrection
 
   return (
     <section>
       <h3>
-        {zettel.timesheetNumber} <Status value={zettel.statusLabel} />
+        {journal.timesheetNumber} <Status value={journal.statusLabel} />
       </h3>
       <p>
-        Einsatz {zettel.assignmentNumber} · {zettel.candidate} · {zettel.customer} ·{' '}
-        {zettel.supplier}
+        Einsatz {journal.assignmentNumber} · {journal.candidate} · {journal.customer} ·{' '}
+        {journal.supplier}
         <br />
-        Zeitraum {zettel.period} in Periode {zettel.periodNumber} (
-        {zettel.periodStatus === 'open' ? 'offen' : 'geschlossen'}) · erfasst von{' '}
-        {zettel.recordedBy}
+        Zeitraum {journal.period} in Periode {journal.periodNumber} (
+        {journal.periodStatus === 'open' ? 'offen' : 'geschlossen'}) · erfasst von{' '}
+        {journal.recordedBy}
         <br />
-        <strong>{zettel.totalHours.toFixed(2)} Stunden</strong>
-        {zettel.totalPremiumHours.length === 0
+        <strong>{journal.totalHours.toFixed(2)} Stunden</strong>
+        {journal.totalPremiumHours.length === 0
           ? ''
-          : ` · Zuschläge: ${zettel.totalPremiumHours
+          : ` · Zuschläge: ${journal.totalPremiumHours
               .map((summe) => `${summe.code} ${summe.hours.toFixed(2)} h`)
               .join(', ')}`}
-        {zettel.crossTenant ? (
+        {journal.crossTenant ? (
           <>
             <br />
             <span className="hint">Zugriff über die Mandantengrenze (2.3) — protokolliert</span>
           </>
         ) : null}
-        {zettel.isCorrectionOf === null ? null : (
+        {journal.isCorrectionOf === null ? null : (
           <>
             <br />
-            <span className="hint">Korrekturfassung eines früheren Zettels ([28], 4.4)</span>
+            <span className="hint">Korrekturfassung eines früheren Journals ([28], 4.4)</span>
           </>
         )}
       </p>
@@ -233,14 +233,14 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
           </tr>
         </thead>
         <tbody>
-          {zettel.entries.length === 0 ? (
+          {journal.entries.length === 0 ? (
             <tr>
               <td colSpan={9}>
-                Keine Position. Ein Zettel ohne Position lässt sich nicht einreichen (4.4).
+                Keine Position. Ein Journal ohne Position lässt sich nicht einreichen (4.4).
               </td>
             </tr>
           ) : (
-            zettel.entries.map((position) => (
+            journal.entries.map((position) => (
               <tr key={position.id}>
                 <td>{position.workDate}</td>
                 <td>
@@ -287,7 +287,7 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
                   )}
                 </td>
                 <td>
-                  {zettel.status === 'recorded' ? (
+                  {journal.status === 'recorded' ? (
                     <form action={removeTimeEntryAction}>
                       <input type="hidden" name="timeEntryId" value={position.id} />
                       <button type="submit">entfernen</button>
@@ -300,7 +300,7 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
         </tbody>
       </table>
 
-      {zettel.approvals.length === 0 ? null : (
+      {journal.approvals.length === 0 ? null : (
         <table>
           <caption>
             Freigabestufen (3.1, 4.4) — die Folge kommt aus der Konfiguration des Kunden; das
@@ -317,7 +317,7 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
             </tr>
           </thead>
           <tbody>
-            {zettel.approvals.map((stufe) => (
+            {journal.approvals.map((stufe) => (
               <tr key={stufe.level}>
                 <td>{stufe.level}</td>
                 <td>{stufe.side === 'customer' ? 'Kunde' : 'Betreiber'}</td>
@@ -343,9 +343,9 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
         </table>
       )}
 
-      {zettel.findings.length === 0 ? null : (
+      {journal.findings.length === 0 ? null : (
         <ul>
-          {zettel.findings.map((befund) => (
+          {journal.findings.map((befund) => (
             <li key={`${befund.check}-${befund.row}`} className={befund.satisfied ? 'hint' : 'fehler'}>
               <strong>
                 {befund.row} ({befund.effect})
@@ -356,27 +356,27 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
         </ul>
       )}
 
-      {zettel.status === 'recorded' ? (
+      {journal.status === 'recorded' ? (
         <form action={addTimeEntryAction}>
-          <input type="hidden" name="timesheetId" value={zettel.id} />
+          <input type="hidden" name="timesheetId" value={journal.id} />
           <p>
-            <label htmlFor={`workDate-${zettel.id}`}>Tag: </label>
-            <input id={`workDate-${zettel.id}`} name="workDate" type="date" required />{' '}
-            <label htmlFor={`startTime-${zettel.id}`}>Beginn: </label>
+            <label htmlFor={`workDate-${journal.id}`}>Tag: </label>
+            <input id={`workDate-${journal.id}`} name="workDate" type="date" required />{' '}
+            <label htmlFor={`startTime-${journal.id}`}>Beginn: </label>
             <input
-              id={`startTime-${zettel.id}`}
+              id={`startTime-${journal.id}`}
               name="startTime"
               placeholder="22:00"
               size={5}
             />{' '}
-            <label htmlFor={`endTime-${zettel.id}`}>Ende: </label>
-            <input id={`endTime-${zettel.id}`} name="endTime" placeholder="06:00" size={5} />{' '}
-            <label htmlFor={`breakMinutes-${zettel.id}`}>Pause (min): </label>
-            <input id={`breakMinutes-${zettel.id}`} name="breakMinutes" size={4} />{' '}
-            <label htmlFor={`hours-${zettel.id}`}>oder Stunden: </label>
-            <input id={`hours-${zettel.id}`} name="hours" size={5} placeholder="8" />{' '}
-            <label htmlFor={`note-${zettel.id}`}>Bemerkung: </label>
-            <input id={`note-${zettel.id}`} name="note" size={20} />{' '}
+            <label htmlFor={`endTime-${journal.id}`}>Ende: </label>
+            <input id={`endTime-${journal.id}`} name="endTime" placeholder="06:00" size={5} />{' '}
+            <label htmlFor={`breakMinutes-${journal.id}`}>Pause (min): </label>
+            <input id={`breakMinutes-${journal.id}`} name="breakMinutes" size={4} />{' '}
+            <label htmlFor={`hours-${journal.id}`}>oder Stunden: </label>
+            <input id={`hours-${journal.id}`} name="hours" size={5} placeholder="8" />{' '}
+            <label htmlFor={`note-${journal.id}`}>Bemerkung: </label>
+            <input id={`note-${journal.id}`} name="note" size={20} />{' '}
             <button type="submit">Position anlegen</button>
           </p>
           <p className="hint">
@@ -389,7 +389,7 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
 
       {kannEinreichen ? (
         <form action={submitTimesheetAction}>
-          <input type="hidden" name="timesheetId" value={zettel.id} />
+          <input type="hidden" name="timesheetId" value={journal.id} />
           <p>
             <button type="submit">einreichen (4.4)</button>{' '}
             <span className="hint">
@@ -402,15 +402,15 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
 
       {kannNacharbeiten ? (
         <form action={reworkTimesheetAction}>
-          <input type="hidden" name="timesheetId" value={zettel.id} />
+          <input type="hidden" name="timesheetId" value={journal.id} />
           <p>
-            <label htmlFor={`basis-${zettel.id}`}>Grundlage: </label>
-            <select id={`basis-${zettel.id}`} name="basis" defaultValue="customerJournal">
+            <label htmlFor={`basis-${journal.id}`}>Grundlage: </label>
+            <select id={`basis-${journal.id}`} name="basis" defaultValue="customerJournal">
               <option value="customerJournal">neues, korrigiertes Stundenjournal des Kunden</option>
               <option value="customerConsent">Zustimmung des Kunden</option>
             </select>{' '}
-            <label htmlFor={`note-${zettel.id}`}>Belegt durch: </label>
-            <input id={`note-${zettel.id}`} name="note" size={28} required />{' '}
+            <label htmlFor={`note-${journal.id}`}>Belegt durch: </label>
+            <input id={`note-${journal.id}`} name="note" size={28} required />{' '}
             <button type="submit">nacharbeiten (4.4)</button>
           </p>
           <p>
@@ -425,15 +425,15 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
 
       {kannKorrigieren ? (
         <form action={createCorrectionAction}>
-          <input type="hidden" name="timesheetId" value={zettel.id} />
+          <input type="hidden" name="timesheetId" value={journal.id} />
           <p>
-            <label htmlFor={`reason-${zettel.id}`}>Begründung der Korrektur: </label>
-            <input id={`reason-${zettel.id}`} name="reason" size={32} required />{' '}
+            <label htmlFor={`reason-${journal.id}`}>Begründung der Korrektur: </label>
+            <input id={`reason-${journal.id}`} name="reason" size={32} required />{' '}
             <button type="submit">Korrekturfassung anlegen (4.4)</button>
           </p>
           <p className="hint">
             Der einzige Weg, genehmigte Zeiten zu ändern ([28]). Die Positionen werden übernommen;
-            der ersetzte Zettel bleibt genehmigt, bis die Fassung genehmigt ist — dann steht er auf
+            das ersetzte Journal bleibt genehmigt, bis die Fassung genehmigt ist — dann steht es auf
             „korrigiert", und ein Beleg über die alten Zeiten ist zu stornieren (4.5.2).
           </p>
         </form>
@@ -441,13 +441,13 @@ function Zettel({ zettel }: { readonly zettel: TimesheetView }) {
 
       {kannEntscheiden && stufeOffen !== undefined ? (
         <form action={decideStageAction}>
-          <input type="hidden" name="timesheetId" value={zettel.id} />
+          <input type="hidden" name="timesheetId" value={journal.id} />
           <p>
             Offene Stufe {stufeOffen.level} (<code>{stufeOffen.roleCode}</code>):{' '}
-            <label htmlFor={`comment-${zettel.id}`}>Bemerkung: </label>
-            <input id={`comment-${zettel.id}`} name="comment" size={24} />{' '}
-            <label htmlFor={`rejectionReason-${zettel.id}`}>Ablehnungsgrund: </label>
-            <input id={`rejectionReason-${zettel.id}`} name="rejectionReason" size={24} />
+            <label htmlFor={`comment-${journal.id}`}>Bemerkung: </label>
+            <input id={`comment-${journal.id}`} name="comment" size={24} />{' '}
+            <label htmlFor={`rejectionReason-${journal.id}`}>Ablehnungsgrund: </label>
+            <input id={`rejectionReason-${journal.id}`} name="rejectionReason" size={24} />
           </p>
           <p>
             <button type="submit" name="decision" value="approved">

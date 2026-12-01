@@ -119,7 +119,7 @@ export interface Kettenlage {
   readonly stichtag: Tag | null
   /** Prüfzeitraum aus 5.0. */
   readonly zeitraum: Zeitraum | null
-  /** Zeitpositionen eines Stundenzettels (3.8) — maßgeblich bei Q33 und Q35. */
+  /** Zeitpositionen eines Stundenjournals (3.8) — maßgeblich bei Q33 und Q35. */
   readonly zeitpositionen: Zeitraum | null
   /** `maxAssignmentDurationMonths` nach der Rangfolge aus 5.1.2 (E6). */
   readonly grenzeMonate: number
@@ -448,7 +448,7 @@ function pruefeDaten(lage: Kettenlage): Dauerergebnis | null {
 
 /**
  * Der letzte Tag, über den die Prüfung entscheidet (5.1.3, Schritt 7). Am
- * Stundenzettel sind es die Zeitpositionen (4.7, Q33 und Q35: „Zeitpositionen
+ * Stundenjournal sind es die Zeitpositionen (4.7, Q33 und Q35: „Zeitpositionen
  * nach `maxDurationEndDate` enthalten"), sonst der letzte Tag des
  * Prüfzeitraums, sonst der Stichtag.
  */

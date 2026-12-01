@@ -285,7 +285,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
 
   @q38 @p9 @information
   Szenario: Q38 Erlaubnis ist im gesamten Leistungszeitraum gültig
-    Angenommen der Einkaufsbeleg zur Periode März 2026 beruht auf genehmigten Stundenzetteln zu Einsätzen über "Rheinpersonal GmbH"
+    Angenommen der Einkaufsbeleg zur Periode März 2026 beruht auf genehmigten Stundenjournalen zu Einsätzen über "Rheinpersonal GmbH"
     Und der Leistungszeitraum ist der 01.03.2026 bis 31.03.2026
     Wenn der MSP-Disponent den Beleg in den Status "created" überführt
     Dann ist das Ergebnis der Prüfung P9 eine Information
@@ -293,7 +293,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
 
   @q38 @p9 @warnung
   Szenario: Q38 Erlaubnislücke im Leistungszeitraum blockiert die Abrechnung nicht
-    Angenommen der Einkaufsbeleg zur Periode Juli 2026 beruht auf genehmigten Stundenzetteln zu Einsätzen über "Rheinpersonal GmbH"
+    Angenommen der Einkaufsbeleg zur Periode Juli 2026 beruht auf genehmigten Stundenjournalen zu Einsätzen über "Rheinpersonal GmbH"
     Und der Erlaubnissatz "EP-1" war bis zum 30.06.2026 gültig und der Nachfolgesatz "EP-2" erst ab dem 02.07.2026
     Wenn der MSP-Disponent den Beleg in den Status "created" überführt
     Dann ist das Ergebnis der Prüfung P9 eine Warnung
@@ -410,24 +410,24 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
     Dann wird die Übersteuerung zurückgewiesen, weil die Überlassung auch nach richtiger Datenlage unzulässig wäre
     Und der Status des Einsatzes ist weiter "planned"
 
-  # ---- Q37: Stundenzettel inApproval -> approved, Ergebnisart Warnung ----
+  # ---- Q37: Stundenjournal inApproval -> approved, Ergebnisart Warnung ----
 
   @q37 @p10 @information
-  Szenario: Q37 Unterweisungsnachweis ist für den Zettelzeitraum gültig
-    Angenommen der Stundenzettel "SZ-2026-03-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+  Szenario: Q37 Unterweisungsnachweis ist für den Journalzeitraum gültig
+    Angenommen das Stundenjournal "SZ-2026-03-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
     Und die Unterweisung am Standort ist anerkannt und bis zum 31.08.2027 gültig
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt
     Dann ist das Ergebnis der Prüfung P10 eine Information
-    Und der Status des Stundenzettels ist "approved"
+    Und der Status des Stundenjournals ist "approved"
 
   @q37 @p10 @warnung
   Szenario: Q37 Unterweisungsnachweis ist abgelaufen
-    Angenommen der Stundenzettel "SZ-2027-09-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+    Angenommen das Stundenjournal "SZ-2027-09-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
     Und sein Zeitraum ist der 01.09.2027 bis 30.09.2027
     Und die Unterweisung am Standort war bis zum 31.08.2027 gültig
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt
     Dann ist das Ergebnis der Prüfung P10 eine Warnung
-    Und der Status des Stundenzettels ist "approved"
+    Und der Status des Stundenjournals ist "approved"
     Und für einen neuen Einsatz am selben Standort greift die Sperre
 
   # ---- Q41 bis Q44: Lieferantenstatus ----
@@ -694,14 +694,14 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   # ==================================================================
 
   @frist-eskalation
-  Szenario: Fristablauf genehmigt keinen Stundenzettel
-    Angenommen der Stundenzettel "SZ-2026-03-002" steht seit dem 05.04.2026 im Status "inApproval"
+  Szenario: Fristablauf genehmigt kein Stundenjournal
+    Angenommen das Stundenjournal "SZ-2026-03-002" steht seit dem 05.04.2026 im Status "inApproval"
     Und die Freigabefrist läuft gegen den Periodenschluss am 15.04.2026
     Und keine Freigabestufe hat bis zum 15.04.2026 entschieden
     Wenn die Frist am 16.04.2026 verstrichen ist
-    Dann ist der Status des Stundenzettels unverändert "inApproval"
+    Dann ist der Status des Stundenjournals unverändert "inApproval"
     Und eine Eskalation ist ausgelöst, zuerst an die Rolle der offenen Stufe, dann an deren Vertretung, dann an Einkauf und Controlling des Kunden, zuletzt an den MSP-Disponenten
-    Und der Zettel ist nicht genehmigt und kann die Abrechnung der Periode blockieren
+    Und das Journal ist nicht genehmigt und kann die Abrechnung der Periode blockieren
     Und jede Eskalationsstufe ist mit Anlass, Adressat und Zeitpunkt protokolliert
 
   @frist-eskalation

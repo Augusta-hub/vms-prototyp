@@ -66,7 +66,7 @@ describe('5.4.4: welche Nachweisart an welchem Übergang', () => {
     expect(ergebnis.einzelbefunde.map((befund) => befund.art)).toEqual(['clearanceCertificate'])
   })
 
-  it('prüft am Stundenzettel nur die Unterweisung (Q37)', () => {
+  it('prüft am Stundenjournal nur die Unterweisung (Q37)', () => {
     const ergebnis = pruefeNachweise(lage({ nachweise: [] }), 'Q37')
     expect(ergebnis.einzelbefunde.map((befund) => befund.art)).toEqual(['safetyBriefing'])
   })
@@ -118,7 +118,7 @@ describe('5.4.4: die Wirkung je Nachweisart (offene Frage 31)', () => {
     expect(arbeitserlaubnis?.ergebnisart).toBe('information')
   })
 
-  it('warnt am Stundenzettel bei abgelaufener Unterweisung, statt zu sperren (Q37)', () => {
+  it('warnt am Stundenjournal bei abgelaufener Unterweisung, statt zu sperren (Q37)', () => {
     const ergebnis = pruefeNachweise(
       lage({
         zeitraum: { von: '2027-09-01', bis: '2027-09-30' },

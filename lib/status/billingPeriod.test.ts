@@ -118,7 +118,7 @@ describe('Öffnen (— → open, SPEC 4.5.1)', () => {
 
   it('verweigert eine überlappende offene Periode desselben Kunden (4.5.1)', () => {
     // Zwei offene Perioden über denselben Tag machen nicht entscheidbar, in
-    // welche ein Zettel gehört (3.13).
+    // welche ein Journal gehört (3.13).
     const outcome = attemptTransition(BILLING_PERIOD_MODEL, 'open', {
       currentStatus: null,
       subject: subject('operatorAdmin'),
@@ -141,7 +141,7 @@ describe('Öffnen (— → open, SPEC 4.5.1)', () => {
 })
 
 describe('Schließen (open → closed, SPEC 4.5.1)', () => {
-  it('schließt die Periode, wenn jeder Zettel entschieden und jeder Beleg abgegeben ist', () => {
+  it('schließt die Periode, wenn jedes Journal entschieden und jeder Beleg abgegeben ist', () => {
     const outcome = attemptTransition(BILLING_PERIOD_MODEL, 'close', {
       currentStatus: 'open',
       subject: subject('operatorCoordinator'),
@@ -162,9 +162,9 @@ describe('Schließen (open → closed, SPEC 4.5.1)', () => {
     expect(outcome.applied).toBe(true)
   })
 
-  it('verweigert den Schluss bei einem nicht entschiedenen Zettel — offene Frage 24', () => {
+  it('verweigert den Schluss bei einem nicht entschiedenen Journal — offene Frage 24', () => {
     // Die strenge Folge aus 2.4 Regel 1: keine Genehmigungsfiktion zum
-    // Periodenschluss. Der Preis steht in 4.5.1 — ein hängender Zettel hält
+    // Periodenschluss. Der Preis steht in 4.5.1 — ein hängendes Journal hält
     // die ganze Periode auf.
     const outcome = attemptTransition(BILLING_PERIOD_MODEL, 'close', {
       currentStatus: 'open',

@@ -61,7 +61,7 @@ export default async function Home() {
         Profilvorschlag, der Einsatz mit den Statusmodellen 4.1, 4.2 und 4.3 sowie Dokumente und
         Nachweise (3.10) samt ihrem Nachweisfluss aus 5.4.3 — einstellen, anerkennen,
         zurückweisen —, der Lieferantenstatus (4.6), das fachliche Protokoll (3.12), die
-        Zeiterfassung (3.8, 4.4) mit Stundenzetteln, zwei Erfassungsformen, Zuschlägen samt
+        Zeiterfassung (3.8, 4.4) mit Stundenjournalen, zwei Erfassungsformen, Zuschlägen samt
         Herkunft, je Kunde konfigurierten Freigabestufen und der Korrekturfassung — und die{' '}
         <strong>Abrechnung</strong> (3.9, 4.5): Abrechnungsperiode mit Schluss, Abrechnungsbeleg
         auf beiden Seiten, Belegpositionen aus genehmigten Zeiten, Beanstandung, Klärung und

@@ -5,7 +5,7 @@
  *
  *  - dass die Freigabeschritte aus der **Konfiguration des Kunden** entstehen
  *    (3.1) und das Rollenkürzel **kopiert** wird — eine Änderung der
- *    Konfiguration darf einen laufenden Zettel nicht umhängen,
+ *    Konfiguration darf ein laufendes Journal nicht umhängen,
  *  - dass die **Erfassungsform** über die Ableitbarkeit entscheidet: aus einem
  *    Abschnitt folgt der Nachtzuschlag, aus einer Tagessumme nicht,
  *  - dass die Betreiberstufe **hinzutritt** und die Kundenstufe nicht ersetzt,
@@ -45,7 +45,7 @@ import {
   type Welt,
 } from './fixture'
 
-/** Der Zettelzeitraum ist der Prüfzeitraum (5.0) — fest gesetzt. */
+/** Der Journalzeitraum ist der Prüfzeitraum (5.0) — fest gesetzt. */
 const PERIODE_VON = tag('2026-10-01')
 const PERIODE_BIS = tag('2026-10-31')
 const HEUTE = tag('2026-11-05')
@@ -95,27 +95,27 @@ function ok(ergebnis: { ok: boolean; message?: string; error?: string; specRefer
   return ergebnis.message ?? ''
 }
 
-async function zettelAnlegen(): Promise<string> {
+async function journalAnlegen(): Promise<string> {
   ok(await createTimesheet(disponent, { assignmentId: einsatz, billingPeriodId: periode }, HEUTE))
-  const zettel = await prisma.timesheet.findFirstOrThrow()
-  return zettel.id
+  const journal = await prisma.timesheet.findFirstOrThrow()
+  return journal.id
 }
 
 async function status(id: string): Promise<string> {
   return (await prisma.timesheet.findUniqueOrThrow({ where: { id } })).status
 }
 
-describe('Stundenzettel anlegen (4.4, — → recorded)', () => {
+describe('Stundenjournal anlegen (4.4, — → recorded)', () => {
   it('legt ihn mit dem Schnitt aus Periode und Einsatz an', async () => {
     const meldung = ok(
       await createTimesheet(disponent, { assignmentId: einsatz, billingPeriodId: periode }, HEUTE),
     )
     expect(meldung).toContain('2026-10-01 bis 2026-10-31')
-    const zettel = await prisma.timesheet.findFirstOrThrow()
-    expect(zettel.status).toBe('recorded')
-    expect(zettel.recordedById).toBe(welt.disponent)
-    // Der Zettel gehört dem **Betreibermandanten** (3.8).
-    expect(zettel.tenantId).toBe(welt.betreiberMandant)
+    const journal = await prisma.timesheet.findFirstOrThrow()
+    expect(journal.status).toBe('recorded')
+    expect(journal.recordedById).toBe(welt.disponent)
+    // Das Journal gehört dem **Betreibermandanten** (3.8).
+    expect(journal.tenantId).toBe(welt.betreiberMandant)
   })
 
   it('schneidet den Zeitraum am Einsatzbeginn ab, wenn der Einsatz mitten in der Periode beginnt', async () => {
@@ -165,8 +165,8 @@ describe('Stundenzettel anlegen (4.4, — → recorded)', () => {
     expect(await prisma.timesheet.count()).toBe(0)
   })
 
-  it('verweigert den zweiten Zettel zu Einsatz und Periode (3.13)', async () => {
-    await zettelAnlegen()
+  it('verweigert das zweite Journal zu Einsatz und Periode (3.13)', async () => {
+    await journalAnlegen()
     const ergebnis = await createTimesheet(
       disponent,
       { assignmentId: einsatz, billingPeriodId: periode },
@@ -178,7 +178,7 @@ describe('Stundenzettel anlegen (4.4, — → recorded)', () => {
   })
 
   it('trägt den abgelehnten Versuch ins Protokoll (3.12) — mit der fachlichen Kennung', async () => {
-    await zettelAnlegen()
+    await journalAnlegen()
     await createTimesheet(disponent, { assignmentId: einsatz, billingPeriodId: periode }, HEUTE)
     const eintraege = await prisma.auditEntry.findMany({
       where: { objectType: 'timesheet', result: 'denied' },
@@ -189,10 +189,10 @@ describe('Stundenzettel anlegen (4.4, — → recorded)', () => {
 })
 
 describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
-  let zettel: string
+  let journal: string
 
   beforeEach(async () => {
-    zettel = await zettelAnlegen()
+    journal = await journalAnlegen()
   })
 
   it('nimmt eine Tagessumme an', async () => {
@@ -200,7 +200,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -222,7 +222,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-06'),
           startMinute: 8 * 60,
           endMinute: 16 * 60 + 30,
@@ -244,7 +244,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-07'),
           startMinute: 22 * 60,
           endMinute: 6 * 60,
@@ -266,7 +266,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-08'),
           startMinute: 6 * 60,
           endMinute: 12 * 60,
@@ -281,7 +281,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
     const ergebnis = await addTimeEntry(
       disponent,
       {
-        timesheetId: zettel,
+        timesheetId: journal,
         workDate: tag('2026-10-08'),
         startMinute: 10 * 60,
         endMinute: 14 * 60,
@@ -301,7 +301,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
     const ergebnis = await addTimeEntry(
       disponent,
       {
-        timesheetId: zettel,
+        timesheetId: journal,
         workDate: tag('2026-10-09'),
         startMinute: null,
         endMinute: null,
@@ -321,7 +321,7 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -340,11 +340,11 @@ describe('Zeitpositionen: zwei Formen, eine Tabelle (3.8, Frage 16)', () => {
 })
 
 describe('Zuschläge: abgeleitet oder angegeben (3.8, Frage 16)', () => {
-  let zettel: string
+  let journal: string
   let nacht: string
 
   beforeEach(async () => {
-    zettel = await zettelAnlegen()
+    journal = await journalAnlegen()
     nacht = await legeZuschlagsartAn(welt, {
       code: 'NACHT',
       grundlage: 'timeOfDay',
@@ -363,7 +363,7 @@ describe('Zuschläge: abgeleitet oder angegeben (3.8, Frage 16)', () => {
     addTimeEntry(
       disponent,
       {
-        timesheetId: zettel,
+        timesheetId: journal,
         workDate: tag('2026-10-12'),
         startMinute: teile.startMinute,
         endMinute: teile.endMinute,
@@ -419,15 +419,15 @@ describe('Zuschläge: abgeleitet oder angegeben (3.8, Frage 16)', () => {
 })
 
 describe('Einreichen und die Stufenfolge (4.4, 3.1)', () => {
-  let zettel: string
+  let journal: string
 
   beforeEach(async () => {
-    zettel = await zettelAnlegen()
+    journal = await journalAnlegen()
     ok(
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -442,18 +442,18 @@ describe('Einreichen und die Stufenfolge (4.4, 3.1)', () => {
   })
 
   it('erzeugt die **Vorbelegung** aus 4.4, wenn der Kunde keine Folge pflegt: KB, dann MD', async () => {
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     const stufen = await prisma.timesheetApproval.findMany({ orderBy: { level: 'asc' } })
     expect(stufen.map((stufe) => stufe.assignedRoleCode)).toEqual([
       'demandOwner',
       'operatorCoordinator',
     ])
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
   })
 
   it('erzeugt die **konfigurierte** Folge, wenn der Kunde eine pflegt (3.1)', async () => {
     await legeStufenfolgeAn(welt, ['approver', 'procurementController', 'operatorAdmin'])
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     const stufen = await prisma.timesheetApproval.findMany({ orderBy: { level: 'asc' } })
     expect(stufen.map((stufe) => stufe.assignedRoleCode)).toEqual([
       'approver',
@@ -462,11 +462,11 @@ describe('Einreichen und die Stufenfolge (4.4, 3.1)', () => {
     ])
   })
 
-  it('hängt einen laufenden Zettel nicht um, wenn die Konfiguration sich ändert', async () => {
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+  it('hängt ein laufendes Journal nicht um, wenn die Konfiguration sich ändert', async () => {
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     await legeStufenfolgeAn(welt, ['approver'])
     const stufen = await prisma.timesheetApproval.findMany({ orderBy: { level: 'asc' } })
-    // Kopiert, nicht verwiesen (3.8): die alte Folge steht weiter am Zettel.
+    // Kopiert, nicht verwiesen (3.8): die alte Folge steht weiter am Journal.
     expect(stufen.map((stufe) => stufe.assignedRoleCode)).toEqual([
       'demandOwner',
       'operatorCoordinator',
@@ -475,15 +475,15 @@ describe('Einreichen und die Stufenfolge (4.4, 3.1)', () => {
 
   it('verweigert eine Folge **ohne** Kundenstufe — der Betreiber ersetzt nichts (2.1)', async () => {
     await legeStufenfolgeAn(welt, ['operatorCoordinator', 'operatorAdmin'])
-    const ergebnis = await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE)
+    const ergebnis = await submitTimesheet(disponent, { timesheetId: journal }, HEUTE)
     expect(ergebnis.ok).toBe(false)
     if (!ergebnis.ok) expect(ergebnis.error).toContain('Kundenstufe')
-    // Nichts geschrieben: der Zettel bleibt erfasst, es gibt keine Stufe.
-    expect(await status(zettel)).toBe('recorded')
+    // Nichts geschrieben: das Journal bleibt erfasst, es gibt keine Stufe.
+    expect(await status(journal)).toBe('recorded')
     expect(await prisma.timesheetApproval.count()).toBe(0)
   })
 
-  it('verweigert einen leeren Zettel und schreibt nichts', async () => {
+  it('verweigert ein leeres Journal und schreibt nichts', async () => {
     const leer = await legeEinsatzAn(welt, {
       nummer: 'E-2026-0009',
       status: 'active',
@@ -502,24 +502,24 @@ describe('Einreichen und die Stufenfolge (4.4, 3.1)', () => {
       where: { id: einsatz },
       data: { maxDurationEndDate: tag('2026-10-03') },
     })
-    const meldung = ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    const meldung = ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     expect(meldung).toContain('P1')
     expect(meldung).toContain('nach** dem Fristende')
     // Eine Warnung sperrt nicht (5.5).
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
   })
 })
 
 describe('Freigabe entscheiden (4.4, inApproval)', () => {
-  let zettel: string
+  let journal: string
 
   beforeEach(async () => {
-    zettel = await zettelAnlegen()
+    journal = await journalAnlegen()
     ok(
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -531,7 +531,7 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
         HEUTE,
       ),
     )
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
   })
 
   const entscheiden = (
@@ -541,34 +541,34 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
   ) =>
     decideStage(
       wer,
-      { timesheetId: zettel, decision, rejectionReason: grund, comment: null },
+      { timesheetId: journal, decision, rejectionReason: grund, comment: null },
       HEUTE,
     )
 
   it('die erste Stufe genehmigt, ohne den Status zu wechseln', async () => {
     const meldung = ok(await entscheiden(bedarfstraeger))
     expect(meldung).toContain('Stufe 1')
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
   })
 
   it('die zweite Stufe führt nach `approved` — und nicht die erste', async () => {
     ok(await entscheiden(bedarfstraeger))
-    // Der Disponent hat den Zettel erfasst **und** eingereicht; das
+    // Der Disponent hat das Journal erfasst **und** eingereicht; das
     // Vier-Augen-Prinzip schließt ihn von der Betreiberstufe aus (2.4, Regel
     // 5). Die Stufe fällt deshalb an einen zweiten MD-Benutzer.
     const zweiterDisponent = await identitaet(welt.zweiterDisponent)
     const meldung = ok(await entscheiden(zweiterDisponent))
     expect(meldung).toContain('genehmigen')
-    expect(await status(zettel)).toBe('approved')
-    const zettelsatz = await prisma.timesheet.findUniqueOrThrow({ where: { id: zettel } })
-    expect(zettelsatz.approvedById).toBe(welt.zweiterDisponent)
+    expect(await status(journal)).toBe('approved')
+    const journalsatz = await prisma.timesheet.findUniqueOrThrow({ where: { id: journal } })
+    expect(journalsatz.approvedById).toBe(welt.zweiterDisponent)
   })
 
   it('verweigert die Stufe dem, der erfasst und eingereicht hat (2.4, Regel 5)', async () => {
     ok(await entscheiden(bedarfstraeger))
     const ergebnis = await entscheiden(disponent)
     expect(ergebnis.ok).toBe(false)
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
   })
 
   it('verweigert die Stufe auch dem, der sie nur **eingereicht** hat', async () => {
@@ -585,14 +585,14 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
       vergleichsentgelt: '18.5000',
     })
     ok(await createTimesheet(disponent, { assignmentId: weiterer, billingPeriodId: periode }, HEUTE))
-    const zweiterZettel = await prisma.timesheet.findFirstOrThrow({
+    const zweitesJournal = await prisma.timesheet.findFirstOrThrow({
       where: { assignmentId: weiterer },
     })
     ok(
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zweiterZettel.id,
+          timesheetId: zweitesJournal.id,
           workDate: tag('2026-10-06'),
           startMinute: null,
           endMinute: null,
@@ -604,12 +604,12 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
         HEUTE,
       ),
     )
-    ok(await submitTimesheet(zweiterDisponent, { timesheetId: zweiterZettel.id }, HEUTE))
+    ok(await submitTimesheet(zweiterDisponent, { timesheetId: zweitesJournal.id }, HEUTE))
     ok(
       await decideStage(
         bedarfstraeger,
         {
-          timesheetId: zweiterZettel.id,
+          timesheetId: zweitesJournal.id,
           decision: 'approved',
           rejectionReason: null,
           comment: null,
@@ -620,12 +620,12 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
 
     const ergebnis = await decideStage(
       zweiterDisponent,
-      { timesheetId: zweiterZettel.id, decision: 'approved', rejectionReason: null, comment: null },
+      { timesheetId: zweitesJournal.id, decision: 'approved', rejectionReason: null, comment: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
     if (!ergebnis.ok) expect(ergebnis.error).toContain('Vier-Augen')
-    expect(await status(zweiterZettel.id)).toBe('inApproval')
+    expect(await status(zweitesJournal.id)).toBe('inApproval')
   })
 
   it('bietet dem Erfasser die Freigabe **nicht** an — keine Eingabe heilt das', async () => {
@@ -633,16 +633,16 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
     // würde die Oberfläche dem Erfasser einen Knopf anbieten, den die
     // Vorbedingung sicher abweist (2.4, Regel 5).
     const sichtbar = await loadTimesheets(disponent, HEUTE)
-    const zettelsatz = sichtbar.find((eintrag) => eintrag.id === zettel)
-    expect(zettelsatz?.availableTransitions.map((uebergang) => uebergang.name)).toEqual([])
+    const journalsatz = sichtbar.find((eintrag) => eintrag.id === journal)
+    expect(journalsatz?.availableTransitions.map((uebergang) => uebergang.name)).toEqual([])
   })
 
   it('bietet sie der Rolle der offenen Stufe an', async () => {
     const sichtbar = await loadTimesheets(bedarfstraeger, HEUTE)
-    const zettelsatz = sichtbar.find((eintrag) => eintrag.id === zettel)
+    const journalsatz = sichtbar.find((eintrag) => eintrag.id === journal)
     // Alle drei Wege aus `inApproval`: welcher greift, entscheidet die Lage
     // und nicht die Oberfläche (4.4) — `approve` nur als letzte Stufe.
-    expect(zettelsatz?.availableTransitions.map((uebergang) => uebergang.name).sort()).toEqual([
+    expect(journalsatz?.availableTransitions.map((uebergang) => uebergang.name).sort()).toEqual([
       'approve',
       'approveStage',
       'reject',
@@ -651,8 +651,8 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
 
   it('bietet sie einer Kundenrolle **ohne** eigene Stufe nicht an', async () => {
     const sichtbar = await loadTimesheets(genehmiger, HEUTE)
-    const zettelsatz = sichtbar.find((eintrag) => eintrag.id === zettel)
-    expect(zettelsatz?.availableTransitions.map((uebergang) => uebergang.name)).toEqual([])
+    const journalsatz = sichtbar.find((eintrag) => eintrag.id === journal)
+    expect(journalsatz?.availableTransitions.map((uebergang) => uebergang.name)).toEqual([])
   })
 
   it('verweigert die Stufe einer Rolle, der sie nicht zugewiesen ist', async () => {
@@ -664,15 +664,15 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
 
   it('lehnt mit Begründung ab und lässt die offenen Stufen entfallen', async () => {
     ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
-    expect(await status(zettel)).toBe('rejected')
-    const zettelsatz = await prisma.timesheet.findUniqueOrThrow({ where: { id: zettel } })
-    expect(zettelsatz.rejectionReason).toBe('Freitag fehlt')
+    expect(await status(journal)).toBe('rejected')
+    const journalsatz = await prisma.timesheet.findUniqueOrThrow({ where: { id: journal } })
+    expect(journalsatz.rejectionReason).toBe('Freitag fehlt')
   })
 
   it('verweigert die Ablehnung ohne Begründung', async () => {
     const ergebnis = await entscheiden(bedarfstraeger, 'rejected', null)
     expect(ergebnis.ok).toBe(false)
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
   })
 
   it('verwirft die Stufen beim Nacharbeiten und erzeugt sie beim Einreichen neu', async () => {
@@ -680,13 +680,13 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
     ok(
       await reworkTimesheet(
         disponent,
-        { timesheetId: zettel, basis: 'customerJournal', note: 'Journal 2026-11 neu' },
+        { timesheetId: journal, basis: 'customerJournal', note: 'Journal 2026-11 neu' },
         HEUTE,
       ),
     )
-    expect(await status(zettel)).toBe('recorded')
+    expect(await status(journal)).toBe('recorded')
     expect(await prisma.timesheetApproval.count()).toBe(0)
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     expect(await prisma.timesheetApproval.count()).toBe(2)
     expect(await prisma.timesheetApproval.count({ where: { decision: null } })).toBe(2)
   })
@@ -697,11 +697,11 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
     ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
     const ergebnis = await reworkTimesheet(
       lieferantDisponent,
-      { timesheetId: zettel, basis: 'customerJournal', note: 'Journal neu' },
+      { timesheetId: journal, basis: 'customerJournal', note: 'Journal neu' },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect(await status(zettel)).toBe('rejected')
+    expect(await status(journal)).toBe('rejected')
   })
 
   it('verweigert sie ohne Beleg der Grundlage (4.4, Frage 49)', async () => {
@@ -710,11 +710,11 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
     ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
     const ergebnis = await reworkTimesheet(
       disponent,
-      { timesheetId: zettel, basis: 'customerConsent', note: '   ' },
+      { timesheetId: journal, basis: 'customerConsent', note: '   ' },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect(await status(zettel)).toBe('rejected')
+    expect(await status(journal)).toBe('rejected')
   })
 
   it('schreibt die Grundlage in das Protokoll (3.12)', async () => {
@@ -722,7 +722,7 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
     ok(
       await reworkTimesheet(
         disponent,
-        { timesheetId: zettel, basis: 'customerConsent', note: 'Mail KB vom 03.11.' },
+        { timesheetId: journal, basis: 'customerConsent', note: 'Mail KB vom 03.11.' },
         HEUTE,
       ),
     )
@@ -736,15 +736,15 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
 })
 
 describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
-  let zettel: string
+  let journal: string
 
   async function bisZurLetztenStufe(): Promise<void> {
-    zettel = await zettelAnlegen()
+    journal = await journalAnlegen()
     ok(
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -756,11 +756,11 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
         HEUTE,
       ),
     )
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     ok(
       await decideStage(
         bedarfstraeger,
-        { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+        { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
         HEUTE,
       ),
     )
@@ -775,14 +775,14 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     const zweiterDisponent = await identitaet(welt.zweiterDisponent)
     const ergebnis = await decideStage(
       zweiterDisponent,
-      { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+      { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
     if (!ergebnis.ok) expect(ergebnis.error).toContain('P4')
-    // Eine Sperre schreibt nichts (4.0, Regel 5): der Zettel bleibt in Prüfung,
+    // Eine Sperre schreibt nichts (4.0, Regel 5): das Journal bleibt in Prüfung,
     // und die letzte Stufe bleibt offen.
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
     expect(await prisma.timesheetApproval.count({ where: { decision: null } })).toBe(1)
   })
 
@@ -795,7 +795,7 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     const zweiterDisponent = await identitaet(welt.zweiterDisponent)
     await decideStage(
       zweiterDisponent,
-      { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+      { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
       HEUTE,
     )
     const eintrag = await prisma.auditEntry.findFirstOrThrow({
@@ -814,11 +814,11 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     const meldung = ok(
       await decideStage(
         zweiterDisponent,
-        { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+        { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
         HEUTE,
       ),
     )
-    expect(await status(zettel)).toBe('approved')
+    expect(await status(journal)).toBe('approved')
     expect(meldung).toContain('Pflicht-Eskalation')
   })
 
@@ -835,11 +835,11 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     const zweiter = await identitaet(welt.zweiterDisponent)
     const ergebnis = await decideStage(
       zweiter,
-      { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+      { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect(await status(zettel)).toBe('inApproval')
+    expect(await status(journal)).toBe('inApproval')
   })
 
   it('genehmigt mit gültigem Eintrag am Standort (5.2.4, Schritt 2)', async () => {
@@ -853,11 +853,11 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     ok(
       await decideStage(
         zweiter,
-        { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+        { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
         HEUTE,
       ),
     )
-    expect(await status(zettel)).toBe('approved')
+    expect(await status(journal)).toBe('approved')
   })
 
   it('genehmigt bei einer **Schätzung** — verwendbar, aber kein Nachweis (3.3)', async () => {
@@ -871,11 +871,11 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     ok(
       await decideStage(
         zweiter,
-        { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+        { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
         HEUTE,
       ),
     )
-    expect(await status(zettel)).toBe('approved')
+    expect(await status(journal)).toBe('approved')
   })
 
   it('sperrt bei **zwei** gültigen Einträgen — Eindeutigkeit aus 3.3 verletzt (5.2.4)', async () => {
@@ -891,7 +891,7 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     const zweiter = await identitaet(welt.zweiterDisponent)
     const ergebnis = await decideStage(
       zweiter,
-      { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+      { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
@@ -907,22 +907,22 @@ describe('Q36 sperrt, Q35 nicht (4.7, 5.5.5)', () => {
     ok(
       await decideStage(
         zweiterDisponent,
-        { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+        { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
         HEUTE,
       ),
     )
-    expect(await status(zettel)).toBe('approved')
+    expect(await status(journal)).toBe('approved')
   })
 })
 
-describe('Sichtbarkeit des Zettels (2.2, 2.3)', () => {
+describe('Sichtbarkeit des Journals (2.2, 2.3)', () => {
   beforeEach(async () => {
-    const zettel = await zettelAnlegen()
+    const journal = await journalAnlegen()
     ok(
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -959,12 +959,12 @@ describe('Sichtbarkeit des Zettels (2.2, 2.3)', () => {
 
 describe('Protokoll der Zeiterfassung (3.12)', () => {
   it('trägt für jeden Schreibweg einen Eintrag', async () => {
-    const zettel = await zettelAnlegen()
+    const journal = await journalAnlegen()
     ok(
       await addTimeEntry(
         disponent,
         {
-          timesheetId: zettel,
+          timesheetId: journal,
           workDate: tag('2026-10-05'),
           startMinute: null,
           endMinute: null,
@@ -976,11 +976,11 @@ describe('Protokoll der Zeiterfassung (3.12)', () => {
         HEUTE,
       ),
     )
-    ok(await submitTimesheet(disponent, { timesheetId: zettel }, HEUTE))
+    ok(await submitTimesheet(disponent, { timesheetId: journal }, HEUTE))
     ok(
       await decideStage(
         bedarfstraeger,
-        { timesheetId: zettel, decision: 'approved', rejectionReason: null, comment: null },
+        { timesheetId: journal, decision: 'approved', rejectionReason: null, comment: null },
         HEUTE,
       ),
     )
@@ -1001,9 +1001,9 @@ describe('Protokoll der Zeiterfassung (3.12)', () => {
 })
 
 describe('Korrekturfassung (4.4, Fußnote [28])', () => {
-  /** Ein genehmigter Zettel — der Ausgangspunkt jeder Korrektur. */
-  async function genehmigterZettel(): Promise<string> {
-    const id = await zettelAnlegen()
+  /** Ein genehmigtes Journal — der Ausgangspunkt jeder Korrektur. */
+  async function genehmigtesJournal(): Promise<string> {
+    const id = await journalAnlegen()
     ok(
       await addTimeEntry(
         disponent,
@@ -1040,8 +1040,8 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
     return id
   }
 
-  it('legt sie zum genehmigten Zettel an und übernimmt die Positionen', async () => {
-    const original = await genehmigterZettel()
+  it('legt sie zum genehmigten Journal an und übernimmt die Positionen', async () => {
+    const original = await genehmigtesJournal()
     const meldung = ok(
       await createCorrectionTimesheet(
         disponent,
@@ -1058,12 +1058,12 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
     expect(fassung.entries).toHaveLength(1)
     expect(fassung.entries[0]?.correctionReason).toContain('Feiertag')
     expect(fassung.entries[0]?.correctedFromId).not.toBeNull()
-    // Der ersetzte Zettel bleibt genehmigt, bis die Fassung genehmigt ist.
+    // Das ersetzte Journal bleibt genehmigt, bis die Fassung genehmigt ist.
     expect(await status(original)).toBe('approved')
   })
 
   it('verweigert sie ohne Begründung ([28])', async () => {
-    const original = await genehmigterZettel()
+    const original = await genehmigtesJournal()
     const ergebnis = await createCorrectionTimesheet(
       disponent,
       { timesheetId: original, reason: '  ' },
@@ -1073,8 +1073,8 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
     expect(await prisma.timesheet.count({ where: { correctionOfId: original } })).toBe(0)
   })
 
-  it('verweigert sie zu einem nicht genehmigten Zettel', async () => {
-    const id = await zettelAnlegen()
+  it('verweigert sie zu einem nicht genehmigten Journal', async () => {
+    const id = await journalAnlegen()
     const ergebnis = await createCorrectionTimesheet(
       disponent,
       { timesheetId: id, reason: 'Grund' },
@@ -1083,8 +1083,8 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
     expect(ergebnis.ok).toBe(false)
   })
 
-  it('verweigert eine **zweite** Fassung zum selben Zettel (3.13)', async () => {
-    const original = await genehmigterZettel()
+  it('verweigert eine **zweite** Fassung zum selben Journal (3.13)', async () => {
+    const original = await genehmigtesJournal()
     ok(
       await createCorrectionTimesheet(
         disponent,
@@ -1101,7 +1101,7 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
   })
 
   it('verweigert sie in einer geschlossenen Periode (4.5.1)', async () => {
-    const original = await genehmigterZettel()
+    const original = await genehmigtesJournal()
     await prisma.billingPeriod.update({ where: { id: periode }, data: { status: 'closed' } })
     const ergebnis = await createCorrectionTimesheet(
       disponent,
@@ -1111,8 +1111,8 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
     expect(ergebnis.ok).toBe(false)
   })
 
-  it('setzt den ersetzten Zettel mit der Genehmigung der Fassung auf `corrected` (4.4)', async () => {
-    const original = await genehmigterZettel()
+  it('setzt das ersetzte Journal mit der Genehmigung der Fassung auf `corrected` (4.4)', async () => {
+    const original = await genehmigtesJournal()
     ok(
       await createCorrectionTimesheet(
         disponent,
@@ -1151,7 +1151,7 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
   })
 
   it('erlaubt nach der Ersetzung eine neue Fassung — die Kette geht weiter (3.13)', async () => {
-    const original = await genehmigterZettel()
+    const original = await genehmigtesJournal()
     ok(
       await createCorrectionTimesheet(
         disponent,
@@ -1176,7 +1176,7 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
         HEUTE,
       ),
     )
-    // Jetzt ist die Fassung der gültige Zettel; zu ihr darf eine zweite
+    // Jetzt ist die Fassung das gültige Journal; zu ihr darf eine zweite
     // Korrektur entstehen, ohne 3.13 zu verletzen.
     ok(
       await createCorrectionTimesheet(

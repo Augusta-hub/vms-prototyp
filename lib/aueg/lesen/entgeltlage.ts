@@ -165,9 +165,9 @@ export function leseEntgeltlage(
     // Der Vorgang sagt es selbst: „die Equal-Pay-Fälligkeit 15.10.2026 liegt im
     // Leistungszeitraum". Das ist eine Aussage über den Prüfzeitraum, den der
     // Vorgang nicht ausschreibt (die Tabelle in 5.0 bildet ihn beim Beleg aus
-    // den zugrunde liegenden Zetteln). Sie wird als Datenstand gelesen — Lesart
+    // den zugrunde liegenden Journalen). Sie wird als Datenstand gelesen — Lesart
     // 5 —, statt eine Periode aus einem Monatsnamen zu erfinden.
-    if (/Equal-Pay-Fälligkeit[\s\S]*liegt im (?:Leistungs|Zettel|verlängerten )?[Zz]eitraum/.test(satz)) {
+    if (/Equal-Pay-Fälligkeit[\s\S]*liegt im (?:Leistungs|Journal|verlängerten )?[Zz]eitraum/.test(satz)) {
       faelligkeitImZeitraumGenannt = true
     }
 
@@ -325,7 +325,7 @@ function leerAmEinsatz(satz: string): boolean {
 function leseFaelligkeit(satz: string): Tag | null {
   if (!/Equal-Pay-Fälligkeit/.test(satz)) return null
   // „die Equal-Pay-Fälligkeit ist der 15.10.2026", „… der Kette ist der …",
-  // „die Equal-Pay-Fälligkeit 15.10.2026 liegt im Zettelzeitraum".
+  // „die Equal-Pay-Fälligkeit 15.10.2026 liegt im Journalzeitraum".
   const treffer =
     einTag(satz, new RegExp(`Equal-Pay-Fälligkeit(?: der Kette)? ist der ${DATUM}`)) ??
     einTag(satz, new RegExp(`Equal-Pay-Fälligkeit ${DATUM}`))

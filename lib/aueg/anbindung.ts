@@ -21,7 +21,7 @@
  *  - **P1** an die Zeilen am Profilvorschlag, am Einsatz und an der
  *    Verlängerung (Q07, Q11, Q14, Q23, Q26, Q28, Q30) samt den abgeleiteten
  *    Feldern `maxDurationEndDate` und `countedDurationDays` (3.7),
- *  - **P4** an Q36 (Stundenzettel, **Sperre**) und Q39 (Beleg, Warnung) — mit
+ *  - **P4** an Q36 (Stundenjournal, **Sperre**) und Q39 (Beleg, Warnung) — mit
  *    **einer** Lesart für beide Stellen,
  *  - **P5** an Q40 (Beleg) — die Zuordnung des Branchenzuschlagsschemas und
  *    die Plausibilität der abgerechneten Zuschlagsarten,
@@ -461,15 +461,15 @@ export interface Entgeltstand {
  * P4 für einen Vorgang (SPEC 5.2.4).
  *
  * **Eine** Lesart für beide Stellen, an denen P4 hängt: die Genehmigung des
- * Stundenzettels (Q36, **Sperre**) und die Belegerstellung (Q39, Warnung).
+ * Stundenjournals (Q36, **Sperre**) und die Belegerstellung (Q39, Warnung).
  * Zwei Lesarten derselben Prüfung in einem Programm wären eine zu viel — und
  * genau sie waren der Fehler, den die Abrechnung aufgedeckt hat: der
- * Zettelgenehmigung genügte bisher der Wert **am Einsatz**, während 4.7 und
+ * Journalgenehmigung genügte bisher der Wert **am Einsatz**, während 4.7 und
  * 5.2.4 vom **Eintrag des Standorts** sprechen.
  *
- * **Der Prüfzeitraum ist nicht der Tag des Aufrufs** (5.0): am Zettel sein
+ * **Der Prüfzeitraum ist nicht der Tag des Aufrufs** (5.0): am Journal sein
  * Zeitraum, am Beleg „frühester `periodFrom` bis spätester `periodTo` der
- * zugrunde liegenden Zettel".
+ * zugrunde liegenden Journal".
  */
 export function entgeltstand(eingabe: {
   readonly standort: string

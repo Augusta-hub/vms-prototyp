@@ -101,7 +101,7 @@ export type Objektart =
   | 'profilvorschlag'
   | 'einsatz'
   | 'verlaengerung'
-  | 'stundenzettel'
+  | 'stundenjournal'
   | 'beleg'
   | 'lieferant'
   | 'nachweis'
@@ -249,7 +249,7 @@ export const QUERSCHNITT: readonly Querschnittzeile[] = [
   },
   {
     nummer: 'Q33',
-    objekt: 'stundenzettel',
+    objekt: 'stundenjournal',
     von: 'recorded',
     nach: 'submitted',
     pruefung: 'P1',
@@ -260,7 +260,7 @@ export const QUERSCHNITT: readonly Querschnittzeile[] = [
   },
   {
     nummer: 'Q35',
-    objekt: 'stundenzettel',
+    objekt: 'stundenjournal',
     von: 'inApproval',
     nach: 'approved',
     pruefung: 'P1',
@@ -509,7 +509,7 @@ export const QUERSCHNITT: readonly Querschnittzeile[] = [
   },
   {
     nummer: 'Q37',
-    objekt: 'stundenzettel',
+    objekt: 'stundenjournal',
     von: 'inApproval',
     nach: 'approved',
     pruefung: 'P10',
@@ -648,24 +648,24 @@ export const QUERSCHNITT: readonly Querschnittzeile[] = [
     pruefung: 'P4',
     gegenstand: 'Vergleichsentgelt für den Zeitraum ab Equal-Pay-Fälligkeit',
     // „Die Fälligkeit kann im verlängerten Zeitraum erst entstehen; die Sperre
-    // greift am Zettel (Q36)" (5.5.5).
+    // greift am Journal (Q36)" (5.5.5).
     trefferart: 'warnung',
     specReference: 'SPEC 4.7 Q32; 5.2.4',
   },
   {
     nummer: 'Q34',
-    objekt: 'stundenzettel',
+    objekt: 'stundenjournal',
     von: 'submitted',
     nach: 'inApproval',
     pruefung: 'P3',
-    gegenstand: 'Equal-Pay-Fälligkeit im Zettelzeitraum erreicht',
+    gegenstand: 'Equal-Pay-Fälligkeit im Journalzeitraum erreicht',
     // „Hinweis an die genehmigende Rolle" (5.5.5).
     trefferart: 'warnung',
     specReference: 'SPEC 4.7 Q34; 5.2.3',
   },
   {
     nummer: 'Q36',
-    objekt: 'stundenzettel',
+    objekt: 'stundenjournal',
     von: 'inApproval',
     nach: 'approved',
     pruefung: 'P4',

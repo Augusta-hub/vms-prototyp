@@ -248,8 +248,8 @@ export function leseKettenlage(
         : vorgang.zeit.neuesEnde
     zeitraum = { von, bis: vorgang.zeit.neuesEnde }
   }
-  if (zeitraum === null && objektart === 'stundenzettel' && vorgang.zeit.zettel !== null) {
-    zeitraum = vorgang.zeit.zettel
+  if (zeitraum === null && objektart === 'stundenjournal' && vorgang.zeit.journal !== null) {
+    zeitraum = vorgang.zeit.journal
   }
 
   const stichtag = bestimmeStichtag({

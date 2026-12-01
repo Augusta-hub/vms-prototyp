@@ -396,7 +396,7 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
   },
 
-  /* --- 4.4 Stundenzettel ------------------------------------------ */
+  /* --- 4.4 Stundenjournale ------------------------------------------ */
   timesheet: {
     create: {
       ereignis: 'ist angelegt',
@@ -445,7 +445,7 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
     markCorrected: {
       // 4.4: „Benachrichtigung an `KE` bzw. `LD`". Anders als beim Beleg (4.5)
-      // hat ein Zettel keine Seite: die Nebenwirkung nennt die Stornierung der
+      // hat ein Journal keine Seite: die Nebenwirkung nennt die Stornierung der
       // Belegpositionen, die auf ihm beruhen — und das sind die der Verkaufs-
       // **und** der Einkaufsseite. „bzw." heißt hier also beide, je nachdem,
       // welche Belege es gibt; adressierbar ist, wer eine Organisation im
@@ -459,7 +459,7 @@ export const UEBERGANGSKATALOG: Katalog = {
   /* --- 4.5.1 Abrechnungsperiode ----------------------------------- */
   billingPeriod: {
     open: {
-      ereignis: 'ist offen — Stundenzettel können angelegt werden',
+      ereignis: 'ist offen — Stundenjournale können angelegt werden',
       adressaten: [INFO('LD')],
       specReference: 'SPEC 4.5.1',
     },
@@ -611,7 +611,7 @@ export interface Vorgangslage {
   readonly antragsteller?: Rollenkuerzel | null
   /** Kopiertes Rollenkürzel des offenen Freigabeschritts (4.4, 3.1). */
   readonly offeneStufe?: Rollenkuerzel | null
-  /** Rolle, die den Zettel eingereicht hat (4.4). */
+  /** Rolle, die das Journal eingereicht hat (4.4). */
   readonly erfassendeSeite?: Rollenkuerzel | null
   /** Rolle, von der die Beanstandung kam (4.5). */
   readonly beanstandendeSeite?: Rollenkuerzel | null

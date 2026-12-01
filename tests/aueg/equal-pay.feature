@@ -239,80 +239,80 @@ Funktionalität: Equal Pay und Equal Treatment
     Dann ist das Ergebnis der Prüfung P4 eine Warnung
     Und die Warnung ist an Einkauf und Controlling des Kunden adressiert und nennt Standort und Tätigkeit
     Und der Status der Verlängerung ist "effective"
-    Und die Sperre greift erst bei der Zettelgenehmigung und am Einsatzstart
+    Und die Sperre greift erst bei der Journalgenehmigung und am Einsatzstart
 
   # ------------------------------------------------------------------
-  # Q34, Q36 — Stundenzettel, P3 und P4
+  # Q34, Q36 — Stundenjournal, P3 und P4
   # Ergebnisart: Warnung / Sperre (4.7, Q36 bestätigt mit Präzisierung)
   # ------------------------------------------------------------------
 
   @q34 @p3 @information
-  Szenario: Q34 Zettelzeitraum endet vor der Equal-Pay-Fälligkeit
-    Angenommen der Stundenzettel "SZ-2026-09-001" zum Einsatz von "Jana Behrens" steht im Status "submitted"
+  Szenario: Q34 Journalzeitraum endet vor der Equal-Pay-Fälligkeit
+    Angenommen das Stundenjournal "SZ-2026-09-001" zum Einsatz von "Jana Behrens" steht im Status "submitted"
     Und sein Zeitraum ist der 01.09.2026 bis 30.09.2026
     Und die Equal-Pay-Fälligkeit ist der 15.10.2026
-    Wenn das System die Freigabe eröffnet und den Stundenzettel in den Status "inApproval" überführt
+    Wenn das System die Freigabe eröffnet und das Stundenjournal in den Status "inApproval" überführt
     Dann ist das Ergebnis der Prüfung P3 eine Information
-    Und der Status des Stundenzettels ist "inApproval"
+    Und der Status des Stundenjournals ist "inApproval"
 
   @q34 @p3 @warnung
-  Szenario: Q34 Equal-Pay-Fälligkeit wird im Zettelzeitraum erreicht
-    Angenommen der Stundenzettel "SZ-2026-10-001" zum Einsatz von "Jana Behrens" steht im Status "submitted"
+  Szenario: Q34 Equal-Pay-Fälligkeit wird im Journalzeitraum erreicht
+    Angenommen das Stundenjournal "SZ-2026-10-001" zum Einsatz von "Jana Behrens" steht im Status "submitted"
     Und sein Zeitraum ist der 01.10.2026 bis 31.10.2026
     Und die Equal-Pay-Fälligkeit ist der 15.10.2026
-    Wenn das System die Freigabe eröffnet und den Stundenzettel in den Status "inApproval" überführt
+    Wenn das System die Freigabe eröffnet und das Stundenjournal in den Status "inApproval" überführt
     Dann ist das Ergebnis der Prüfung P3 eine Warnung
     Und die Warnung geht an die genehmigende Rolle und nennt den 15.10.2026
-    Und der Status des Stundenzettels ist "inApproval"
+    Und der Status des Stundenjournals ist "inApproval"
 
   @q36 @p4 @information
   Szenario: Q36 Genehmigung mit verwendbarem Vergleichsentgelt
-    Angenommen der Stundenzettel "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
-    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Zettelzeitraum
+    Angenommen das Stundenjournal "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Journalzeitraum
     Und am Einsatz ist ein Vergleichsentgelt von 21,40 EUR je Stunde aus einem Eintrag mit Herkunft "collectiveAgreement" erfasst
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt
     Dann ist das Ergebnis der Prüfung P4 eine Information
-    Und der Status des Stundenzettels ist "approved"
+    Und der Status des Stundenjournals ist "approved"
 
   @q36 @p4 @sperre
   Szenario: Q36 Genehmigung ohne verwendbaren Vergleichsentgelt-Eintrag wird gesperrt
-    Angenommen der Stundenzettel "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
-    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Zettelzeitraum
+    Angenommen das Stundenjournal "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Journalzeitraum
     Und für Standort und Tätigkeit ist kein Vergleichsentgelt-Eintrag gültig und am Einsatz ist kein Wert erfasst
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführen will
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführen will
     Dann ist das Ergebnis der Prüfung P4 eine Sperre
-    Und der Status des Stundenzettels ist weiter "inApproval"
+    Und der Status des Stundenjournals ist weiter "inApproval"
     Und die Sperre nennt Standort und Tätigkeit und den offenen Weg, dass der Entleiher den Wert nachträgt
     Und ein Protokolleintrag mit der Prüfung "comparableWageCheck" und dem Ergebnis "blocked" liegt vor
 
   @q36 @p4 @warnung @grenzfall
   Szenario: Q36 Eintrag mit Herkunft "estimate" lässt die Genehmigung zu
-    Angenommen der Stundenzettel "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
-    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Zettelzeitraum
+    Angenommen das Stundenjournal "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Journalzeitraum
     Und der Vergleichsentgelt-Eintrag des Standorts trägt die Herkunft "estimate"
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt
     Dann ist der Eintrag verwendbar, aber kein Nachweis
     Und das Ergebnis der Prüfung P4 ist eine Warnung statt einer Sperre
-    Und der Status des Stundenzettels ist "approved"
+    Und der Status des Stundenjournals ist "approved"
     Und die Warnung bleibt am Vorgang, bis ein Nachweis vorliegt
 
   @q36 @p4 @sperre @grenzfall
   Szenario: Q36 Mehrere gültige Einträge sperren wie ein fehlender Eintrag
-    Angenommen der Stundenzettel "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
-    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Zettelzeitraum
+    Angenommen das Stundenjournal "SZ-2026-10-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+    Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Journalzeitraum
     Und für Standort und Tätigkeit sind zwei Einträge gleichzeitig gültig
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführen will
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführen will
     Dann ist das Ergebnis der Prüfung P4 eine Sperre
     Und die Sperre nennt die konkurrierenden Einträge
-    Und der Status des Stundenzettels ist weiter "inApproval"
+    Und der Status des Stundenjournals ist weiter "inApproval"
 
   @q36 @p4 @keine-uebersteuerung
   Szenario: Q36 Übersteuerungsversuch wird zurückgewiesen
-    Angenommen die Genehmigung des Stundenzettels "SZ-2026-10-001" ist durch die Prüfung P4 gesperrt
+    Angenommen die Genehmigung des Stundenjournals "SZ-2026-10-001" ist durch die Prüfung P4 gesperrt
     Wenn der MSP-Administrator die Sperre zu übersteuern versucht
     Dann wird die Übersteuerung zurückgewiesen, weil die Prüfung P4 nicht übersteuerbar ist
     Und der offene Weg ist die Ergänzung des Vergleichsentgelts durch den Entleiher
-    Und der Status des Stundenzettels ist weiter "inApproval"
+    Und der Status des Stundenjournals ist weiter "inApproval"
     Und der Versuch wird protokolliert
 
   # ------------------------------------------------------------------
@@ -372,7 +372,7 @@ Funktionalität: Equal Pay und Equal Treatment
 
   @q39 @p4 @information
   Szenario: Q39 Vergleichsentgelt liegt für den Leistungszeitraum vor
-    Angenommen der Abrechnungsbeleg zur Periode Oktober 2026 beruht auf genehmigten Stundenzetteln zum Einsatz von "Jana Behrens"
+    Angenommen der Abrechnungsbeleg zur Periode Oktober 2026 beruht auf genehmigten Stundenjournalen zum Einsatz von "Jana Behrens"
     Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Leistungszeitraum
     Und am Einsatz ist ein Vergleichsentgelt von 21,40 EUR je Stunde erfasst
     Wenn der MSP-Disponent den Beleg in den Status "created" überführt
@@ -381,7 +381,7 @@ Funktionalität: Equal Pay und Equal Treatment
 
   @q39 @p4 @warnung
   Szenario: Q39 Vergleichsentgelt fehlt für Zeiträume nach der Fälligkeit
-    Angenommen der Abrechnungsbeleg zur Periode Oktober 2026 beruht auf genehmigten Stundenzetteln zum Einsatz von "Jana Behrens"
+    Angenommen der Abrechnungsbeleg zur Periode Oktober 2026 beruht auf genehmigten Stundenjournalen zum Einsatz von "Jana Behrens"
     Und die Equal-Pay-Fälligkeit 15.10.2026 liegt im Leistungszeitraum
     Und am Einsatz ist kein Vergleichsentgelt erfasst, weil die Genehmigung mit einer Schätzung erfolgte
     Wenn der MSP-Disponent den Beleg in den Status "created" überführt
@@ -474,7 +474,7 @@ Funktionalität: Equal Pay und Equal Treatment
     Dann wird die Speicherung nicht gesperrt
     Und die Equal-Pay-Fälligkeit wird an allen Einsätzen der Kette neu berechnet
     Und das Ergebnis ist eine Warnung mit Pflicht-Eskalation an den MSP-Administrator und an Einkauf und Controlling des Kunden
-    Und genehmigte Stundenzettel und freigegebene Belege werden nicht entwertet
+    Und genehmigte Stundenjournale und freigegebene Belege werden nicht entwertet
     Und Korrekturen laufen über Korrekturfassung und Storno mit Nachbeleg
 
   @p3 @warnung @grenzfall

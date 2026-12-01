@@ -14,21 +14,21 @@
  *
  * **Der Prüfzeitraum ist nicht der Tag des Aufrufs.** 5.0 führt für den Beleg
  * eine eigene Zeile: „frühester `periodFrom` bis spätester `periodTo` der
- * zugrunde liegenden Zettel". Ein Beleg über den Oktober wird im November
+ * zugrunde liegenden Journal". Ein Beleg über den Oktober wird im November
  * erstellt, und geprüft wird der Oktober.
  *
- * **Die Mengen kommen aus den Zetteln, die Preise aus den Preislisten.** Keine
+ * **Die Mengen kommen aus den Journalen, die Preise aus den Preislisten.** Keine
  * Menge dieses Dienstes ist eine Eingabe: die Grundleistung ist die Summe der
  * Zeitpositionen, die Zuschlagsstunden sind die Summen je Zuschlagsart (3.8),
  * und der Satz steht am Einsatz (Grundsatz) bzw. in der Preisliste derselben
  * Seite (Zuschlagssatz). Gerechnet wird in `lib/billing/items.ts`, ohne
  * Datenbank.
  *
- * **Ein Zettel wird nicht zweimal abgerechnet.** Die Auswahl der Zettel
+ * **Ein Journal wird nicht zweimal abgerechnet.** Die Auswahl der Journale
  * schließt die aus, die schon auf einem nicht stornierten Beleg **derselben
  * Seite** stehen. Das sagt 3.9 nicht ausdrücklich, aber es folgt zwingend aus
  * ihm: dieselben Stunden zweimal zu berechnen wäre keine zweite Abrechnung,
- * sondern eine falsche. Ein **Storno** gibt die Zettel wieder frei — genau
+ * sondern eine falsche. Ein **Storno** gibt die Journale wieder frei — genau
  * dafür ist er da (4.5.2).
  */
 import { entgeltstand, erlaubnisstand, zuschlagsstand } from '../aueg/anbindung'
@@ -215,7 +215,7 @@ export interface BillingPeriodView {
  * Die Belege in der sichtbaren Fassung.
  *
  * Geladen werden alle und danach einzeln geprüft — dieselbe Begründung wie bei
- * Nachweisen (3.10) und Zetteln (3.8): die Grenze hängt an Mandant,
+ * Nachweisen (3.10) und Journalen (3.8): die Grenze hängt an Mandant,
  * Belegseite und Betreuungszuordnung, und das steht in der Prüffunktion, nicht
  * in einer `where`-Klausel.
  */
@@ -324,10 +324,10 @@ function asView(
     cancelledBy: row.cancellation?.documentNumber ?? null,
     reviewDeadline: frist === null ? null : tag(frist),
     withinReviewDeadline: frist === null || frist >= evaluationDate,
-    timesheetNumbers: row.basedOnTimesheets.map((zettel) => zettel.timesheetNumber),
+    timesheetNumbers: row.basedOnTimesheets.map((journal) => journal.timesheetNumber),
     replacedTimesheets: row.basedOnTimesheets
-      .filter((zettel) => zettel.status !== 'approved')
-      .map((zettel) => zettel.timesheetNumber),
+      .filter((journal) => journal.status !== 'approved')
+      .map((journal) => journal.timesheetNumber),
     items: row.items.map((item) => ({
       timesheetNumber: item.timesheet.timesheetNumber,
       assignmentNumber: item.assignment.assignmentNumber,
@@ -352,7 +352,7 @@ function asView(
  * sagen, was fehlt, statt den Weg zu verstecken (5.4.6).
  *
  * **Zwei Dinge filtern trotzdem mit**, weil keine Eingabe sie heilt — dieselbe
- * Überlegung wie am Lieferantenstatus (4.6) und am Stundenzettel (4.4): die
+ * Überlegung wie am Lieferantenstatus (4.6) und am Stundenjournal (4.4): die
  * **Belegseite** (eine Kundenseite beanstandet keinen Einkaufsbeleg) und das
  * **Vier-Augen-Prinzip** der Freigabe. Für `MD` prüft das Letztere schon
  * Fußnote [30]; `MA` trägt in 2.2 keine Fußnote, und dort hinge der Filter
@@ -440,14 +440,14 @@ function prozessfrist(config: unknown): number {
  * geschrieben. Eine Rechnung über die gespeicherten Positionen könnte erst
  * **nach** der Transaktion laufen — dann aber wäre die Warnung keine
  * Nebenwirkung des Übergangs mehr, sondern ein zweiter Vorgang, der auch
- * ausbleiben kann. Deshalb nimmt die Prüfung die Zettel und Einsätze als
+ * ausbleiben kann. Deshalb nimmt die Prüfung die Journale und Einsätze als
  * Kennungen entgegen: bei der Erstellung aus der Ableitung, in der Ansicht aus
  * dem geladenen Beleg.
  */
 interface Belegbezug {
   readonly direction: BillingDirection
   readonly supplier: { readonly id: string; readonly legalName: string } | null
-  /** Die zugrunde liegenden Stundenzettel — sie geben den Leistungszeitraum. */
+  /** Die zugrunde liegenden Stundenjournale — sie geben den Leistungszeitraum. */
   readonly timesheetIds: readonly string[]
   /** Die abgerechneten Einsätze (3.9, über die Belegpositionen). */
   readonly assignmentIds: readonly string[]
@@ -462,7 +462,7 @@ interface Belegbezug {
  * beiden Seiten.
  *
  * Der **Prüfzeitraum** ist der Leistungszeitraum des Belegs: frühester
- * `periodFrom` bis spätester `periodTo` der zugrunde liegenden Zettel (5.0).
+ * `periodFrom` bis spätester `periodTo` der zugrunde liegenden Journale (5.0).
  */
 async function befunde(bezug: Belegbezug): Promise<readonly BillingFinding[]> {
   const liste: BillingFinding[] = []
@@ -604,23 +604,23 @@ function belegbezug(row: LoadedDocument): Belegbezug {
   return {
     direction: row.direction,
     supplier: row.supplier,
-    timesheetIds: row.basedOnTimesheets.map((zettel) => zettel.id),
+    timesheetIds: row.basedOnTimesheets.map((journal) => journal.id),
     assignmentIds: [...new Set(row.items.map((position) => position.assignmentId))],
   }
 }
 
-/** Der Leistungszeitraum des Belegs (5.0): über alle zugrunde liegenden Zettel. */
+/** Der Leistungszeitraum des Belegs (5.0): über alle zugrunde liegenden Journal. */
 async function leistungszeitraum(
   timesheetIds: readonly string[],
 ): Promise<{ readonly von: Date; readonly bis: Date } | null> {
   if (timesheetIds.length === 0) return null
-  const zettel = await prisma.timesheet.findMany({
+  const journal = await prisma.timesheet.findMany({
     where: { id: { in: [...timesheetIds] } },
     select: { periodFrom: true, periodTo: true },
   })
-  const erster = zettel[0]
+  const erster = journal[0]
   if (erster === undefined) return null
-  return zettel.reduce(
+  return journal.reduce(
     (zeitraum, zeile) => ({
       von: zeile.periodFrom < zeitraum.von ? zeile.periodFrom : zeitraum.von,
       bis: zeile.periodTo > zeitraum.bis ? zeile.periodTo : zeitraum.bis,
@@ -935,7 +935,7 @@ export async function closeBillingPeriod(
   return success(
     `${outcome.label}: ${periode.periodNumber} steht auf ` +
       `„${BILLING_PERIOD_STATE_LABELS.closed}" (${outcome.specReference}). Zu dieser Periode ` +
-      'entstehen keine Zettel und keine Belege mehr.',
+      'entstehen keine Journale und keine Belege mehr.',
   )
 }
 
@@ -955,10 +955,10 @@ export interface NewBillingDocumentInput {
 }
 
 /**
- * Erstellt einen Abrechnungsbeleg aus den genehmigten Zetteln der Periode
+ * Erstellt einen Abrechnungsbeleg aus den genehmigten Journalen der Periode
  * (4.5.2, `— → created`).
  *
- * Die Reihenfolge ist die von 4.5.2: erst die Zettel sammeln, dann die
+ * Die Reihenfolge ist die von 4.5.2: erst die Journale sammeln, dann die
  * Positionen **ableiten**, dann den Übergang prüfen, dann schreiben. Die
  * Positionen entstehen vor der Prüfung, weil zwei Vorbedingungen sie brauchen
  * — „Preisposition der jeweiligen Seite vorhanden" und „mindestens eine
@@ -1037,7 +1037,7 @@ export async function createBillingDocument(
     )
   }
 
-  const auswahl = await abrechenbareZettel({
+  const auswahl = await abrechenbareJournale({
     billingPeriodId: periode.id,
     direction: input.direction,
     customerId: kunde?.id ?? null,
@@ -1184,7 +1184,7 @@ export async function createBillingDocument(
 
   return success(
     `${outcome.label}: ${nummer} über ${summen.netAmount.toFixed(2)} ${auswahl.currency} netto ` +
-      `aus ${auswahl.zeilen.length} Stundenzettel(n), ${ableitung.positionen.length} Position(en) ` +
+      `aus ${auswahl.zeilen.length} Stundenjournal(n), ${ableitung.positionen.length} Position(en) ` +
       `(${outcome.specReference}). Die Prüfungen P9, P4 und P5 stehen am Beleg (4.7, Q38 bis Q40).`,
   )
 }
@@ -1261,18 +1261,18 @@ async function naechsteBelegnummer(
 }
 
 /**
- * Die Zettel, die auf diesen Beleg gehören — und die Sätze, mit denen sie
+ * Die Journale, die auf diesen Beleg gehören — und die Sätze, mit denen sie
  * bepreist werden.
  *
  * **Genehmigt, zur Periode, zur Gegenseite, noch nicht abgerechnet.** Die
- * ersten drei stehen in 3.9 und 4.5.2. Die vierte folgt aus ihnen: ein Zettel,
+ * ersten drei stehen in 3.9 und 4.5.2. Die vierte folgt aus ihnen: ein Journal,
  * der schon auf einem nicht stornierten Beleg **derselben Seite** steht, ist
  * abgerechnet; ihn erneut zu berechnen wäre keine zweite Abrechnung, sondern
- * eine falsche. Die andere Seite rechnet denselben Zettel sehr wohl noch
+ * eine falsche. Die andere Seite rechnet dasselbe Journal sehr wohl noch
  * einmal ab — Kundenrechnung und Lieferantengutschrift beruhen auf denselben
  * Stunden zu verschiedenen Preisen (3.3).
  */
-async function abrechenbareZettel(eingabe: {
+async function abrechenbareJournale(eingabe: {
   readonly billingPeriodId: string
   readonly direction: BillingDirection
   readonly customerId: string | null
@@ -1284,7 +1284,7 @@ async function abrechenbareZettel(eingabe: {
   readonly alleGenehmigt: boolean
   readonly currency: string
 }> {
-  const zettel = await prisma.timesheet.findMany({
+  const journal = await prisma.timesheet.findMany({
     where: {
       billingPeriodId: eingabe.billingPeriodId,
       status: 'approved',
@@ -1313,7 +1313,7 @@ async function abrechenbareZettel(eingabe: {
   const preislistenIds = new Set<string>()
   let currency = 'EUR'
 
-  for (const zeile of zettel) {
+  for (const zeile of journal) {
     const einsatz = zeile.assignment
     // Die Seite entscheidet, welcher Satz gilt — und ein abweichender Satz am
     // Einsatz geht der Preisposition vor (3.7, *offene Frage 17*). Er gilt nur
@@ -1382,10 +1382,10 @@ async function abrechenbareZettel(eingabe: {
       code: art.code,
       calculationBase: art.calculationBase,
     })),
-    // Alle geladenen Zettel sind `approved` — die Tatsache steht trotzdem in
+    // Alle geladenen Journale sind `approved` — die Tatsache steht trotzdem in
     // den Tatsachen, weil die Vorbedingung aus 4.5.2 sie nennt und eine
     // spätere Änderung der Auswahl sie nicht stillschweigend aufheben soll.
-    alleGenehmigt: zettel.every((zeile) => zeile.status === 'approved'),
+    alleGenehmigt: journal.every((zeile) => zeile.status === 'approved'),
     currency,
   }
 }
@@ -1627,7 +1627,7 @@ export async function cancelBillingDocument(
           cancellationReason: input.cancellationReason,
           cancellationOfId: row.id,
           basedOnTimesheets: {
-            connect: row.basedOnTimesheets.map((zettel) => ({ id: zettel.id })),
+            connect: row.basedOnTimesheets.map((journal) => ({ id: journal.id })),
           },
         },
       })
@@ -1691,7 +1691,7 @@ export async function cancelBillingDocument(
 
   return success(
     `${outcome.label}: ${row.documentNumber} ist storniert, der Stornobeleg ${stornonummer} ` +
-      `trägt die Gegenbuchung (${outcome.specReference}). Die Stundenzettel sind damit wieder ` +
+      `trägt die Gegenbuchung (${outcome.specReference}). Die Stundenjournale sind damit wieder ` +
       'abrechenbar — ein Nachbeleg entsteht als neuer Beleg (3.9).',
   )
 }
@@ -1700,9 +1700,9 @@ export async function cancelBillingDocument(
  * Die Tatsachen, die 4.5.2 in der Spalte „Vorbedingungen" nennt.
  *
  * `amountsMatchTimesheets` wird **gerechnet**, nicht angenommen: die
- * Vorbedingung der Prüfung lautet „Summen abgeleitet und mit den Zetteln
+ * Vorbedingung der Prüfung lautet „Summen abgeleitet und mit den Journalen
  * abgeglichen", und ein Programm, das das für wahr hält, weil es die Summen
- * selbst geschrieben hat, prüft nichts. Der Abgleich läuft gegen die Zettel in
+ * selbst geschrieben hat, prüft nichts. Der Abgleich läuft gegen die Journale in
  * ihrem **heutigen** Stand — also auch gegen eine Korrekturfassung, die nach
  * der Erstellung entstanden ist.
  */
@@ -1712,19 +1712,19 @@ async function belegTatsachen(
   input: BillingTransitionInput,
   evaluationDate: Date,
 ): Promise<BillingDocumentFacts> {
-  const zettelIds = row.basedOnTimesheets.map((zettel) => zettel.id)
+  const journalIds = row.basedOnTimesheets.map((journal) => journal.id)
   const stand = await prisma.timesheet.findMany({
-    where: { id: { in: zettelIds } },
+    where: { id: { in: journalIds } },
     include: {
       entries: { include: { premiums: true } },
       correction: { select: { status: true } },
       assignment: { select: { assignmentNumber: true } },
     },
   })
-  const zeilen: Abrechnungszeile[] = stand.map((zettel) => {
+  const zeilen: Abrechnungszeile[] = stand.map((journal) => {
     const zuschlagsstunden = new Map<string, number>()
     let grundstunden = 0
-    for (const eintrag of zettel.entries) {
+    for (const eintrag of journal.entries) {
       grundstunden += Number(eintrag.hours)
       for (const zuschlag of eintrag.premiums) {
         zuschlagsstunden.set(
@@ -1734,10 +1734,10 @@ async function belegTatsachen(
       }
     }
     return {
-      timesheetId: zettel.id,
-      timesheetNumber: zettel.timesheetNumber,
-      assignmentId: zettel.assignmentId,
-      assignmentNumber: zettel.assignment.assignmentNumber,
+      timesheetId: journal.id,
+      timesheetNumber: journal.timesheetNumber,
+      assignmentId: journal.assignmentId,
+      assignmentNumber: journal.assignment.assignmentNumber,
       costCenterId: null,
       baseHours: grundstunden,
       premiumHours: [...zuschlagsstunden.entries()].map(([premiumTypeId, hours]) => ({
@@ -1761,7 +1761,7 @@ async function belegTatsachen(
     costCenterId: item.costCenterId,
   }))
 
-  const geaendert = stand.filter((zettel) => zettel.status !== 'approved')
+  const geaendert = stand.filter((journal) => journal.status !== 'approved')
   const frist = pruefFrist(row)
 
   return {
@@ -1769,7 +1769,7 @@ async function belegTatsachen(
     typeMatchesDirection:
       DOCUMENT_TYPE_BY_DIRECTION[row.direction] === row.documentType ||
       row.documentType === 'supplierInvoice',
-    timesheetCount: zettelIds.length,
+    timesheetCount: journalIds.length,
     allTimesheetsApproved: geaendert.length === 0,
     billingPeriodStatus: row.billingPeriod.status,
     ratesPresent: true,
@@ -1789,7 +1789,7 @@ async function belegTatsachen(
     openDispute: row.disputedAt !== null && row.disputeResolutionNote === null,
     disputeResolutionNote: input.disputeResolutionNote ?? null,
     timesheetsChanged: geaendert.length > 0,
-    correctionsApproved: geaendert.every((zettel) => zettel.correction?.status === 'approved'),
+    correctionsApproved: geaendert.every((journal) => journal.correction?.status === 'approved'),
     cancellationReason: input.cancellationReason ?? null,
     evaluationDate,
   }
@@ -1851,7 +1851,7 @@ export async function loadBillingOptions(identity: LoadedIdentity): Promise<Bill
         }).allowed
 
   // Was abzurechnen ist: je offener Periode und Gegenseite die Zahl der
-  // genehmigten, noch nicht abgerechneten Zettel. Das ist die Antwort auf die
+  // genehmigten, noch nicht abgerechneten Journal. Das ist die Antwort auf die
   // Frage, die am Anfang jeder Abrechnung steht — und sie wird gezählt, nicht
   // geschätzt.
   const offen: {
@@ -1866,7 +1866,7 @@ export async function loadBillingOptions(identity: LoadedIdentity): Promise<Bill
       for (const richtung of ['sales', 'purchase'] as const) {
         const gegenseiten = richtung === 'sales' ? kunden : lieferanten
         for (const gegenseite of gegenseiten) {
-          const auswahl = await abrechenbareZettel({
+          const auswahl = await abrechenbareJournale({
             billingPeriodId: periode.id,
             direction: richtung,
             customerId: richtung === 'sales' ? gegenseite.id : null,

@@ -143,15 +143,15 @@ describe('Das Fehlen eines Nachweises wird ausdrücklich vermerkt (Lesart 3)', (
 })
 
 describe('Prüfzeitraum und Anlass', () => {
-  it('nimmt am Stundenzettel seinen Zeitraum (Q37, SPEC 5.0)', () => {
+  it('nimmt am Stundenjournal seinen Zeitraum (Q37, SPEC 5.0)', () => {
     const gelesen = lies(
       [
-        'der Stundenzettel "SZ-2027-09-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt',
+        'das Stundenjournal "SZ-2027-09-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt',
         'sein Zeitraum ist der 01.09.2027 bis 30.09.2027',
         'die Unterweisung am Standort war bis zum 31.08.2027 gültig',
       ],
-      ausloeser('die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt', {
-        objektart: 'stundenzettel',
+      ausloeser('die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt', {
+        objektart: 'stundenjournal',
         zielstatus: 'approved',
       }),
     )

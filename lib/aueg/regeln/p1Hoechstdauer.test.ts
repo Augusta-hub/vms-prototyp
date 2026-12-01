@@ -254,7 +254,7 @@ describe('Schwellen und Überschreitung (SPEC 5.1.6, 5.1.3 Schritt 7)', () => {
     expect(darueber.bezugstag).toBe('2027-12-31')
   })
 
-  it('nimmt am Stundenzettel die Zeitpositionen als letzten Tag (4.7, Q33 und Q35)', () => {
+  it('nimmt am Stundenjournal die Zeitpositionen als letzten Tag (4.7, Q33 und Q35)', () => {
     const ergebnis = pruefeHoechstdauer(
       ohneKette({
         zeitraum: { von: '2027-07-01', bis: '2027-07-31' },

@@ -31,7 +31,7 @@
  * **Endzustand:** `closed`.
  *
  * *Offene Frage 24* steht an der Vorbedingung des Schlusses und ist dort
- * benannt: die Vorbedingung verlangt heute, dass **jeder** Zettel der Periode
+ * benannt: die Vorbedingung verlangt heute, dass **jedes** Journal der Periode
  * entschieden ist.
  */
 import type { Precondition, StatusModel, TransitionDefinition } from './machine'
@@ -59,7 +59,7 @@ export interface BillingPeriodFacts {
   readonly noOverlappingOpenPeriod: boolean
 
   // — Schließen (4.5.1, open → closed) —
-  /** Zettel der Periode in `recorded`, `submitted` oder `inApproval` (4.4). */
+  /** Journale der Periode in `recorded`, `submitted` oder `inApproval` (4.4). */
   readonly undecidedTimesheets: number
   /** Belege der Periode, die nicht in `released`, `confirmed` oder `cancelled` stehen. */
   readonly unfinishedDocuments: number
@@ -74,18 +74,18 @@ type BillingPeriodTransition = TransitionDefinition<BillingPeriodState, BillingP
 /**
  * Die Vorbedingung, an der *offene Frage 24* hängt.
  *
- * 4.5.1 verlangt: „Kein Stundenzettel der Periode in `recorded`, `submitted`
+ * 4.5.1 verlangt: „Kein Stundenjournal der Periode in `recorded`, `submitted`
  * oder `inApproval`". Das ist die strenge Folge aus 2.4 Regel 1 — kein
  * Statuswechsel durch Fristablauf, also auch keine Genehmigungsfiktion zum
  * Periodenschluss —, und sie hat den Preis, den 4.5.1 selbst benennt: ein
- * einzelner hängender Zettel hält die Abrechnung der ganzen Periode auf. Die
- * Alternative (Schließen mit Übertrag der offenen Zettel in die nächste
+ * einzelnes hängendes Journal hält die Abrechnung der ganzen Periode auf. Die
+ * Alternative (Schließen mit Übertrag der offenen Journale in die nächste
  * Periode) ist eine kaufmännische Festlegung und wird hier **nicht** geraten.
  */
 const allTimesheetsDecided: BillingPeriodPrecondition = {
   description:
-    'Kein Stundenzettel der Periode steht noch auf „erfasst", „eingereicht" oder ' +
-    '„in Prüfung" (4.4). Ein hängender Zettel hält die Periode auf — offene Frage 24.',
+    'Kein Stundenjournal der Periode steht noch auf „erfasst", „eingereicht" oder ' +
+    '„in Prüfung" (4.4). Ein hängendes Journal hält die Periode auf — offene Frage 24.',
   specReference: 'SPEC 4.5.1, open → closed; 2.4, Regel 1',
   isSatisfied: (facts) => facts.undecidedTimesheets === 0,
 }
@@ -133,7 +133,7 @@ const TRANSITIONS = {
       {
         description:
           'Für denselben Kunden ist keine überlappende Periode offen (4.5.1) — sonst wäre ' +
-          'nicht entscheidbar, in welche ein Zettel gehört (3.13).',
+          'nicht entscheidbar, in welche ein Journal gehört (3.13).',
         specReference: 'SPEC 4.5.1, — → open',
         isSatisfied: (facts) => facts.noOverlappingOpenPeriod,
       },

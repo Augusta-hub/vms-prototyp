@@ -70,7 +70,7 @@ export const RESOURCE_LABELS: { readonly [T in ResourceType]: string } = {
   candidate: 'Kandidat / Profilvorschlag (3.6)',
   workerIdentity: 'Personenidentität (3.6)',
   assignment: 'Einsatz, Verlängerung, Unterbrechung (3.7)',
-  timesheet: 'Stundenzettel, Freigabeschritt (3.8)',
+  timesheet: 'Stundenjournal, Freigabeschritt (3.8)',
   timeEntry: 'Zeitposition (3.8)',
   premiumType: 'Zuschlagsart (Katalog, 3.8)',
   billingDocument: 'Abrechnungsbeleg, Belegposition (3.9)',
@@ -150,7 +150,7 @@ export const MATRIX_ROW_BY_OBJECT = {
   // 3.10: der Nachweis hat seine eigene Zeile. Er ist **kein** Unterobjekt
   // seines Bezugsobjekts — er folgt ihm nur im Mandanten (3.10).
   document: 'document',
-  // 3.8: der **Freigabeschritt** teilt die Zeile des Stundenzettels (2.2,
+  // 3.8: der **Freigabeschritt** teilt die Zeile des Stundenjournals (2.2,
   // Lesart; 3.8 sagt es ausdrücklich: „teilt dessen Matrixzeile"), und der
   // Zuschlag an einer Position teilt die Zeile der Zeitposition.
   timesheet: 'timesheet',

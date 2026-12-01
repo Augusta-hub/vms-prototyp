@@ -240,8 +240,8 @@ describe('Berechtigungsmatrix 2.2 — je Rolle ein erlaubter und ein verweigerte
 
 describe('nicht positiv erlaubter Zugriff wird verweigert (2.3)', () => {
   // Dieser Test lief bisher gegen eine **Zeile** ohne Eintrag: zuerst die
-  // Bedarfsanfrage (mit 3.4 belegt), dann der Kandidat (3.6), dann der
-  // Stundenzettel (3.8), zuletzt der Abrechnungsbeleg (3.9). Mit der
+  // Bedarfsanfrage (mit 3.4 belegt), dann der Kandidat (3.6), dann das
+  // Stundenjournal (3.8), zuletzt der Abrechnungsbeleg (3.9). Mit der
   // Abrechnung ist **jede** Zeile der Matrix belegt — es gibt keine leere mehr,
   // gegen die zu prüfen wäre.
   //

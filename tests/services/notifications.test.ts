@@ -48,7 +48,7 @@ import {
   baueWelt,
   legeAbrechnungsperiodeAn,
   legeEinsatzAn,
-  legeGenehmigtenZettelAn,
+  legeGenehmigtesJournalAn,
   legeProfilvorschlagAn,
   legeVergleichsentgeltAn,
   leereDatenbank,
@@ -349,7 +349,7 @@ describe('Abrechnung (4.5)', () => {
   })
 
   it('schickt die Freigabe des Verkaufsbelegs an KE und die Beanstandung an MD', async () => {
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -427,7 +427,7 @@ describe('Abrechnung (4.5)', () => {
   })
 
   it('schickt die Freigabe der Gutschrift an LD — die Einkaufsseite (4.5.2)', async () => {
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -473,7 +473,7 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       where: { id: einsatz },
       data: { equalPayDueDate: tag('2026-10-10'), comparableWage: null },
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -513,7 +513,7 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       where: { supplierId: welt.lieferant },
       data: { validTo: tag('2026-09-30') },
     })
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -543,7 +543,7 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
   })
 
   it('erzeugt denselben Übergang zweimal, wenn er zweimal stattfindet (3.14)', async () => {
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -608,7 +608,7 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
   })
 
   it('schickt den Storno an die Gegenseite und nennt den stornierten Beleg', async () => {
-    await legeGenehmigtenZettelAn(welt, {
+    await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -645,10 +645,10 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
 })
 
 /* ------------------------------------------------------------------ */
-/* 4.4 Stundenzettel                                                   */
+/* 4.4 Stundenjournale                                                   */
 /* ------------------------------------------------------------------ */
 
-describe('Stundenzettel (4.4)', () => {
+describe('Stundenjournal (4.4)', () => {
   beforeEach(async () => {
     periode = await legeAbrechnungsperiodeAn(welt, {
       nummer: '2026-10',
@@ -665,8 +665,8 @@ describe('Stundenzettel (4.4)', () => {
     })
   })
 
-  async function erfassterZettel(): Promise<string> {
-    return legeGenehmigtenZettelAn(welt, {
+  async function erfasstesJournal(): Promise<string> {
+    return legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
       periode,
@@ -678,7 +678,7 @@ describe('Stundenzettel (4.4)', () => {
   }
 
   it('schickt die Einreichung an die Rolle der ersten Stufe', async () => {
-    const id = await erfassterZettel()
+    const id = await erfasstesJournal()
     ok(await submitTimesheet(lieferantDisponent, { timesheetId: id }, HEUTE))
 
     const liste = await nachrichten(id)
@@ -692,7 +692,7 @@ describe('Stundenzettel (4.4)', () => {
   })
 
   it('schickt die Ablehnung an die erfassende Seite — mit Begründung', async () => {
-    const id = await erfassterZettel()
+    const id = await erfasstesJournal()
     ok(await submitTimesheet(lieferantDisponent, { timesheetId: id }, HEUTE))
     const stufen = await prisma.timesheetApproval.findMany({ where: { timesheetId: id } })
     const erste = stufen[0]
@@ -715,7 +715,7 @@ describe('Stundenzettel (4.4)', () => {
     const liste = await nachrichten(id)
     const ablehnung = liste[liste.length - 1]
     expect(ablehnung?.statusTo).toBe('rejected')
-    // Der Zettel wurde von `LD` eingereicht — die erfassende Seite ist der
+    // Das Journal wurde von `LD` eingereicht — die erfassende Seite ist der
     // Lieferant (4.4).
     expect(ablehnung?.recipientRoleCode).toBe('supplierCoordinator')
     expect(ablehnung?.recipientTenantId).toBe(welt.lieferantMandant)
@@ -723,7 +723,7 @@ describe('Stundenzettel (4.4)', () => {
   })
 
   it('öffnet die nächste Stufe und genehmigt am Ende an MD und LD', async () => {
-    const id = await erfassterZettel()
+    const id = await erfasstesJournal()
     ok(await submitTimesheet(lieferantDisponent, { timesheetId: id }, HEUTE))
     // Vorbelegte Folge aus 4.4: erst die Kundenseite (`KB`), dann `MD`.
     ok(
@@ -753,13 +753,13 @@ describe('Stundenzettel (4.4)', () => {
 
 
   it('meldet die Warnung aus Q34 — die Equal-Pay-Fälligkeit fällt in den Zeitraum', async () => {
-    // Fälligkeit im Zettelzeitraum, Vergleichsentgelt am Einsatz vorhanden:
+    // Fälligkeit im Journalzeitraum, Vergleichsentgelt am Einsatz vorhanden:
     // 5.0 nennt dafür den **Hinweis** an `MD` und `KE`.
     await prisma.assignment.update({
       where: { id: einsatz },
       data: { equalPayDueDate: tag('2026-10-15') },
     })
-    const id = await erfassterZettel()
+    const id = await erfasstesJournal()
     ok(await submitTimesheet(lieferantDisponent, { timesheetId: id }, HEUTE))
 
     const warnungen = await prisma.notification.findMany({
@@ -781,7 +781,7 @@ describe('Stundenzettel (4.4)', () => {
       where: { id: einsatz },
       data: { equalPayDueDate: tag('2026-10-15'), comparableWage: null },
     })
-    const id = await erfassterZettel()
+    const id = await erfasstesJournal()
     ok(await submitTimesheet(lieferantDisponent, { timesheetId: id }, HEUTE))
 
     const warnungen = await prisma.notification.findMany({
@@ -803,7 +803,7 @@ describe('Stundenzettel (4.4)', () => {
       vergleichsentgelt: '18.5000',
       mitUnterweisung: false,
     })
-    const id = await legeGenehmigtenZettelAn(welt, {
+    const id = await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-2',
       einsatz: ohneUnterweisung,
       periode,
@@ -853,7 +853,7 @@ describe('Stundenzettel (4.4)', () => {
       where: { id: einsatz },
       data: { maxDurationEndDate: tag('2026-10-01') },
     })
-    const id = await erfassterZettel()
+    const id = await erfasstesJournal()
     ok(await submitTimesheet(lieferantDisponent, { timesheetId: id }, HEUTE))
     ok(
       await decideStage(

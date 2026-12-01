@@ -97,9 +97,9 @@ export interface ResourceRef {
   readonly engagementTenantIds?: readonly string[]
   /** Bedarfsträger einer Bedarfsanfrage — [11] und Vier-Augen in 4.1. */
   readonly requestedById?: string
-  /** Einreichende Person — Vier-Augen am Stundenzettel ([29]). */
+  /** Einreichende Person — Vier-Augen am Stundenjournal ([29]). */
   readonly submittedById?: string
-  /** Rolle der offenen Freigabestufe eines Stundenzettels (3.1, 4.4) — [29]. */
+  /** Rolle der offenen Freigabestufe eines Stundenjournals (3.1, 4.4) — [29]. */
   readonly openApprovalRoleCode?: RoleCode
   /** Adressat einer Benachrichtigung (3.14) — [47]. */
   readonly recipientRoleCode?: RoleCode

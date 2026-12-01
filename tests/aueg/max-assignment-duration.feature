@@ -629,47 +629,47 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Und jede Eskalationsstufe ist mit Anlass, Adressat und Zeitpunkt protokolliert
 
   # ------------------------------------------------------------------
-  # Q33, Q35 — Stundenzettel, P1
+  # Q33, Q35 — Stundenjournal, P1
   # Ergebnisart: Warnung / Warnung mit Pflicht-Eskalation (Q35 geändert, 5.5.5)
   # ------------------------------------------------------------------
 
   @q33 @p1 @information
-  Szenario: Q33 Einreichen eines Zettels ohne Zeiten nach dem Fristende
-    Angenommen der Stundenzettel "SZ-2027-07-001" zum Einsatz von "Jana Behrens" steht im Status "recorded"
+  Szenario: Q33 Einreichen eines Journals ohne Zeiten nach dem Fristende
+    Angenommen das Stundenjournal "SZ-2027-07-001" zum Einsatz von "Jana Behrens" steht im Status "recorded"
     Und sein Zeitraum ist der 01.07.2027 bis 31.07.2027
     Und alle Zeitpositionen liegen zwischen dem 01.07.2027 und dem 14.07.2027
     Und das Fristende der Höchstüberlassungsdauer ist der 14.07.2027
-    Wenn der Lieferantendisponent den Stundenzettel in den Status "submitted" überführt
+    Wenn der Lieferantendisponent das Stundenjournal in den Status "submitted" überführt
     Dann ist das Ergebnis der Prüfung P1 eine Information
-    Und der Status des Stundenzettels ist "submitted"
+    Und der Status des Stundenjournals ist "submitted"
 
   @q33 @p1 @warnung
-  Szenario: Q33 Einreichen eines Zettels mit Zeiten nach dem Fristende
-    Angenommen der Stundenzettel "SZ-2027-07-002" zum Einsatz von "Jana Behrens" steht im Status "recorded"
+  Szenario: Q33 Einreichen eines Journals mit Zeiten nach dem Fristende
+    Angenommen das Stundenjournal "SZ-2027-07-002" zum Einsatz von "Jana Behrens" steht im Status "recorded"
     Und sein Zeitraum ist der 01.07.2027 bis 31.07.2027
-    Und er enthält Zeitpositionen vom 15.07.2027 bis 31.07.2027
+    Und es enthält Zeitpositionen vom 15.07.2027 bis 31.07.2027
     Und das Fristende der Höchstüberlassungsdauer ist der 14.07.2027
-    Wenn der Lieferantendisponent den Stundenzettel in den Status "submitted" überführt
+    Wenn der Lieferantendisponent das Stundenjournal in den Status "submitted" überführt
     Dann ist das Ergebnis der Prüfung P1 eine Warnung
     Und die Warnung nennt die Zeitpositionen nach dem 14.07.2027
-    Und der Status des Stundenzettels ist "submitted"
+    Und der Status des Stundenjournals ist "submitted"
     Und das Einreichen erbrachter Zeiten wird nicht verhindert
 
   @q35 @p1 @information
-  Szenario: Q35 Genehmigung eines Zettels ohne Zeiten nach dem Fristende
-    Angenommen der Stundenzettel "SZ-2027-07-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+  Szenario: Q35 Genehmigung eines Journals ohne Zeiten nach dem Fristende
+    Angenommen das Stundenjournal "SZ-2027-07-001" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
     Und alle Zeitpositionen liegen vor dem Fristende 14.07.2027
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt
     Dann ist das Ergebnis der Prüfung P1 eine Information
-    Und der Status des Stundenzettels ist "approved"
+    Und der Status des Stundenjournals ist "approved"
 
   @q35 @p1 @warnung
-  Szenario: Q35 Genehmigung eines Zettels mit Zeiten nach dem Fristende
-    Angenommen der Stundenzettel "SZ-2027-07-002" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
-    Und er enthält Zeitpositionen vom 15.07.2027 bis 31.07.2027, das Fristende ist der 14.07.2027
-    Wenn die Rolle der letzten Freigabestufe den Stundenzettel in den Status "approved" überführt
+  Szenario: Q35 Genehmigung eines Journals mit Zeiten nach dem Fristende
+    Angenommen das Stundenjournal "SZ-2027-07-002" steht im Status "inApproval" und alle Freigabeschritte sind zugestimmt
+    Und es enthält Zeitpositionen vom 15.07.2027 bis 31.07.2027, das Fristende ist der 14.07.2027
+    Wenn die Rolle der letzten Freigabestufe das Stundenjournal in den Status "approved" überführt
     Dann ist das Ergebnis der Prüfung P1 eine Warnung mit Pflicht-Eskalation an den MSP-Administrator
-    Und der Status des Stundenzettels ist "approved"
+    Und der Status des Stundenjournals ist "approved"
     Und die Genehmigung erbrachter Zeiten wird nicht gesperrt
     Und der Befund bleibt als Protokolleintrag mit der Prüfung "maxDurationCheck" erhalten
 
@@ -687,7 +687,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Und die abgeleiteten Felder werden an jedem Einsatz der Kette neu berechnet
     Und das Ergebnis ist eine Warnung mit Pflicht-Eskalation an den MSP-Administrator
     Und es gibt keine rückwirkende Sperre und keinen Rückschritt bereits vollzogener Übergänge
-    Und genehmigte Stundenzettel und freigegebene Belege werden nicht entwertet
+    Und genehmigte Stundenjournale und freigegebene Belege werden nicht entwertet
     Und der nächste Einsatzstart, die nächste Wiederaufnahme und die nächste Verlängerung sind gesperrt
     Und die Feststellung ist nicht übersteuerbar
 

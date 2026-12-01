@@ -9,7 +9,7 @@
  *
  * Vier Dinge macht die Seite ausdrücklich sichtbar, weil sie fachlich tragen:
  *
- *  - die **Herkunft jeder Menge**: jede Position nennt ihren Stundenzettel und
+ *  - die **Herkunft jeder Menge**: jede Position nennt ihr Stundenjournal und
  *    ihren Einsatz, und nichts davon ist eine Eingabe (3.9),
  *  - die **Herkunft jedes Preises**: kommt er aus einer Preisposition (3.3)
  *    oder aus einem abweichenden Satz am Einsatz (*offene Frage 17*)?
@@ -87,7 +87,7 @@ export default async function AbrechnungPage({
               <th>Zeitraum</th>
               <th>Schlusstermin</th>
               <th>Status</th>
-              <th>offene Zettel</th>
+              <th>offene Journale</th>
               <th>nicht abgegebene Belege</th>
               <th />
             </tr>
@@ -127,22 +127,22 @@ export default async function AbrechnungPage({
           <h2>Beleg erstellen (4.5.2)</h2>
           {options.billable.length === 0 ? (
             <p className="hint">
-              In keiner offenen Periode liegen genehmigte, noch nicht abgerechnete Stundenzettel.
-              Ein Beleg entsteht ausschließlich aus genehmigten Zetteln (3.9, 4.4).
+              In keiner offenen Periode liegen genehmigte, noch nicht abgerechnete Stundenjournale.
+              Ein Beleg entsteht ausschließlich aus genehmigten Journalen (3.9, 4.4).
             </p>
           ) : (
             <table>
               <caption>
-                Was abzurechnen ist: gezählt, nicht geschätzt. Ein Zettel, der schon auf einem
+                Was abzurechnen ist: gezählt, nicht geschätzt. Ein Journal, das schon auf einem
                 nicht stornierten Beleg <strong>derselben Seite</strong> steht, ist abgerechnet;
-                die andere Seite rechnet ihn sehr wohl noch ab.
+                die andere Seite rechnet es sehr wohl noch ab.
               </caption>
               <thead>
                 <tr>
                   <th>Periode</th>
                   <th>Seite</th>
                   <th>Gegenseite</th>
-                  <th>Zettel</th>
+                  <th>Journal</th>
                 </tr>
               </thead>
               <tbody>
@@ -271,7 +271,7 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
         + {EURO.format(beleg.taxAmount)} Steuer ({beleg.taxRate} %) ={' '}
         {EURO.format(beleg.grossAmount)} {beleg.currency} brutto
         <br />
-        Stundenzettel: {beleg.timesheetNumbers.join(', ')}
+        Stundenjournal: {beleg.timesheetNumbers.join(', ')}
         {beleg.releasedAt === null ? null : (
           <>
             <br />
@@ -297,7 +297,7 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
           <>
             <br />
             <span className="fehler">
-              Ersetzte Zettel: {beleg.replacedTimesheets.join(', ')} — eine Korrekturfassung ist
+              Ersetzte Journale: {beleg.replacedTimesheets.join(', ')} — eine Korrekturfassung ist
               genehmigt worden. Der Beleg ist zu stornieren und neu zu erstellen (4.5.2).
             </span>
           </>
@@ -312,12 +312,12 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
 
       <table>
         <caption>
-          Belegpositionen (3.9) — jede Menge kommt aus einem Stundenzettel, jeder Preis aus einer
+          Belegpositionen (3.9) — jede Menge kommt aus einem Stundenjournal, jeder Preis aus einer
           Preisposition oder aus einem abweichenden Satz am Einsatz.
         </caption>
         <thead>
           <tr>
-            <th>Stundenzettel</th>
+            <th>Stundenjournal</th>
             <th>Einsatz</th>
             <th>Leistung</th>
             <th>Menge</th>
@@ -462,7 +462,7 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
           </p>
           <p className="hint">
             Der Storno erzeugt einen <strong>neuen</strong> Beleg mit der Gegenbuchung; der alte
-            bleibt erhalten, und die Belegnummern bleiben lückenlos (3.9). Die Stundenzettel sind
+            bleibt erhalten, und die Belegnummern bleiben lückenlos (3.9). Die Stundenjournale sind
             danach wieder abrechenbar.
           </p>
         </form>

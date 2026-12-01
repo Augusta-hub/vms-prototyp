@@ -40,8 +40,8 @@ import {
   befundeN6,
   befundeProfilOhneRueckmeldung,
   befundeVerlaengerungOhneEntscheidung,
-  befundeZettelNichtEingereicht,
-  befundeZettelNichtGenehmigt,
+  befundeJournalNichtEingereicht,
+  befundeJournalNichtGenehmigt,
   type Befundart,
   type Nachtbefund,
 } from '../nightly/befunde'
@@ -173,8 +173,8 @@ async function laufDurchfuehren(
     ...befundeN3(lagen.einsaetze, tag),
     ...befundeN5(lagen.nachweislagen, tag),
     ...befundeN6(lagen.unterbrechungen, tag),
-    ...befundeZettelNichtEingereicht(lagen.zettel, tag),
-    ...befundeZettelNichtGenehmigt(lagen.zettel, tag),
+    ...befundeJournalNichtEingereicht(lagen.journal, tag),
+    ...befundeJournalNichtGenehmigt(lagen.journal, tag),
     ...befundeBelegBeanstandet(lagen.belege, tag),
     // Die vier Anlässe aus 2.4 mit Arbeitstagfristen (4.0).
     ...befundeAnfrageOhneFreigabe(lagen.anfragen, tag, operatorTenant.id),
@@ -435,7 +435,7 @@ async function ladeLagen(operatorTenantId: string) {
       interruptions: { where: { interruptionTo: null } },
     },
   })
-  const zettel = await prisma.timesheet.findMany({
+  const journal = await prisma.timesheet.findMany({
     where: { status: { in: ['recorded', 'rejected', 'submitted', 'inApproval'] } },
     include: {
       billingPeriod: true,
@@ -515,7 +515,7 @@ async function ladeLagen(operatorTenantId: string) {
     geprueft:
       lieferanten.length +
       einsaetze.length +
-      zettel.length +
+      journal.length +
       belege.length +
       anfragen.length +
       einladungen.length +
@@ -576,7 +576,7 @@ async function ladeLagen(operatorTenantId: string) {
         interruptionTo: unterbrechung.interruptionTo,
       })),
     ),
-    zettel: zettel.map((zeile) => ({
+    journal: journal.map((zeile) => ({
       id: zeile.id,
       timesheetNumber: zeile.timesheetNumber,
       tenantId: zeile.tenantId,
@@ -724,7 +724,7 @@ function alsZeile(dokument: {
 
 /**
  * Ein Fristwert dieses Kunden (4.0, 2.4 Regel 5) — Vorbelegung, wo er keinen
- * führt. Die Zeile nimmt den Zettel, weil der Kunde am Einsatz hängt.
+ * führt. Die Zeile nimmt das Journal, weil der Kunde am Einsatz hängt.
  */
 function frist(
   zeile: {
@@ -770,7 +770,7 @@ export { NOTIFICATION_KIND_LABELS, NOTIFICATION_TRIGGER_LABELS } from '../notifi
  * Die Benachrichtigungen, die diese Identität lesen darf ([47]).
  *
  * Geladen werden alle und danach einzeln geprüft — dieselbe Begründung wie bei
- * Nachweisen, Zetteln und Belegen: die Grenze hängt an Rolle **und** Mandant,
+ * Nachweisen, Journalen und Belegen: die Grenze hängt an Rolle **und** Mandant,
  * und das steht in der Prüffunktion, nicht in einer `where`-Klausel.
  */
 export async function loadNotifications(

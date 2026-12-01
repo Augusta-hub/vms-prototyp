@@ -1,5 +1,5 @@
 /**
- * Tests des Stundenzettelstatus gegen SPEC 4.4.
+ * Tests des Stundenjournalstatus gegen SPEC 4.4.
  *
  * Geprüft wird je Übergang: ein erlaubter Fall, die Spalte „Von", die
  * auslösende Rolle und jede Vorbedingung einzeln. Dazu die Fälle, die 4.4
@@ -46,7 +46,7 @@ const ERFASSER = 'user-supplierCoordinator'
 const EINREICHER = 'user-supplierCoordinator'
 
 /**
- * Der Zettel gehört dem **Betreibermandanten** (3.8): er verbindet beide
+ * Das Journal gehört dem **Betreibermandanten** (3.8): er verbindet beide
  * Seiten und ist Grundlage beider Belegseiten.
  *
  * Deshalb trägt er `disclosedToTenantIds`: 2.2 gibt dem Lieferanten `A[27]
@@ -131,7 +131,7 @@ describe('Zustände und Übergangsmenge (SPEC 4.4)', () => {
     ])
   })
 
-  it('kennt keinen Übergang aus `corrected` — der ersetzte Zettel bleibt stehen', () => {
+  it('kennt keinen Übergang aus `corrected` — das ersetzte Journal bleibt stehen', () => {
     expect(transitionsFrom(TIMESHEET_MODEL, 'corrected')).toEqual([])
     expect(isTerminal(TIMESHEET_MODEL, 'corrected')).toBe(true)
   })
@@ -165,7 +165,7 @@ describe('Erfassen (— → recorded, SPEC 4.4)', () => {
       facts: facts(teile),
     })
 
-  it('nimmt den Zettel an, wenn Einsatz und Periode ihn tragen', () => {
+  it('nimmt das Journal an, wenn Einsatz und Periode es tragen', () => {
     expect(anlage().applied).toBe(true)
   })
 
@@ -189,7 +189,7 @@ describe('Erfassen (— → recorded, SPEC 4.4)', () => {
     expect(anlage({ assignmentStatus: 'terminatedEarly' }).applied).toBe(true)
   })
 
-  it('verweigert den zweiten Zettel zu Einsatz und Periode (3.13)', () => {
+  it('verweigert das zweite Journal zu Einsatz und Periode (3.13)', () => {
     const outcome = anlage({ timesheetExistsForPeriod: true })
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
     if (!outcome.applied) expect(outcome.rejection.reason).toContain('genau einer')
@@ -210,20 +210,20 @@ describe('Einreichen (recorded → submitted, SPEC 4.4)', () => {
       facts: facts(teile),
     })
 
-  it('reicht einen Zettel mit Positionen ein', () => {
+  it('reicht ein Journal mit Positionen ein', () => {
     expect(einreichen().applied).toBe(true)
   })
 
-  it('verweigert einen leeren Zettel', () => {
+  it('verweigert ein leeres Journal', () => {
     const outcome = einreichen({ entryCount: 0 })
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
     if (!outcome.applied) expect(outcome.rejection.reason).toContain('Mindestens eine')
   })
 
-  it('verweigert Positionen außerhalb des Zettelzeitraums', () => {
+  it('verweigert Positionen außerhalb des Journalzeitraums', () => {
     const outcome = einreichen({ entriesWithinPeriod: false })
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
-    if (!outcome.applied) expect(outcome.rejection.reason).toContain('Zeitraum des Zettels')
+    if (!outcome.applied) expect(outcome.rejection.reason).toContain('Zeitraum des Journals')
   })
 
   it('verweigert Zeiten in einer Unterbrechung des Einsatzes (4.3)', () => {
@@ -348,7 +348,7 @@ describe('Genehmigen (inApproval → approved, SPEC 4.4)', () => {
 })
 
 describe('Vier-Augen-Prinzip an der Freigabe (2.4, Regel 5)', () => {
-  it('verweigert die Stufe der Person, die den Zettel erfasst hat', () => {
+  it('verweigert die Stufe der Person, die das Journal erfasst hat', () => {
     const outcome = attemptTransition(TIMESHEET_MODEL, 'approve', {
       currentStatus: 'inApproval',
       subject: subject('operatorCoordinator', {
@@ -424,7 +424,7 @@ describe('Nacharbeiten (rejected → recorded, SPEC 4.4)', () => {
       facts: facts(teile),
     })
 
-  it('gibt den Zettel durch den Betreiber zur Nacharbeit frei', () => {
+  it('gibt das Journal durch den Betreiber zur Nacharbeit frei', () => {
     expect(nacharbeiten('operatorCoordinator')).toMatchObject({ applied: true, to: 'recorded' })
   })
 

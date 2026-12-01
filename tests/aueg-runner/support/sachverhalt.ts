@@ -119,9 +119,9 @@ const SIGNATUREN: ReadonlyArray<readonly [Sachverhaltsart, RegExp]> = [
   ['taetigkeit', /Tätigkeit|Qualifikationsanforderung|\bTitel\b/],
 
   // Vorgaenge mit Status (SPEC Kapitel 4).
-  ['vorgang', /Bedarfsanfrage|Ausschreibung|Einladung|Profilvorschlag|\bEinsatz\b|\bEinsätze\b|Verlängerung|Stundenzettel|Abrechnungsbeleg|Einkaufsbeleg|\bBeleg\b|steht (?:im|auf) ?"?(?:Status)?/],
+  ['vorgang', /Bedarfsanfrage|Ausschreibung|Einladung|Profilvorschlag|\bEinsatz\b|\bEinsätze\b|Verlängerung|Stundenjournal|Abrechnungsbeleg|Einkaufsbeleg|\bBeleg\b|steht (?:im|auf) ?"?(?:Status)?/],
 
-  // Zeitraeume von Zettel, Beleg und Pruefung (SPEC 5.0).
+  // Zeitraeume von Journal, Beleg und Pruefung (SPEC 5.0).
   ['zeitraum', /Zeitposition|Zeitraum|Leistungszeitraum|Periode|geprüft werden|Angebotsfrist/],
 
   // Fristen der Vorgangssteuerung (SPEC 2.4).

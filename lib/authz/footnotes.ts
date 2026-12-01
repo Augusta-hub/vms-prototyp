@@ -85,10 +85,10 @@ export interface ConstraintContext {
     readonly engagementTenantIds?: readonly string[]
     /** Bedarfsträger einer Bedarfsanfrage — [11] und Vier-Augen in 4.1. */
     readonly requestedById?: string
-    /** Einreichende Person — Vier-Augen am Stundenzettel ([29], [30]). */
+    /** Einreichende Person — Vier-Augen am Stundenjournal ([29], [30]). */
     readonly submittedById?: string
     /**
-     * Rolle der **offenen** Freigabestufe eines Stundenzettels (3.1, 4.4) —
+     * Rolle der **offenen** Freigabestufe eines Stundenjournals (3.1, 4.4) —
      * Grundlage von [29]. Nur die Rolle, der die Stufe zugewiesen ist,
      * entscheidet sie.
      */
@@ -561,7 +561,7 @@ export const FOOTNOTES = {
     text:
       'Genehmigen oder ablehnen, und nur die Stufe, die timesheetApprovalConfig (3.1) dieser ' +
       'Rolle zuweist. Anzahl und Reihenfolge der Stufen sind Konfiguration je Kunde (4.4); wer ' +
-      'den Zettel erfasst oder eingereicht hat, entscheidet keine Stufe (2.4, Regel 5).',
+      'das Journal erfasst oder eingereicht hat, entscheidet keine Stufe (2.4, Regel 5).',
     // Drei Bedingungen, alle drei aus 4.4:
     //
     //  1. Es geht um eine Entscheidung über eine Stufe — Zielstatus
@@ -798,12 +798,12 @@ export const FOOTNOTES = {
   44: {
     number: 44,
     text:
-      'Die Zeitposition trägt keinen eigenen Status; genehmigt wird der Stundenzettel ' +
+      'Die Zeitposition trägt keinen eigenen Status; genehmigt wird das Stundenjournal ' +
       '(Kapitel 4.4). X meint das Entfernen einer Position vor der Einreichung; Korrekturen ' +
       'genehmigter Zeiten laufen über eine Korrekturfassung ([28]).',
     // `status` trägt am Vorgang „Zeitposition" den Zustand ihres
-    // **Stundenzettels** — die Position hat keinen eigenen (3.8). Entfernt
-    // werden darf nur, solange der Zettel erfasst wird: danach ist er
+    // **Stundenjournals** — die Position hat keinen eigenen (3.8). Entfernt
+    // werden darf nur, solange das Journal erfasst wird: danach ist es
     // eingereicht, und eine stillschweigend verschwundene Position wäre eine
     // Änderung an einem vorliegenden Vorgang.
     isSatisfied: (ctx) => ctx.resource.status === 'recorded',

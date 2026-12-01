@@ -2,30 +2,30 @@
  * Fachdienst Zeiterfassung — SPEC **3.8** (Objekte) und **4.4** (Statusmodell),
  * dazu die Abrechnungsperiode aus 3.9, soweit 4.4 sie braucht.
  *
- * Hier laufen die fünf Querschnittszeilen zusammen, die 4.7 dem Stundenzettel
+ * Hier laufen die fünf Querschnittszeilen zusammen, die 4.7 dem Stundenjournal
  * zuordnet: **Q33** (P1 beim Einreichen), **Q34** (P3 beim Eröffnen der
  * Freigabe), **Q35** (P1 bei der Genehmigung, Warnung mit Pflicht-Eskalation),
  * **Q36** (P4 bei der Genehmigung, **Sperre**) und **Q37** (P10
  * Unterweisungsnachweis, Warnung).
  *
- * **Der Prüfzeitraum ist `periodFrom` bis `periodTo` des Zettels** — 5.0 führt
- * dafür eine eigene Zeile („Stundenzettel (alle Übergänge)"). Nicht der Tag des
- * Aufrufs: ein Zettel für den Oktober wird im November genehmigt, und geprüft
+ * **Der Prüfzeitraum ist `periodFrom` bis `periodTo` des Journals** — 5.0 führt
+ * dafür eine eigene Zeile („Stundenjournal (alle Übergänge)"). Nicht der Tag des
+ * Aufrufs: ein Journal für den Oktober wird im November genehmigt, und geprüft
  * wird der Oktober.
  *
  * **P1 und P3 werden nicht neu gerechnet, sondern gelesen.** `maxDurationEndDate`
  * und `equalPayDueDate` stehen nach 5.1.3 und 5.2.3 am Einsatz und werden dort
  * an jedem Übergang fortgeschrieben. Sie hier ein zweites Mal aus der
  * Überlassungskette zu rechnen wäre eine zweite Fassung derselben Regel — und
- * eine der beiden wäre falsch. Gerechnet wird hier nur, was der Zettel selbst
+ * eine der beiden wäre falsch. Gerechnet wird hier nur, was das Journal selbst
  * hergibt: ob Positionen **nach** dem Fristende liegen und ob die
- * Equal-Pay-Fälligkeit **in** den Zettelzeitraum fällt.
+ * Equal-Pay-Fälligkeit **in** den Journalzeitraum fällt.
  *
  * **Jede Freigabestufe kommt aus der Konfiguration des Kunden** (3.1,
  * Entscheidung zu *Frage 5*). Fehlt sie, gilt die Vorbelegung aus 4.4:
  * Kundenseite (`KB`), dann Betreiber (`MD`). Das Rollenkürzel wird beim
  * Einreichen in den Freigabeschritt **kopiert** — eine spätere Änderung der
- * Konfiguration darf einen laufenden Zettel nicht umhängen (3.8).
+ * Konfiguration darf ein laufendes Journal nicht umhängen (3.8).
  */
 import { alsNachweiszeile, entgeltstand, nachweisstand } from '../aueg/anbindung'
 import { schreibEintrag } from '../audit/entry'
@@ -111,7 +111,7 @@ const TIMESHEET_INCLUDE = {
   entries: { include: { premiums: true }, orderBy: { workDate: 'asc' } },
   approvals: { orderBy: { level: 'asc' } },
   recordedBy: { select: { givenName: true, familyName: true } },
-  /** Die Korrekturfassung zu diesem Zettel, falls eine läuft (3.13, 4.4). */
+  /** Die Korrekturfassung zu diesem Journal, falls eine läuft (3.13, 4.4). */
   correction: { select: { id: true, timesheetNumber: true, status: true } },
 } as const
 
@@ -120,14 +120,14 @@ type LoadedTimesheet = Awaited<
 >[number]
 
 /**
- * Die Mandantenlage eines Zettels (3.14).
+ * Die Mandantenlage eines Journals (3.14).
  *
- * Der Zettel gehört zum Einsatz, und 4.4 adressiert beide Seiten: die
+ * Das Journal gehört zum Einsatz, und 4.4 adressiert beide Seiten: die
  * **offene Stufe** beim Einreichen und bei jeder weiteren Stufe (mit dem
  * **kopierten** Rollenkürzel aus dem Freigabeschritt, 3.1), die
  * **erfassende Seite** bei der Ablehnung, `MD` und `LD` bei der Genehmigung.
  */
-async function zettellage(
+async function journallage(
   tx: Transaktion,
   row: LoadedTimesheet,
   stichtag: Date,
@@ -137,7 +137,7 @@ async function zettellage(
 ): Promise<Vorgangslage> {
   // „Die erfassende Seite" ist die, die eingereicht hat (4.4). Gesucht wird
   // zuerst beim Lieferanten und dann beim Betreiber — 4.4 nennt als Einreicher
-  // `AN`, `LD` und `MD`, und der Zettel liegt im Mandanten des Einsatzes, also
+  // `AN`, `LD` und `MD`, und das Journal liegt im Mandanten des Einsatzes, also
   // beim Betreiber (3.7).
   const erfassendeSeite = await rolleDesHandelnden(tx, {
     userId: row.submittedById ?? row.recordedById,
@@ -153,7 +153,7 @@ async function zettellage(
   }
 }
 
-/** Ein Befund aus Kapitel 5 zu diesem Zettel, in Worten (4.7). */
+/** Ein Befund aus Kapitel 5 zu diesem Journal, in Worten (4.7). */
 export interface TimesheetFinding {
   readonly check: 'P1' | 'P3' | 'P4' | 'P10'
   readonly row: 'Q33' | 'Q34' | 'Q35' | 'Q36' | 'Q37'
@@ -218,7 +218,7 @@ export interface TimesheetView {
   readonly availableTransitions: readonly { readonly name: TimesheetTransitionName; readonly label: string }[]
   readonly crossTenant: boolean
   readonly isCorrectionOf: string | null
-  /** Zu diesem Zettel läuft schon eine Korrekturfassung (3.13, 4.4). */
+  /** Zu diesem Journal läuft schon eine Korrekturfassung (3.13, 4.4). */
   readonly hasCorrection: boolean
 }
 
@@ -243,7 +243,7 @@ async function katalog(evaluationDate: Date): Promise<readonly Zuschlagsart[]> {
 }
 
 /**
- * Die Stundenzettel in der sichtbaren Fassung.
+ * Die Stundenjournale in der sichtbaren Fassung.
  *
  * Geladen werden alle und danach einzeln geprüft — dieselbe Begründung wie bei
  * den Nachweisen (3.10): die Grenze hängt an Mandant, Beauftragung und
@@ -265,7 +265,7 @@ export async function loadTimesheets(
     const decision = checkPermission(identity.subject, 'read', refFor(row))
     if (!decision.allowed) continue
     // Die Befunde der **Zeile**, die als Nächstes greift (4.7): beim erfassten
-    // Zettel Q33, beim Zettel in Prüfung Q35 samt Q36 und Q37. So sagt die
+    // Journal Q33, beim Journal in Prüfung Q35 samt Q36 und Q37. So sagt die
     // Liste, was eine Genehmigung sperren würde, bevor jemand es versucht
     // (5.4.6).
     const zeile = row.status === 'inApproval' ? 'Q35' : row.status === 'recorded' ? 'Q33' : null
@@ -306,12 +306,12 @@ async function warnungenMelden(
   raisedAt: Date,
 ): Promise<number> {
   let geschrieben = 0
-  const lage = await zettellage(tx, row, raisedAt)
+  const lage = await journallage(tx, row, raisedAt)
   for (const befund of warnungsbefunde(befundliste)) {
     geschrieben += await benachrichtigeWarnung(tx, {
       objectType: 'timesheet',
       objectRef: row.id,
-      bezeichnung: `Stundenzettel ${row.timesheetNumber}`,
+      bezeichnung: `Stundenjournal ${row.timesheetNumber}`,
       tenantId: row.tenantId,
       statusFrom,
       statusTo,
@@ -505,7 +505,7 @@ function uhrzeit(minuten: number): string {
 /**
  * Die Prüfungen, die 4.7 dem jeweiligen Übergang zuordnet.
  *
- * **Der Prüfzeitraum ist der Zettelzeitraum** (5.0). Gerechnet wird gegen die
+ * **Der Prüfzeitraum ist der Journalzeitraum** (5.0). Gerechnet wird gegen die
  * **Ergebnisfelder** am Einsatz (`maxDurationEndDate`, `equalPayDueDate`): sie
  * stehen dort nach 5.1.3 und 5.2.3 und werden an den Übergängen des Einsatzes
  * fortgeschrieben. Eine zweite Rechnung aus der Überlassungskette wäre eine
@@ -576,10 +576,10 @@ async function befunde(
         faelligkeit === null
           ? 'P3: am Einsatz steht keine Equal-Pay-Fälligkeit (5.2.3) — nichts zu prüfen.'
           : imZeitraum
-            ? `P3: die Equal-Pay-Fälligkeit ${tag(faelligkeit)} fällt in diesen Zettelzeitraum ` +
+            ? `P3: die Equal-Pay-Fälligkeit ${tag(faelligkeit)} fällt in diesen Journalzeitraum ` +
               '(5.2). Ab ihr ist das Entgelt des Entleihers geschuldet.'
             : `P3: die Equal-Pay-Fälligkeit ${tag(faelligkeit)} liegt außerhalb dieses ` +
-              'Zettelzeitraums (5.2).',
+              'Journalzeitraums (5.2).',
     })
   }
 
@@ -627,7 +627,7 @@ async function befunde(
 }
 
 /**
- * P4 für den Zettelzeitraum (5.2.1, 5.2.4) — die **Sperre** aus Q36.
+ * P4 für den Journalzeitraum (5.2.1, 5.2.4) — die **Sperre** aus Q36.
  *
  * Gerechnet wird mit `entgeltstand()` aus `lib/aueg/anbindung.ts`, also mit
  * demselben Rechenweg, den die Gherkin-Suite prüft und den die Abrechnung
@@ -711,7 +711,7 @@ async function factsFor(
   return {
     assignmentStatus: row.assignment.status as TimesheetFacts['assignmentStatus'],
     billingPeriodStatus: row.billingPeriod.status,
-    // Beim Anlegen geprüft, nicht danach: hier liegt der Zettel schon vor.
+    // Beim Anlegen geprüft, nicht danach: hier liegt das Journal schon vor.
     timesheetExistsForPeriod: false,
     entryCount: row.entries.length,
     entriesWithinPeriod: row.entries.every(
@@ -748,7 +748,7 @@ async function factsFor(
 }
 
 /* ------------------------------------------------------------------ */
-/* Stundenzettel anlegen (4.4, — → recorded)                           */
+/* Stundenjournal anlegen (4.4, — → recorded)                           */
 /* ------------------------------------------------------------------ */
 
 export interface NewTimesheetInput {
@@ -772,7 +772,7 @@ export async function createTimesheet(
   const periode = await prisma.billingPeriod.findUnique({ where: { id: input.billingPeriodId } })
   if (periode === null) return failure('Unbekannte Abrechnungsperiode.')
 
-  // Der Zeitraum des Zettels ist der **Schnitt** aus Periode und Einsatz: ein
+  // Der Zeitraum des Journals ist der **Schnitt** aus Periode und Einsatz: ein
   // Einsatz, der mitten in der Periode beginnt, trägt keine Zeiten davor.
   const periodFrom = einsatz.actualStartDate ?? einsatz.plannedStartDate
   const von = periodFrom > periode.periodFrom ? periodFrom : periode.periodFrom
@@ -790,13 +790,13 @@ export async function createTimesheet(
     where: {
       assignmentId: einsatz.id,
       billingPeriodId: periode.id,
-      // Eine Korrekturfassung ist der **neue** gültige Zettel; der ersetzte
+      // Eine Korrekturfassung ist das **neue** gültige Journal; das ersetzte
       // steht auf `corrected` und hält die Regel aus 3.13 nicht auf.
       status: { not: 'corrected' },
     },
   })
 
-  const nummer = await naechsteZettelnummer(periode.periodNumber)
+  const nummer = await naechsteJournalnummer(periode.periodNumber)
   const ref = timesheetRef({
     tenantId: einsatz.tenantId,
     customerTenantId: einsatz.customer.tenantId,
@@ -813,7 +813,7 @@ export async function createTimesheet(
     subject: identity.subject,
     resource: ref,
     facts: {
-      ...LEERE_ZETTELTATSACHEN,
+      ...LEERE_JOURNALTATSACHEN,
       assignmentStatus: einsatz.status as TimesheetFacts['assignmentStatus'],
       billingPeriodStatus: periode.status,
       timesheetExistsForPeriod: vorhanden > 0,
@@ -838,7 +838,7 @@ export async function createTimesheet(
 
   try {
     await prisma.$transaction(async (tx) => {
-      const zettel = await tx.timesheet.create({
+      const journal = await tx.timesheet.create({
         data: {
           tenantId: einsatz.tenantId,
           timesheetNumber: nummer,
@@ -855,23 +855,23 @@ export async function createTimesheet(
         tx,
         uebergangsEintrag({
           outcome,
-          bezug: protokollbezug('timesheet', zettel.id, zettel.tenantId),
+          bezug: protokollbezug('timesheet', journal.id, journal.tenantId),
           userId: identity.user.id,
           occurredAt: evaluationDate,
         }),
       )
     })
   } catch (error) {
-    return asFailure(error, 'Stundenzettel konnte nicht angelegt werden')
+    return asFailure(error, 'Stundenjournal konnte nicht angelegt werden')
   }
   return success(
-    `${outcome.label}: Stundenzettel ${nummer} für ${tag(von)} bis ${tag(bis)} angelegt ` +
+    `${outcome.label}: Stundenjournal ${nummer} für ${tag(von)} bis ${tag(bis)} angelegt ` +
       `(${outcome.specReference}).`,
   )
 }
 
 /** Leere Tatsachen — damit jede Aufrufstelle nur setzt, was sie kennt. */
-const LEERE_ZETTELTATSACHEN: TimesheetFacts = {
+const LEERE_JOURNALTATSACHEN: TimesheetFacts = {
   assignmentStatus: 'active',
   billingPeriodStatus: 'open',
   timesheetExistsForPeriod: false,
@@ -895,7 +895,7 @@ const LEERE_ZETTELTATSACHEN: TimesheetFacts = {
   evaluationDate: new Date(0),
 }
 
-async function naechsteZettelnummer(periodNumber: string): Promise<string> {
+async function naechsteJournalnummer(periodNumber: string): Promise<string> {
   const anzahl = await prisma.timesheet.count()
   return `SZ-${periodNumber}-${String(anzahl + 1).padStart(4, '0')}`
 }
@@ -936,7 +936,7 @@ export async function addTimeEntry(
     where: { id: input.timesheetId },
     include: TIMESHEET_INCLUDE,
   })
-  if (row === null) return failure('Unbekannter Stundenzettel.')
+  if (row === null) return failure('Unbekanntes Stundenjournal.')
 
   const ref = timeEntryRef({
     tenantId: row.tenantId,
@@ -952,11 +952,11 @@ export async function addTimeEntry(
     return verweigere(identity, decision, 'create', 'timeEntry', row.timesheetNumber, row.tenantId)
   }
 
-  // Eine Position entsteht nur, solange der Zettel erfasst wird (4.4,
+  // Eine Position entsteht nur, solange das Journal erfasst wird (4.4,
   // „der **einzige** Zustand, in dem Zeitpositionen frei angelegt … werden").
   if (row.status !== 'recorded') {
     return failure(
-      `Zeitpositionen werden nur im Zustand „erfasst" angelegt; der Zettel steht auf ` +
+      `Zeitpositionen werden nur im Zustand „erfasst" angelegt; das Journal steht auf ` +
         `„${TIMESHEET_STATE_LABELS[row.status as TimesheetState]}" (4.4).`,
       'SPEC 4.4, Zustand recorded',
     )
@@ -1104,7 +1104,7 @@ export async function removeTimeEntry(
  * Die Stufenfolge eines Kunden (3.1), oder die Vorbelegung aus 4.4.
  *
  * Gelesen wird sie **einmal**, beim Einreichen, und in die Freigabeschritte
- * **kopiert**: ein laufender Zettel soll nicht umhängen, wenn jemand die
+ * **kopiert**: ein laufendes Journal soll nicht umhängen, wenn jemand die
  * Konfiguration ändert (3.8).
  */
 async function stufenfolge(customerId: string): Promise<readonly RoleCode[]> {
@@ -1116,14 +1116,14 @@ async function stufenfolge(customerId: string): Promise<readonly RoleCode[]> {
 }
 
 /**
- * Reicht den Zettel ein und eröffnet die Freigabe — **zwei** Übergänge aus 4.4
+ * Reicht das Journal ein und eröffnet die Freigabe — **zwei** Übergänge aus 4.4
  * (`submit` und der Systemübergang `openApproval`), in dieser Reihenfolge und
  * in einer Transaktion.
  *
  * Getrennt gehalten, weil 4.4 sie getrennt führt: das Einreichen ist die
  * Handlung der erfassenden Seite, das Eröffnen die Folge daraus (4.0, Regel
  * 10). Scheitert das Eröffnen — etwa weil die Stufenfolge keine Kundenstufe
- * trägt —, bleibt der Zettel **nicht** eingereicht stehen: beides rollt
+ * trägt —, bleibt das Journal **nicht** eingereicht stehen: beides rollt
  * zurück, und die Begründung nennt den Grund.
  */
 export async function submitTimesheet(
@@ -1135,7 +1135,7 @@ export async function submitTimesheet(
     where: { id: input.timesheetId },
     include: TIMESHEET_INCLUDE,
   })
-  if (row === null) return failure('Unbekannter Stundenzettel.')
+  if (row === null) return failure('Unbekanntes Stundenjournal.')
 
   const facts = await factsFor(row, identity, evaluationDate)
   const eingereicht = attemptTransition(TIMESHEET_MODEL, 'submit', {
@@ -1235,20 +1235,20 @@ export async function submitTimesheet(
         uebergang: 'submit',
         statusFrom: eingereicht.from,
         statusTo: eingereicht.to,
-        bezeichnung: `Stundenzettel ${row.timesheetNumber}`,
-        lage: await zettellage(tx, row, evaluationDate, {
+        bezeichnung: `Stundenjournal ${row.timesheetNumber}`,
+        lage: await journallage(tx, row, evaluationDate, {
           offeneStufe: alsKuerzel(folge[0] ?? null),
         }),
         raisedAt: evaluationDate,
       })
       // 4.7, Q33: die Prüfung P1 trägt am Einreichen eine **Warnung**. Sie
-      // erzeugt ihre eigene Nachricht (3.14) — die eine sagt, dass der Zettel
+      // erzeugt ihre eigene Nachricht (3.14) — die eine sagt, dass das Journal
       // weitergegangen ist, die andere, womit.
       await warnungenMelden(tx, row, q33, eingereicht.from, eingereicht.to, evaluationDate)
       await warnungenMelden(tx, row, q34, eroeffnet.from, eroeffnet.to, evaluationDate)
     })
   } catch (error) {
-    return asFailure(error, 'Der Stundenzettel konnte nicht eingereicht werden')
+    return asFailure(error, 'Das Stundenjournal konnte nicht eingereicht werden')
   }
 
   return success(
@@ -1290,12 +1290,12 @@ export async function decideStage(
     where: { id: input.timesheetId },
     include: TIMESHEET_INCLUDE,
   })
-  if (row === null) return failure('Unbekannter Stundenzettel.')
+  if (row === null) return failure('Unbekanntes Stundenjournal.')
 
   const stufe = offeneStufe(row)
   if (stufe === null) {
     return failure(
-      'An diesem Zettel ist keine Stufe offen (4.4).',
+      'An diesem Journal ist keine Stufe offen (4.4).',
       'SPEC 4.4, inApproval',
     )
   }
@@ -1343,11 +1343,11 @@ export async function decideStage(
         ) ?? null)
       : null
 
-  // Ist dieser Zettel eine **Korrekturfassung** und wird er jetzt genehmigt,
-  // dann ist der ersetzte Zettel damit ersetzt: `approved` → `corrected`
+  // Ist dieses Journal eine **Korrekturfassung** und wird es jetzt genehmigt,
+  // dann ist das ersetzte Journal damit ersetzt: `approved` → `corrected`
   // (4.4). Das ist ein **Systemübergang** — die Folge der Genehmigung, nicht
   // eine eigene Handlung (4.0, Regel 10) —, und er läuft in **derselben**
-  // Transaktion: ein genehmigter Zettel neben seinem nicht ersetzten Vorgänger
+  // Transaktion: ein genehmigtes Journal neben seinem nicht ersetzten Vorgänger
   // wäre ein Verstoß gegen 3.13, der mit jedem Augenblick schwerer zu
   // reparieren ist.
   const ersetzt =
@@ -1417,9 +1417,9 @@ export async function decideStage(
         uebergang: name,
         statusFrom: outcome.from,
         statusTo: outcome.to,
-        bezeichnung: `Stundenzettel ${row.timesheetNumber}`,
+        bezeichnung: `Stundenjournal ${row.timesheetNumber}`,
         begruendung: name === 'reject' ? input.rejectionReason : null,
-        lage: await zettellage(tx, row, evaluationDate, {
+        lage: await journallage(tx, row, evaluationDate, {
           offeneStufe: alsKuerzel(naechsteStufe?.assignedRoleCode ?? null),
         }),
         raisedAt: evaluationDate,
@@ -1451,14 +1451,14 @@ export async function decideStage(
           uebergang: 'markCorrected',
           statusFrom: 'approved',
           statusTo: 'corrected',
-          bezeichnung: `Stundenzettel ${row.timesheetNumber}`,
-          lage: await zettellage(tx, row, evaluationDate),
+          bezeichnung: `Stundenjournal ${row.timesheetNumber}`,
+          lage: await journallage(tx, row, evaluationDate),
           raisedAt: evaluationDate,
         })
       }
     })
   } catch (error) {
-    return asFailure(error, 'Die Entscheidung über den Stundenzettel konnte nicht gespeichert werden')
+    return asFailure(error, 'Die Entscheidung über das Stundenjournal konnte nicht gespeichert werden')
   }
 
   const warnungen = q35
@@ -1469,7 +1469,7 @@ export async function decideStage(
     `${outcome.label} (Stufe ${stufe.level}, ${stufe.roleCode}): ${row.timesheetNumber} steht ` +
       `jetzt auf „${TIMESHEET_STATE_LABELS[outcome.to]}" (${outcome.specReference}).` +
       (ersetzt !== null && ersetzt.applied
-        ? ' Der ersetzte Zettel steht jetzt auf „korrigiert" (4.4); ein Beleg über die alten ' +
+        ? ' Das ersetzte Journal steht jetzt auf „korrigiert" (4.4); ein Beleg über die alten ' +
           'Zeiten ist zu stornieren (4.5.2).'
         : '') +
       (warnungen === '' ? '' : ` ${warnungen}`),
@@ -1477,7 +1477,7 @@ export async function decideStage(
 }
 
 /**
- * Der Systemübergang `approved` → `corrected` am **ersetzten** Zettel (4.4).
+ * Der Systemübergang `approved` → `corrected` am **ersetzten** Journal (4.4).
  *
  * Er wird ohne Subjekt angefordert: 4.4 nennt für ihn keine auslösende Rolle,
  * und `attemptTransition` weist einen Systemübergang mit Benutzer
@@ -1496,7 +1496,7 @@ async function ersetzungsUebergang(
       applied: false,
       rejection: {
         kind: 'precondition',
-        reason: 'Der ersetzte Stundenzettel ist nicht auffindbar (4.4).',
+        reason: 'Das ersetzte Stundenjournal ist nicht auffindbar (4.4).',
         specReference: 'SPEC 4.4, approved → corrected',
       },
     }
@@ -1504,24 +1504,24 @@ async function ersetzungsUebergang(
   return attemptTransition(TIMESHEET_MODEL, 'markCorrected', {
     currentStatus: row.status as TimesheetState,
     resource: refFor(row),
-    facts: { ...LEERE_ZETTELTATSACHEN, correctionApproved: true, evaluationDate },
+    facts: { ...LEERE_JOURNALTATSACHEN, correctionApproved: true, evaluationDate },
   })
 }
 
 /**
- * Legt eine **Korrekturfassung** zu einem genehmigten Zettel an (4.4, [28]).
+ * Legt eine **Korrekturfassung** zu einem genehmigten Journal an (4.4, [28]).
  *
  * Der einzige Weg, genehmigte Zeiten zu ändern: „Nachträgliche Änderungen
  * laufen ausschließlich über eine Korrekturfassung" (4.4, Ausgeschlossen). Die
  * Fassung entsteht als **neuer** Vorgang in `recorded` — für den gilt `A` und
  * nicht `Ä` ([28]) — und durchläuft denselben Lebenslauf: erfassen,
  * einreichen, freigeben. Erst mit **ihrer** Genehmigung wird der ersetzte
- * Zettel `corrected`.
+ * Journal `corrected`.
  *
- * **Die Eindeutigkeit aus 3.13 bleibt gewahrt.** „Genau ein Zettel je Einsatz
+ * **Die Eindeutigkeit aus 3.13 bleibt gewahrt.** „Genau ein Journal je Einsatz
  * und Abrechnungsperiode; Korrekturen laufen über eine Korrekturfassung, nicht
- * über einen zweiten Zettel." Gezählt werden deshalb die gültigen Zettel
- * **ohne** den, der ersetzt werden soll: solange die Fassung läuft, steht sie
+ * über ein zweites Journal." Gezählt werden deshalb die gültigen Journale
+ * **ohne** das, das ersetzt werden soll: solange die Fassung läuft, steht sie
  * an seiner Stelle, nicht neben ihm.
  *
  * **Die Periode muss offen sein.** In einer geschlossenen Periode entsteht
@@ -1537,11 +1537,11 @@ export async function createCorrectionTimesheet(
     where: { id: input.timesheetId },
     include: TIMESHEET_INCLUDE,
   })
-  if (original === null) return failure('Unbekannter Stundenzettel.')
+  if (original === null) return failure('Unbekanntes Stundenjournal.')
   if (original.status !== 'approved') {
     return failure(
-      'Eine Korrekturfassung entsteht nur zu einem **genehmigten** Zettel; vorher wird der ' +
-        'Zettel selbst geändert (4.4, Fußnote [28]).',
+      'Eine Korrekturfassung entsteht nur zu einem **genehmigten** Journals; vorher wird der ' +
+        'Journal selbst geändert (4.4, Fußnote [28]).',
       'SPEC 4.4, approved → corrected',
     )
   }
@@ -1556,7 +1556,7 @@ export async function createCorrectionTimesheet(
   })
   if (vorhandeneFassung > 0) {
     return failure(
-      'Zu diesem Zettel läuft schon eine Korrekturfassung (3.13) — sie ist zu Ende zu führen, ' +
+      'Zu diesem Journal läuft schon eine Korrekturfassung (3.13) — sie ist zu Ende zu führen, ' +
         'statt eine zweite anzulegen.',
       'SPEC 3.13',
     )
@@ -1571,7 +1571,7 @@ export async function createCorrectionTimesheet(
     },
   })
 
-  const nummer = await naechsteZettelnummer(original.billingPeriod.periodNumber)
+  const nummer = await naechsteJournalnummer(original.billingPeriod.periodNumber)
   const ref = timesheetRef({
     tenantId: original.tenantId,
     customerTenantId: original.assignment.customer.tenantId,
@@ -1587,7 +1587,7 @@ export async function createCorrectionTimesheet(
     subject: identity.subject,
     resource: ref,
     facts: {
-      ...LEERE_ZETTELTATSACHEN,
+      ...LEERE_JOURNALTATSACHEN,
       assignmentStatus: original.assignment.status as TimesheetFacts['assignmentStatus'],
       billingPeriodStatus: original.billingPeriod.status,
       timesheetExistsForPeriod: andereGueltige > 0,
@@ -1626,7 +1626,7 @@ export async function createCorrectionTimesheet(
           createdById: identity.user.id,
         },
       })
-      // Die Positionen des ersetzten Zettels werden **übernommen**: eine
+      // Die Positionen des ersetzten Journals werden **übernommen**: eine
       // Korrektur ändert einzelne Zeiten, sie beginnt nicht bei null. Was zu
       // ändern ist, ändert die erfassende Seite danach (3.8).
       for (const eintrag of original.entries) {
@@ -1670,7 +1670,7 @@ export async function createCorrectionTimesheet(
   }
   return success(
     `Korrekturfassung ${nummer} zu ${original.timesheetNumber} angelegt (4.4, Fußnote [28]). ` +
-      'Die Positionen sind übernommen; der ersetzte Zettel bleibt genehmigt, bis die Fassung ' +
+      'Die Positionen sind übernommen; das ersetzte Journal bleibt genehmigt, bis die Fassung ' +
       'genehmigt ist.',
   )
 }
@@ -1709,7 +1709,7 @@ export async function reworkTimesheet(
     where: { id: input.timesheetId },
     include: TIMESHEET_INCLUDE,
   })
-  if (row === null) return failure('Unbekannter Stundenzettel.')
+  if (row === null) return failure('Unbekanntes Stundenjournal.')
 
   const vermerk = input.note.trim()
   if (vermerk === '') {
@@ -1750,7 +1750,7 @@ export async function reworkTimesheet(
         data: { status: 'recorded', updatedById: identity.user.id },
       })
       // Die Stufen werden **verworfen** und bei der nächsten Einreichung neu
-      // erzeugt (4.4): eine Entscheidung über eine alte Fassung des Zettels
+      // erzeugt (4.4): eine Entscheidung über eine alte Fassung des Journals
       // trägt die neue nicht.
       await tx.timesheetApproval.deleteMany({ where: { timesheetId: row.id } })
       await protokolliere(
@@ -1765,7 +1765,7 @@ export async function reworkTimesheet(
       )
     })
   } catch (error) {
-    return asFailure(error, 'Der Stundenzettel konnte nicht zur Nacharbeit freigegeben werden')
+    return asFailure(error, 'Das Stundenjournal konnte nicht zur Nacharbeit freigegeben werden')
   }
   return success(
     `${outcome.label}: ${row.timesheetNumber} steht wieder auf ` +
@@ -1778,7 +1778,7 @@ export async function reworkTimesheet(
 /* ------------------------------------------------------------------ */
 
 export interface TimesheetOptions {
-  /** Einsätze, zu denen diese Identität einen Zettel anlegen darf (2.2, `A`). */
+  /** Einsätze, zu denen diese Identität ein Journal anlegen darf (2.2, `A`). */
   readonly assignments: readonly { readonly id: string; readonly label: string }[]
   readonly periods: readonly { readonly id: string; readonly label: string }[]
   readonly premiumTypes: readonly {

@@ -39,7 +39,7 @@ export type Objektart =
   | 'profilvorschlag'
   | 'einsatz'
   | 'verlaengerung'
-  | 'stundenzettel'
+  | 'stundenjournal'
   | 'beleg'
   | 'lieferant'
   | 'nachweis'
@@ -81,7 +81,7 @@ const OBJEKTARTEN: ReadonlyArray<readonly [RegExp, Objektart]> = [
   [/Einladung/, 'einladung'],
   [/Profilvorschlag/, 'profilvorschlag'],
   [/Verlängerung/, 'verlaengerung'],
-  [/Stundenzettel/, 'stundenzettel'],
+  [/Stundenjournal/, 'stundenjournal'],
   [/\bBeleg\b/, 'beleg'],
   [/Lieferanten\b/, 'lieferant'],
   [/\bNachweis\b/, 'nachweis'],

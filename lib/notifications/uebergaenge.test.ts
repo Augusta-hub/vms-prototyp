@@ -257,10 +257,10 @@ describe('Meldung', () => {
       meldung({
         objectType: 'timesheet',
         uebergang: 'reject',
-        bezeichnung: 'Stundenzettel Z-1',
+        bezeichnung: 'Stundenjournal Z-1',
         begruendung: 'Zwei Tage fehlen.',
       }),
-    ).toBe('Stundenzettel Z-1 ist abgelehnt (4.4). Begründung: Zwei Tage fehlen.')
+    ).toBe('Stundenjournal Z-1 ist abgelehnt (4.4). Begründung: Zwei Tage fehlen.')
   })
 
   it('trägt sie nicht, wo Kapitel 4 sie nicht verlangt (4.2.2, rejected)', () => {
