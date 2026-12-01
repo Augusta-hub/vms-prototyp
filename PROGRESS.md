@@ -5,6 +5,134 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-01 — Die fachliche Prüfung ausgewertet (acht Fragen)
+
+### Gemacht
+
+Ein Fachkollege hat den **Prüfbogen** (44 Fragen: 20 entschiedene, 24 offene)
+ausgefüllt zurückgegeben — am 27.11.2026, digital, als JSON und als Ausdruck.
+Ergebnis: **14 Bestätigungen**, 4 „fragwürdig", **2 „falsch"**, und zu
+zwölf offenen Fragen eine Auskunft. Vier Commits haben daraus Spezifikation
+gemacht:
+
+**1. Fünf Fragen entschieden** (`93f1237`)
+
+- **Frage 7** war **falsch beantwortet.** „Schnittstellen muss es geben, da
+  Stunden überspielt/eingespielt werden." Entschieden sind drei und nur drei:
+  **Stundeneingang** vom Kunden, **Verteilung an die Lieferanten**,
+  **Rechnungsvorschau**. Keine Anbindung an ERP, Zeitwirtschaft oder HR4YOU —
+  die Übergabe an Lohn und Buchhaltung bleibt außerhalb. Die elf Stellen, die
+  „keine Schnittstelle im Prototyp" sagten, sind nachgezogen.
+- **Frage 39:** Das Enddatum gibt in der Regel der Betreiber ein. Damit ist der
+  **Feldsatz** entschieden und kein eigener Antragsvorgang nötig; 3.7 trägt die
+  Genehmigung der Kundenseite jetzt als Feld.
+- **Frage 49:** Die Nacharbeit eines abgelehnten Journals läuft **ausschließlich
+  über den Betreiber** und erst auf einer Grundlage von der Kundenseite — ihre
+  Zustimmung oder ein neues, korrigiertes Journal. 4.4 streicht `LD`, der
+  Übergang verlangt den Beleg, und er steht im Protokoll.
+- **Frage 54:** Die Mindestabrechnung bezieht sich auf **das Journal**. Offen
+  bleibt, ob sie auch auf die Zuschlagspositionen wirkt — das ist jetzt als
+  **Annahme** benannt, nicht als Entscheidung.
+- **Frage 30** bleibt vertagt, jetzt mit Grund: ein Arbeitskampf am Einsatzort
+  ist bisher nicht vorgekommen.
+
+**2. Kapitel 6.4 ausgearbeitet** (`6155d30`)
+
+**Frage 40** war die zweite **falsche** Antwort. Vor der Zusage sind dem Kunden
+Vorname, erster Buchstabe des Nachnamens, Geburtsdatum, Geburtsort,
+Vorbeschäftigung, Qualifikation und Verfügbarkeit zu zeigen; verdeckt bleiben
+nur **Nachname und Kontaktdaten**. Fußnote [23] verdeckt entsprechend weniger,
+und das Pseudonym wird aus Vorname und Initiale vorbelegt.
+
+6.4 ist damit kein TODO mehr: Feldliste, Bildungsregel des Pseudonyms und die
+**Abwägung ausdrücklich** — Vorname, Initiale, volles Geburtsdatum und
+Geburtsort zusammen machen eine Person oft bestimmbar, es ist fast der
+Merkmalssatz der Personenidentität. Die Pseudonymisierung **schwächt die
+Zuordenbarkeit ab, sie anonymisiert nicht**. Die strengere Fassung bleibt als
+Variante dokumentiert.
+
+Die Rückfrage aus der Prüfung — „wie erfolgt dann der Abgleich, ob dieser
+Kandidat bereits vorgeschlagen wurde?" — war schon beantwortet: **beim
+Betreiber** über die Personenidentität, nicht beim Kunden (2.3 Regel 4, 4.2.3).
+Für den Doppelvorschlag ist die Feldliste also nicht zu lockern; 6.4 sagt das
+jetzt.
+
+**3. Gemeindegebundene Feiertage** (`69234a8`)
+
+**Frage 59:** „Alle Feiertage (u. a. auch das Augsburger Friedensfest) müssen
+entsprechend berücksichtigt werden." Sie gelten. Geführt werden sie **am
+Standort** (`municipalHolidays`) und nicht in einer Gemeindeschlüsseltabelle:
+ob Mariä Himmelfahrt gilt, hängt in Bayern an der Konfession der Mehrheit in
+über 2 000 Gemeinden, und eine unvollständige Pflegeliste wäre ein
+stillschweigend falscher Kalender. Das Bundesland bleibt die
+Plausibilitätsschranke.
+
+Der Kalender rechnet jetzt mit einem **Einsatzort** statt mit einem Land — ein
+Land ist ein Ort ohne Gemeindefeiertage, deshalb gelten alle bisherigen Aufrufe
+unverändert weiter.
+
+**4. Zeitmodell und Journaleingang** (`df8aadc`)
+
+Drei Hinweise zeigten auf einen Begriff, den die Spezifikation **nicht kannte**.
+Das ist der wertvollste Teil der Prüfung:
+
+- „Stundenzettel an sich gibt es keine. Es gibt **Stundenjournale** … Das
+  Zumailen der Stundenjournale entspricht gleich der Freigabe der Stunden durch
+  den Entleihbetrieb." Eine **Unterschrift gibt es nicht**.
+- „Mal gibt es **Schichtmodelle**, bei denen die Arbeitszeiten definiert sind,
+  unabhängig um wie viel früher man einstempelt. Mal … minutengenaue
+  Zeiterfassung."
+- „Vorgabe der **Zeitmodelle** (Arbeits- u. Pausenzeiten) durch den Kunden."
+
+Daraus zwei neue Objekte in 3.8 — **Zeitmodell** (Arbeits- und Pausenfenster
+am Standort, Erfassungsart `shiftSchedule` oder `actualMinutes`) und
+**Journaleingang** (Absender, Zeitpunkt, Dokument) — und eine neue
+Konfiguration am Kunden: `customerApprovalMode` entscheidet, ob die Kundenstufe
+**im System angeklickt** oder **durch den Journaleingang erfüllt** wird;
+vorbelegt ist der Journaleingang, weil so die Praxis arbeitet.
+
+Das klärt drei Fragen auf einmal: die **Rundung** (48) stellt sich nur bei
+minutengenauer Erfassung — ein Schichtmodell rundet nicht, es vereinbart; die
+**Lage der Pause** (50) kommt aus den Pausenfenstern und macht die
+Zuschlagsfenster exakt rechenbar; die **kundenseitige Freigabestufe** (47) hat
+einen Beleg statt eines Hakens ohne Grundlage.
+
+### Entscheidungen
+
+| Thema | Entscheidung | Grund |
+|---|---|---|
+| Schnittstellen (7) | Stundeneingang, Verteilung an Lieferanten, Rechnungsvorschau | Stunden werden ein- und überspielt; ohne diesen Weg ist der Prozess nicht abbildbar |
+| Pseudonymisierung (40) | verdeckt nur Nachname und Kontaktdaten | der Entleiher trägt die Auswahlverantwortung mit und wählt nach Eignung, Verfügbarkeit und Vorbeschäftigung |
+| Nacharbeit (49) | nur Betreiber, nur auf Grundlage der Kundenseite | die Nacharbeit setzt eine Kundenentscheidung um, sie ist keine Handlung der erfassenden Seite |
+| Feiertage (59) | gemeindegebunden am Standort geführt | eine unvollständige Gemeindetabelle wäre ein stillschweigend falscher Kalender |
+| Fachbegriff | **Stundenjournal**, Bezeichner bleibt `timesheet` | „timesheet" trägt beide Benennungen; eine Umbenennung des Bezeichners wäre Aufwand ohne Gewinn |
+| Kundenstufe (47) | `customerApprovalMode`, vorbelegt `journalReceipt` | die Freigabe geschieht außerhalb des Systems; führbar ist ihr **Beleg** |
+| Erfassungsart (48) | am Zeitmodell, nicht am Vertrag | die Frage „wie wird gerundet" stellt sich nur bei minutengenauer Erfassung |
+
+### Offen / als Nächstes
+
+- **Zeitmodell und Journaleingang umsetzen** — Datenmodell, Dienste,
+  Statusmodell 4.4, Rundung je Erfassungsart. Eigene Arbeitseinheit, und sie
+  hängt an den **neuen Fragen 60 und 61**: welches Modell bei mehreren
+  Schichten für eine Zeitposition gilt, und was bei Abweichung von der
+  Sollzeit geschieht. Beides ist nicht zu raten (CLAUDE.md, Regel 5).
+- **Die drei Schnittstellen bauen** (Frage 7) — Stundeneingang, Verteilung,
+  Rechnungsvorschau. Der Stundeneingang hängt am Zeitmodell.
+- **Umbenennung Stundenzettel → Stundenjournal** in Dokument, Code und
+  Oberfläche: rund 900 Fundstellen, und die deutschen Pluralformen machen es zu
+  mehr als einem `sed`-Lauf. Eigene Arbeitseinheit; bis dahin stehen beide
+  Benennungen im Dokument, und 3.8 sagt das im Vorwort.
+- **Fragen 34 und 35 neu stellen** — beide Formulierungen wurden nicht
+  verstanden und sind jetzt umgeschrieben; die Antworten fehlen weiter.
+- Unverändert offen aus dem Fragendurchgang: **Frage 17** (Genehmigung des
+  abweichenden Satzes durch `MA`), **Frage 22** (Sperrfrist — braucht Kapitel
+  6.5/6.6), die beiden fehlenden Statusmodelle (Rahmenvertrag, Preisliste),
+  Kapitel 6 im Übrigen und die Umsetzung des Reportings aus 3.15.
+- Der **Prüfbogen** ist neu zu erzeugen: acht Fragen haben jetzt einen anderen
+  Status, zwei sind neu (60, 61), zwei sind neu formuliert (34, 35).
+
+---
+
 ## 2026-11-27 — Frage 11 umgesetzt: der Kunde sieht den Lieferanten (2.3)
 
 ### Gemacht
