@@ -7,10 +7,15 @@ Basis von [SPEC.md](SPEC.md).
 
 ## Betreibermodell
 
-Das VMS wird aus Sicht eines **MSP / Personaldienstleisters** gebaut: Ein
-Betreiber steuert damit mehrere Kunden (Entleiher) und mehrere Lieferanten
-(Sub-Verleiher). Datentrennung zwischen Kunden und zwischen Lieferanten ist
-Pflicht, kein nachträgliches Feature.
+Das VMS wird aus Sicht eines **MSP / Neutral Vendor** gebaut: Ein Betreiber
+organisiert das Geschäft zwischen mehreren Kunden (Entleiher) und mehreren
+Lieferanten (Verleiher). **Er ist selbst nicht Teil der Überlassungskette** —
+überlassen wird vom Verleiher unmittelbar an den Entleiher, Grundlage ist der
+Arbeitnehmerüberlassungsvertrag zwischen diesen beiden; der Betreiber erhält
+eine Gebühr. Alles andere wäre Kettenverleih und nach § 1 Abs. 1 Satz 3 AÜG
+unzulässig. Maßgeblich ist [SPEC.md](SPEC.md), Kapitel 1.2. Datentrennung
+zwischen Kunden und zwischen Lieferanten ist Pflicht, kein nachträgliches
+Feature.
 
 ## Harte Regeln
 

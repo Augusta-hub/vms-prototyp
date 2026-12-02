@@ -5,6 +5,142 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-02 — Die offenen Fragen beantwortet, das Betriebsmodell berichtigt
+
+### Gemacht
+
+Der Auftraggeber hat die 24 offenen Fragen aus Kapitel 7 **selbst** beantwortet,
+in sechs Blöcken. Zwanzig sind entschieden; die vier juristischen (25, 26, 27,
+29) klärt er selbst, bis dahin rechnet das System in der dokumentierten Lesart.
+Vier Antworten waren Rückfragen — und jede einzelne hat etwas aufgedeckt, das
+ohne sie falsch geblieben wäre.
+
+**Die Grundkorrektur: der Betreiber ist nicht Teil der Überlassungskette.** Auf
+die Frage, wie der Betreiber an einer Überlassung verdient, kam: „wir gehen hier
+in die völlig falsche richtung. Das ist kettenverleih und ist verboten. wir
+organisieren das zeitarbeitsgeschäft für den kunden. Dafür bekommen wir 3% der
+abgerechneten Summe." Das ist richtig, und die Spezifikation war an dieser
+Stelle falsch gebaut:
+
+| Stand bisher | Richtig |
+|---|---|
+| 3.9: **Kundenseite** (Betreiber stellt dem Kunden) und **Lieferantenseite** (Betreiber gutschreibt dem Lieferanten, *Frage 6*) | Der **Verleiher stellt dem Entleiher die Rechnung selbst**. Der Betreiber erzeugt Rechnungsvorschau und Prüfliste und erhält 3 % der Nettosumme **vom Lieferanten** |
+| 3.7: zwei Preispositionen je Einsatz — Einkaufs- und Verkaufsseite | **Ein** Verrechnungssatz je Qualifikation, im AÜV zwischen Kunde und Lieferant vereinbart, für alle Lieferanten gleich |
+| 3.3: „Ein Direktvertrag zwischen Kunde und Lieferant ist **nicht** vorgesehen" | Der AÜV zwischen Entleiher und Verleiher ist der **maßgebliche** Vertrag und gehört ins System |
+
+Überlassen darf nur, wer **Arbeitgeber** des Leiharbeitnehmers ist (§ 1 Abs. 1
+Satz 3 AÜG). Ein Betreiber, der Stunden einkauft und weiterverkauft, wäre
+Verleiher ohne Arbeitsverhältnis.
+
+**Wie das entstehen konnte — die Lehre dieser Einheit.** Kapitel 1.2
+(„Betreibermodell") stand seit dem ersten Tag als **TODO**. Das Betriebsmodell
+war damit nie aufgeschrieben, und die Abrechnungskapitel sind auf einer
+unausgesprochenen Annahme gewachsen: der MSP kauft ein und verkauft. Auch
+CLAUDE.md trug sie — dort stand „Sub-Verleiher", was genau die Kette
+beschreibt. Ein als TODO offengelassenes Kapitel ist keine Lücke in der
+Dokumentation; es ist eine **ungeprüfte Annahme, auf der der Rest des Dokuments
+weiterbaut**. Je grundlegender das Kapitel, desto teurer die Lücke: hier hat sie
+vier Kapitel und den gebauten Abrechnungscode gekostet. Die Reihenfolge
+„Spezifikation vor Code" hilft nicht, wenn die Spezifikation ihr Fundament
+auslässt.
+
+**Eingearbeitet:** 1.2 ist jetzt geschrieben (Vertragsstrecken, Geldfluss, was
+das System erzeugt) und bindend. Die Kapitel 3.3, 3.7, 3.9 und 4.5 tragen je
+einen Hinweis, dass sie das überholte Kettenmodell führen — samt Nennung des
+betroffenen Codes, damit niemand darauf weiterbaut. Die Entscheidung zu
+*Frage 6* (Gutschriftverfahren) ist **gegenstandslos**. Der Umbau steht als
+**neue Frage 62** in Kapitel 7. CLAUDE.md ist berichtigt.
+
+**Die drei weiteren Rückfragen.** Zur *Mindestabrechnung* („was ist damit
+gemeint? Der Entleiher zahlt nur geleistete Stunden") — es gibt sie nicht,
+`minimumHours` entfällt ersatzlos, und damit auch die Entscheidung vom
+27.11.2026 über ihre Bezugseinheit: das war die Antwort auf eine Frage, die sich
+nicht stellt. Zum *Steuersatz* („wir sind in deutschland und arbeiten nur mit
+deutschen unternehmen") — eine betreiberweite Einstellung genügt. Zur
+*AÜG-Sperre* („was ist MA und was genau wird gesperrt", „was ist ein Vorgang?")
+— die Frage war in Rollenkürzeln und Fachsprache gestellt; beantwortet wurde sie
+erst, nachdem die gesperrten Handlungen einzeln benannt waren.
+
+**Berichtigt:** Der Fragetext von *Frage 34* behauptete, „die
+Höchstüberlassungsdauer einer Person läuft über Kundengrenzen". Der Auftraggeber
+hat widersprochen, und er hat recht: § 1 Abs. 1b AÜG zählt je **Entleiher**,
+und 5.1 rechnet auch so. Der Satz ist gestrichen und die Berichtigung am Ort
+vermerkt. Kundenübergreifend läuft nicht die Frist, sondern die
+**Personenidentität über Lieferanten hinweg** (*Frage 18*).
+
+**Prüfbogen.** Neu **erzeugt statt handgeschrieben**:
+`scripts/pruefbogen.mjs` liest Kapitel 7 und rendert daraus
+`reports/pruefbogen.html` (in `.gitignore`, das Ergebnis ist ein Artefakt).
+Damit kann der Bogen nicht mehr von der Spezifikation abweichen, und die nächste
+Runde kostet einen Lauf. Urteil und Anmerkung je Frage werden über die
+`db`-Fähigkeit des Artefakts gespeichert; der Bogen bleibt lesbar, wenn sie
+fehlt.
+
+### Entscheidungen
+
+| Frage | Entscheidung |
+|---|---|
+| 6 | **gegenstandslos** — kein Gutschriftverfahren, weil der Betreiber nichts einkauft |
+| 10 | AÜG-Sperre übersteuert der Administrator, mit Pflichtgrund und **Befristung**; danach greift sie von selbst wieder |
+| 17 | **neu gefasst:** ein Verrechnungssatz je Qualifikation; eine Abweichung genehmigen **beide Seiten** — der Genehmiger des Kunden und der Betreiberadministrator |
+| 24 | bleibt: kein Periodenschluss mit hängendem Journal |
+| 25, 26, 27, 29 | juristisch, **vom Auftraggeber selbst** zu klären |
+| 31 | der **Nachweiskatalog** gewinnt; ein fehlender Qualifikationsnachweis warnt und sperrt nicht |
+| 32 | **neun Monate**, wenn kein Branchenzuschlagstarif die stufenweise Annäherung regelt (§ 8 Abs. 4 AÜG) |
+| 34 | alle Lieferanten bleiben sichtbar (wie gebaut) |
+| 35 | die Standortschranke gilt nur für Vorgänge mit Standort (wie gebaut) |
+| 36 | die Beauftragung ist der **Vertrag**, nicht die Einladung — ohne Vertrag keine Ausschreibung |
+| 37 | der Genehmiger braucht nicht die Preisliste, sondern die **Abweichung** vom vertraglich festen Satz; Zuschläge stehen im Vertrag |
+| 38 | „im Auftrag angelegt von" ist der **Auftraggeber** (wie gebaut) |
+| 41 | der unterbrochene Einsatz zählt als besetzt (wie gerechnet) |
+| 43 | Aufhebungs- und Reaktivierungsgrund **beides**: Feld am Lieferanten und Protokolleintrag |
+| 44 | beim abgelehnten Versuch bleiben die Pflichtangaben leer, die es nicht gibt (wie gebaut) |
+| 46 | der Disponent **sieht** das Protokoll zu seinen Lieferanten — Fußnote [39] wird erweitert |
+| 51 | Feiertagszuschlag wird aus dem eigenen Kalender **abgeleitet** (der von *Frage 59*) |
+| 52 | Steuersatz als **betreiberweite Einstellung**, nicht im Code |
+| 54 | `minimumHours` **entfällt ersatzlos** |
+| 55 | **kein Schlusstermin**; an seine Stelle tritt `reminderAfterDays` nach Periodenende |
+| 58 | die Nachricht erreicht die **Person**, einmal — nicht die Rolle |
+| 60 | Zeitmodell **am Einsatz** als Vorbelegung, **je Zeitposition änderbar** |
+| 61 | Abweichung von der Sollzeit als **eigene Zeitposition daneben** |
+| 62 | **neu, offen:** Feldsatz, Preisanlage, Pflege und Freigabe des AÜV — und der Umbau von 3.3, 3.7, 3.9, 4.5 |
+
+### Umsetzungsstand
+
+Diese Einheit hat **die Spezifikation** geändert, **keinen Anwendungscode**. Das
+ist bewusst: 22 Entscheidungen auf einmal umzusetzen wäre keine Arbeitseinheit
+mehr, und die größte von ihnen (*Frage 62*) ist selbst noch nicht spezifiziert.
+
+| Aufwand | Fragen |
+|---|---|
+| nichts zu tun, so gebaut | 24, 34, 35, 38, 41, 44 |
+| nur Spezifikation nachziehen | 31 (Zeilen in 4.7), 32 (Rangfolge in 5.2.2), 41 (`interrupted` in 4.1), 43 (Felder in 3.2) |
+| Code, klein | 46 (Sichtbarkeit und ihr Test), 52 (Einstellung statt Angabe), 54 (Feld entfernen), 58 (Adressierung) |
+| Code, eigene Einheit | 10 (Befristung), 17 (zwei Genehmigungen), 51 (Zuschlag ableiten), 55 (`reminderAfterDays`), 60 und 61 (Zeitmodell), **62 (AÜV und Abrechnung)** |
+
+**Benannt, nicht stillschweigend:** etwa 70 Kommentar- und Teststellen im Code
+sagen weiter „offene Frage N" für jetzt entschiedene Fragen. Sie werden mit der
+jeweiligen Umsetzung mitgezogen, nicht in einem Umbenennungslauf — einige davon
+sind Zusicherungen in Tests, die mit der Entscheidung ihren Inhalt ändern (etwa
+`tests/services/audit.test.ts` zu *Frage 46*, das heute das Gegenteil der
+Entscheidung prüft).
+
+**Geprüft:** `npx tsc --noEmit` ohne Befund. Die drei Testläufe und der Build
+sind nicht gelaufen, weil kein Anwendungscode berührt wurde; neu ist allein
+`scripts/pruefbogen.mjs`, ein eigenständiges Skript außerhalb der Anwendung.
+
+### Offen / als Nächstes
+
+- **Frage 62 spezifizieren** — der AÜV als Objekt: Feldsatz, Preisanlage mit
+  Gilt-ab-Datum, wer anlegt und freigibt. Danach der Umbau von 3.3, 3.7, 3.9 und
+  4.5 samt `lib/services/billing.ts`, `lib/billing/items.ts` und
+  `lib/status/billingDocument.ts`. Die größte Einheit, die das Projekt noch vor
+  sich hat.
+- **Zeitmodell** (60, 61) — damit wird der Stundeneingang aus *Frage 7* baubar.
+- Die kleinen Nachzüge aus der Tabelle oben.
+- Prüfbogen an die fachliche Prüfung: Artefakt Version 4, noch **privat** — die
+  Freigabe liegt beim Auftraggeber.
+
 ## 2026-12-01 — Umbenennung Stundenzettel → Stundenjournal
 
 ### Gemacht
