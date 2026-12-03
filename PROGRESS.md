@@ -5,6 +5,78 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Die juristischen Fragen recherchiert statt weitergegeben
+
+### Anlass
+
+Rückfrage des Auftraggebers: „Bezüglich der Rechtlichen Fragen. Was genau
+erwartest du von mir? Bitte informiere dich doch über die aktuelle gesetzliche
+Rechtsprechung." Der Einwand trifft. Fünf Fragen lagen als „juristisch zu
+prüfen" beim Auftraggeber — **drei davon waren keine Entscheidungen, sondern
+Nachschlagefragen.** Sie als seine Aufgabe zu führen war bequem, nicht richtig.
+
+### Geklärt
+
+**Frage 64 — Form des Überlassungsvertrags.** § 12 Abs. 1 Satz 1 AÜG verlangt
+seit dem **1. Januar 2025** nur noch **Textform**; geändert durch Artikel 55 des
+Vierten Bürokratieentlastungsgesetzes (BGBl. 2024 I Nr. 323). Textform ist
+§ 126b BGB: lesbare, dauerhafte Wiedergabe in Schriftzeichen mit Nennung des
+Erklärenden, **ohne** Unterschrift. Zwei protokollierte Freigaben genügen damit
+— **wenn** der Vertragstext dauerhaft wiedergegeben ist. Daraus folgt eine
+Vorbedingung, die vorher nicht in 4.8.2 stand: der Übergang `inRelease` →
+`active` **schreibt den Vertragstext als Dokument fest**. Eine Datenbanksicht,
+die sich mit dem nächsten Pflegevorgang ändert, ist keine dauerhafte Wiedergabe.
+
+**Frage 26 — Unterbrechungen und die 18 Monate.** Die Fachlichen Weisungen der
+Bundesagentur für Arbeit zum AÜG halten fest, dass kurzzeitige Unterbrechungen
+„keinen Einfluss auf die Berechnung der Überlassungsdauer" haben und die
+Überlassungszeiten bei Unterbrechungen von höchstens drei Monaten **addiert**
+werden. Das ist die additive Lesart, die 5.1.3 und 5.2.3 ohnehin rechnen. Mit
+geprüft und bestätigt: exakt drei Monate setzen **nicht** zurück, und das
+Fristende folgt §§ 187 Abs. 2, 188 Abs. 2 BGB — deckungsgleich mit dem
+Rechenbeispiel der Weisungen. `lib/aueg/regeln/p1Hoechstdauer.ts` rechnet so und
+hat für den Grenzfall einen eigenen Test. Einschränkung im Dokument: die
+Weisungen sind Verwaltungsanweisung, keine Rechtsprechung.
+
+**Frage 29 — Erlöschen der Erlaubnis.** § 2 Abs. 4 Satz 4 AÜG: die Erlaubnis
+gilt für die **Abwicklung** der erlaubt geschlossenen Verträge als fortbestehend,
+höchstens **zwölf Monate**; § 4 Abs. 1 Satz 2 (Rücknahme) und § 5 Abs. 2 Satz 2
+(Widerruf) verweisen darauf. Laufende Überlassungen enden also nicht von selbst
+— das Systemverhalten in 5.4.2 b) war richtig, und eine automatische Beendigung
+wäre falsch gewesen. Zwei Ergänzungen folgen daraus: eine **Abwicklungsfrist**
+je Erlaubnissatz und die **Unterrichtung des Entleihers** nach § 12 Abs. 2 AÜG
+(unverzüglich über den Wegfall, bei Nichtverlängerung, Rücknahme und Widerruf
+zusätzlich über das voraussichtliche Ende der Abwicklung). Beides kann das
+System auslösen; Umsetzung offen.
+
+### Berichtigt
+
+Die Satznummern des § 12 AÜG in 3.3 waren um eins verschoben: die
+Erlaubniserklärung ist **Satz 3**, die Angaben des Entleihers **Satz 4** —
+dazwischen steht Satz 2, und der ist inhaltlich wichtig: *widersprechen sich
+Vertrag und tatsächliche Durchführung, ist die Durchführung maßgebend.* Das ist
+der Grund, warum ein VMS Zeiten, Tätigkeit und Fristen führen muss und nicht nur
+Verträge verwaltet.
+
+Schwerer: die **Arbeitsschutzangabe** am AÜV war mit § 12 Abs. 2 AÜG begründet.
+§ 12 Abs. 2 regelt etwas völlig anderes, nämlich die Unterrichtung über den
+Wegfall der Erlaubnis. Richtige Fundstelle ist **§ 11 Abs. 6 AÜG**. Die falsche
+Fundstelle stand keine 24 Stunden im Dokument, war aber frei erfunden.
+
+### Offen — und nur noch das
+
+| Frage | Was gebraucht wird |
+|---|---|
+| 25 Datenschutz | Entwurf liegt vor: Betreiber als **eigener** Verantwortlicher, Art. 6 Abs. 1 lit. f (lit. c trägt nur Verleiher und Entleiher, weil § 1 Abs. 1b AÜG nur diese verpflichtet), Informationspflicht nach Art. 14. Zu entscheiden: wer informiert den Leiharbeitnehmer, und die Löschfrist. Braucht die **Freigabe des Datenschutzbeauftragten** |
+| 27 Tarifwert bei Tarifwechsel | **Keine Fundstelle** — weder Weisungen noch zugängliche Kommentarliteratur. Gehört an Verband (iGZ/BAP) oder Fachanwalt. Ein Anhaltspunkt für „Wert am Kettenbeginn": die Weisungen rechnen die Equal-Pay-Frist vom Beginn der Überlassung, nicht von einem laufenden Stichtag |
+| 63 Preisrunde gegen Abweichung | Kaufmännisch, drei Lesarten in 3.3 benannt |
+
+Die Lehre, als Regel formuliert: **„juristisch zu prüfen" ist erst dann eine
+Frage an den Auftraggeber, wenn Gesetzestext, Verwaltungsanweisung und
+Kommentarliteratur sie nicht beantworten.** Vorher ist es eine Rechercheaufgabe.
+
+---
+
 ## 2026-12-03 — Frage 62: der Überlassungsvertrag, die Preisanlage, die Abrechnung
 
 ### Gemacht

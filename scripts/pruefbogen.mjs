@@ -51,6 +51,8 @@ function lageVon(urteil) {
   if (urteil.includes('**vertagt')) return 'vertagt'
   if (urteil.includes('**teilweise entschieden')) return 'teilweise'
   if (urteil.includes('**entschieden')) return 'entschieden'
+  // Eine recherchierte Rechtslage ist geklaert, nicht entschieden (03.12.2026).
+  if (urteil.includes('**geklärt')) return 'entschieden'
   return 'offen'
 }
 
@@ -307,10 +309,12 @@ function seite(fragen) {
   ${neu.map((f) => blatt(f, true)).join('')}
 
   <h2>Noch offen <span class="zahl">— ${offen.length}</span></h2>
-  <p class="leit">Fünf davon sind juristisch und werden vom Auftraggeber selbst
-    geklärt — darunter Frage 64 zur Form des Überlassungsvertrags. Kaufmännisch
-    offen ist nur Frage 63: was aus einem genehmigten Abweichungssatz wird, wenn
-    eine Preisrunde den Regelsatz über ihn hinaushebt.</p>
+  <p class="leit">Von den fünf juristischen Fragen sind am 3. Dezember <b>drei durch Recherche geklärt</b> (26, 29, 64) — sie stehen jetzt unter „neu
+    entschieden". Übrig sind: Frage 25 (Datenschutz, Entwurf liegt vor, braucht
+    die Freigabe des Datenschutzbeauftragten), Frage 27 (tariflicher Wert bei
+    Tarifwechsel — dazu gibt es keine Fundstelle, die Frage gehört an Verband
+    oder Fachanwalt) und Frage 63 (kaufmännisch: Preisrunde gegen genehmigte
+    Abweichung).</p>
   ${offen.map((f) => blatt(f, true)).join('')}
 
   <h2>Früher entschieden <span class="zahl">— ${frueher.length}</span></h2>
