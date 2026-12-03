@@ -263,6 +263,12 @@ export async function baueWelt(): Promise<Welt> {
       addressCity: 'Düsseldorf',
       addressCountry: 'DE',
       corporateGroup: 'Nordwerk Gruppe',
+      // **`inSystem`** und nicht die Vorbelegung: diese Welt prüft die
+      // Freigabe **im System** (4.4) — dafür sind die Stufen und das
+      // Vier-Augen-Prinzip in den Tests gebaut. Den Weg über den
+      // Journaleingang (*Frage 47*) prüft ein eigener Test mit einem Kunden,
+      // der `journalReceipt` führt.
+      customerApprovalMode: 'inSystem',
       validFrom: tag('2025-01-01'),
     },
   })
@@ -840,6 +846,7 @@ export async function legeNachweisAn(
     fileName: `${eigenes.nummer}.pdf`,
     mimeType: 'application/pdf',
     temporaryWorkAgreementId: null,
+    timesheetId: null,
     verificationStatus: anerkennung,
     verifiedAt: anerkennung === 'accepted' ? tag('2025-12-01') : null,
     verifiedById: anerkennung === 'accepted' ? welt.administrator : null,

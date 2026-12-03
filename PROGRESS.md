@@ -5,6 +5,98 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Der Stundeneingang: Zeiten und Freigabe aus einer Lieferung
+
+### Gemacht
+
+Die erste der drei Schnittstellen aus *Frage 7* — „der Kunde liefert die
+Zeiten als Stundenjournal, das System liest sie ein". Sie hing am Zeitmodell
+und ist jetzt gebaut, zusammen mit dem, was in derselben Lieferung steckt: der
+**Freigabe**. „Das Zumailen der Stundenjournale entspricht gleich der Freigabe
+der Stunden durch den Entleihbetrieb" (fachliche Prüfung, 27.11.2026) —
+*Frage 47*, die damit ebenfalls umgesetzt ist.
+
+**Ein Vorgang, vier Dinge** ([journalIntake.ts](lib/services/journalIntake.ts)):
+aus den gelieferten Zeilen entstehen **Zeitpositionen**, aus dem gelieferten
+Schriftstück ein **Dokument** (3.10, neue Nachweisart `timesheetJournal`),
+aus beidem der **Journaleingang** (3.8) — und das Journal wird eingereicht,
+wobei die **Kundenstufe entschieden entsteht**.
+
+### Vier Entscheidungen, die im Bauen fielen
+
+**1. Die Kundenstufe trägt keine entscheidende Person.** Sie entsteht als
+`approved`, mit dem Eingang als Vermerk und `decidedBy = null`. Das ist der
+genaue Sachverhalt: die Entscheidung ist die des Kunden und liegt im
+gesendeten Journal; **niemand im System** hat sie getroffen. Den Betreiber
+dort einzutragen wäre die Behauptung, er habe für den Kunden entschieden — und
+genau das verbietet 2.1.
+
+**2. Ohne Eingang wird nicht eingereicht.** Führt der Kunde
+`customerApprovalMode = journalReceipt`, verweigert `submitTimesheet` die
+Einreichung, solange kein Eingang erfasst ist: die Kundenstufe hätte sonst
+keine Grundlage. Und die Stufenfolge muss **mindestens eine Betreiberstufe**
+tragen — sonst entschiede der Eingang das ganze Journal, und das
+Vier-Augen-Prinzip (2.4 Regel 5) wäre weg statt verschoben.
+
+**3. Die Sperre steht in 4.4, nicht im Pflichtkatalog.** Der erste Entwurf
+hatte sie in 5.4.4 als Katalogzeile — dort prüft P10 aber Nachweise an
+Lieferant, Kandidat und Einsatz, nicht die Freigabeform eines Kunden. Dieselbe
+Regel an zwei Stellen zu führen heißt, sie irgendwann zweimal verschieden zu
+haben. Die Katalogzeile ist jetzt Information, die Sperre steht am Einreichen.
+
+**4. Was unter einem Schichtmodell mit gelieferten Uhrzeiten geschieht, wird
+gesagt.** Die Stunden sind dort die Sollzeit des Fensters — „unabhängig davon,
+wann eingestempelt wurde" (3.8). Eine Zeile mit Uhrzeiten wird deshalb nicht
+übernommen; der Eingang **meldet** das je Zeile, statt es stillschweigend zu
+tun. Wer eine Lieferung schickt, soll erfahren, was aus ihr wurde.
+
+**Eine fehlerhafte Zeile macht die Lieferung nicht unbrauchbar**: sie wird mit
+ihrer Nummer benannt, die übrigen bleiben erfasst — und das Journal wird
+**nicht** eingereicht. Eine Lieferung mit Lücke einzureichen hieße, eine
+Erklärung über Zeiten abzugeben, die nicht gelesen werden konnten.
+
+### Am laufenden Stand vorgeführt
+
+Lieferung zu E-2026-0005 (Nachtschicht Halle 2), drei Zeilen aus nur einem
+Datum je Zeile:
+
+| | |
+|---|---|
+| Eingelesen | 3 Zeilen → 3 Sollzeitpositionen, je 8,00 h aus dem Fenster 22:00–06:30 abzüglich Pause |
+| Zuschlag | NACHT 6,50 h je Tag — die Pause um 02:00 liegt im Zuschlagsfenster (Frage 50) |
+| Eingang | DOK-2026-0008, „Zeitwirtschaft Nordwerk, Frau Keller", 02.12.2026 |
+| Kundenstufe | **genehmigt am 2026-12-02**, Vermerk „Journaleingang vom 2026-12-02 …" |
+| Betreiberstufe | offen — sie tritt hinzu, sie ersetzt nicht |
+
+Eine zweite Lieferung (E-2026-0003) hat der Einreichung widersprochen: in den
+Zeitraum fällt eine **Unterbrechung** des Einsatzes, und in ihr wird keine
+Arbeitsleistung erbracht (4.3). Der Eingang blieb erfasst, das Journal
+`erfasst` — genau so soll es sein.
+
+### Prüfungen
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` | 1 303 Prüfungen (**+11**: die gelieferten Zeilen) |
+| `npm run test:services` | 398 Prüfungen (**+9**: Einlesen, Eingang, Kundenstufe, Sichtbarkeit) |
+| `npm run test:aueg` | 267 Szenarien, kein Fehlschlag |
+| `npx tsc --noEmit` | sauber |
+
+Der Beispielstand zeigt jetzt **beide** Freigabeformen: Nordwerk über den
+Journaleingang (Vorbelegung), Südharz im System.
+
+### Offen
+
+- **Die Lieferung als Datei.** Der Prototyp liest Text; eine Ablage hat er
+  nicht (*offene Fragen 1 und 2*). An der Fachlichkeit ändert das nichts — eine
+  CSV-Datei aus einer Zeitwirtschaft hat dieselben Spalten.
+- **Die Genehmigung der Satzabweichung** (*Frage 17*): Felder ja, Ablauf nein.
+- **Organisationsvertrag (4.8.1) und Preisanlage (4.8.3)** haben Statusmodelle,
+  aber keinen Dienst; ihre beiden Systemübergänge fehlen im Übergangslauf.
+- **Die Unterrichtung nach § 12 Abs. 2 AÜG** ist spezifiziert, nicht gebaut.
+
+---
+
 ## 2026-12-03 — Das Zeitmodell gebaut: Sollzeiten, Pausenlage, Rundung
 
 ### Gemacht

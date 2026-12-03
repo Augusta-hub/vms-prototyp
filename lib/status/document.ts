@@ -46,6 +46,8 @@ export type DocumentCategory =
   | 'workPermit'
   | 'clearanceCertificate'
   | 'agreementDocument'
+  /** Das eingegangene Stundenjournal des Kunden (3.8, *Frage 47*). */
+  | 'timesheetJournal'
   | 'other'
 
 /** Art des Bezugsobjekts (`subjectType`, 3.10). */
@@ -56,6 +58,10 @@ export type DocumentSubjectType =
   | 'assignment'
   | 'site'
   | 'masterAgreement'
+  /** Der AÜV (3.3) — die Urkunde zur Textform (4.8.2). */
+  | 'temporaryWorkAgreement'
+  /** Das Stundenjournal (3.8) — das eingegangene Journal des Kunden. */
+  | 'timesheet'
 
 /**
  * Die Tatsachen, die die Vorbedingungen aus 5.4.3 brauchen. Erhoben wird sie

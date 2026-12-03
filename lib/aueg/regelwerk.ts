@@ -23,6 +23,7 @@ export type Nachweisart =
   | 'qualificationCertificate'
   | 'clearanceCertificate'
   | 'agreementDocument'
+  | 'timesheetJournal'
   | 'other'
 
 /**
@@ -53,7 +54,13 @@ export interface Stufenadressaten {
 }
 
 /** Bezugsobjekt einer Nachweisart (SPEC 5.4.4, Spalte „Bezugsobjekt"). */
-export type Bezugsobjekt = 'lieferant' | 'kandidat' | 'einsatz' | 'rahmenvertrag' | 'beliebig'
+export type Bezugsobjekt =
+  | 'lieferant'
+  | 'kandidat'
+  | 'einsatz'
+  | 'rahmenvertrag'
+  | 'stundenjournal'
+  | 'beliebig'
 
 /**
  * Wann eine Nachweisart Pflicht ist (SPEC 5.4.4, Spalte „Pflicht, wenn").
@@ -328,6 +335,9 @@ export const REGELWERK: Regelwerkkonfiguration = {
     qualificationCertificate: { information: 60, warnung: 30, eskalation: null },
     clearanceCertificate: { information: 90, warnung: 30, eskalation: null },
     agreementDocument: OHNE_VORLAUF,
+    // Das eingegangene Journal hat keinen Gültigkeitszeitraum: es läuft nicht
+    // ab, es ist eingegangen (3.8).
+    timesheetJournal: OHNE_VORLAUF,
     other: OHNE_VORLAUF,
   },
   stufenadressaten: {
@@ -358,6 +368,7 @@ export const REGELWERK: Regelwerkkonfiguration = {
       abgelaufen: ['LA', 'LD', 'MD'],
     },
     agreementDocument: OHNE_STUFEN,
+    timesheetJournal: OHNE_STUFEN,
     other: OHNE_STUFEN,
   },
   adressatenDatenfehlerErlaubnis: ['LA', 'MD'],
@@ -391,6 +402,16 @@ export const REGELWERK: Regelwerkkonfiguration = {
     },
     agreementDocument: {
       bezugsobjekt: 'rahmenvertrag',
+      pflicht: 'nie',
+      wirkung: { N5: 'information', Speicherung: 'information' },
+    },
+    // Das **eingegangene Stundenjournal** (3.8, *Frage 47*). Nach dem
+    // Katalog `nie` Pflicht: P10 prüft Nachweise an Lieferant, Kandidat und
+    // Einsatz, nicht die Freigabeform eines Kunden. Die **Sperre** steht
+    // dort, wo sie hingehört — am Einreichen des Journals (4.4): führt der
+    // Kunde `journalReceipt`, gibt es ohne Eingang keine Kundenstufe.
+    timesheetJournal: {
+      bezugsobjekt: 'stundenjournal',
       pflicht: 'nie',
       wirkung: { N5: 'information', Speicherung: 'information' },
     },

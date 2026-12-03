@@ -364,6 +364,7 @@ export async function submitDocument(
     masterAgreementId: input.subjectType === 'masterAgreement' ? subject.id : null,
     temporaryWorkAgreementId:
       input.subjectType === 'temporaryWorkAgreement' ? subject.id : null,
+    timesheetId: input.subjectType === 'timesheet' ? subject.id : null,
     fileRef,
     fileName: input.fileName.trim(),
     mimeType: input.mimeType.trim(),
@@ -779,6 +780,22 @@ const DOCUMENT_INCLUDE = {
       supplier: { select: { tenantId: true } },
     },
   },
+  // Das **Stundenjournal** (3.8): an ihm hängt das eingegangene Journal des
+  // Kunden (*Frage 47*).
+  timesheet: {
+    select: {
+      id: true,
+      tenantId: true,
+      timesheetNumber: true,
+      assignment: {
+        select: {
+          siteId: true,
+          customer: { select: { tenantId: true } },
+          supplier: { select: { tenantId: true } },
+        },
+      },
+    },
+  },
 } as const
 
 type LoadedDocument = Awaited<
@@ -883,6 +900,14 @@ function subjectSides(row: LoadedDocument): {
       customerTenantIds: [row.temporaryWorkAgreement.customer.tenantId],
       supplierTenantId: row.temporaryWorkAgreement.supplier.tenantId,
       siteId: null,
+    }
+  }
+  if (row.timesheet !== null) {
+    return {
+      tenantType: 'operator',
+      customerTenantIds: [row.timesheet.assignment.customer.tenantId],
+      supplierTenantId: row.timesheet.assignment.supplier.tenantId,
+      siteId: row.timesheet.assignment.siteId,
     }
   }
   // Nach 3.10 unmöglich (genau ein Verweis ist gesetzt, geprüft in
@@ -1092,6 +1117,33 @@ async function loadSubjectObject(
             siteId: null,
           }
     }
+    // Das **Stundenjournal** (3.8): hier hängt das eingegangene Journal des
+    // Kunden. Es betrifft beide Seiten des Einsatzes — der Lieferant rechnet
+    // danach ab (*Frage 7*, Schnittstelle 2).
+    case 'timesheet': {
+      const row = await prisma.timesheet.findUnique({
+        where: { id: subjectId },
+        include: {
+          assignment: {
+            select: {
+              siteId: true,
+              customer: { select: { tenantId: true } },
+              supplier: { select: { tenantId: true } },
+            },
+          },
+        },
+      })
+      return row === null
+        ? null
+        : {
+            id: row.id,
+            tenantId: row.tenantId,
+            tenantType: 'operator',
+            customerTenantIds: [row.assignment.customer.tenantId],
+            supplierTenantId: row.assignment.supplier.tenantId,
+            siteId: row.assignment.siteId,
+          }
+    }
   }
 }
 
@@ -1264,6 +1316,9 @@ function subjectLabel(row: LoadedDocument): string {
   }
   if (row.temporaryWorkAgreement !== null) {
     return `Überlassungsvertrag ${row.temporaryWorkAgreement.agreementNumber}`
+  }
+  if (row.timesheet !== null) {
+    return `Stundenjournal ${row.timesheet.timesheetNumber}`
   }
   return 'ohne Bezugsobjekt'
 }

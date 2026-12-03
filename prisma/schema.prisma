@@ -125,6 +125,8 @@ model Tenant {
   rateCards                      RateCard[]
   /// Zeitmodelle der Standorte dieses Mandanten (3.8).
   timeModels                     TimeModel[]
+  /// Journaleingänge (3.8) — der Beleg der kundenseitigen Freigabe.
+  journalReceipts                JournalReceipt[]
   collectiveAgreementAssignments CollectiveAgreementAssignment[]
   comparableWageEntries          ComparableWageEntry[]
   demandRequests                 DemandRequest[]
@@ -235,6 +237,7 @@ model User {
   createdAgreements               MasterAgreement[]               @relation("AgreementCreatedBy")
   updatedAgreements               MasterAgreement[]               @relation("AgreementUpdatedBy")
   deactivatedAgreements           MasterAgreement[]               @relation("AgreementDeactivatedBy")
+  recordedJournalReceipts         JournalReceipt[]                @relation("JournalReceiptRecordedBy")
   createdTimeModels               TimeModel[]                     @relation("TimeModelCreatedBy")
   updatedTimeModels               TimeModel[]                     @relation("TimeModelUpdatedBy")
   deactivatedTimeModels           TimeModel[]                     @relation("TimeModelDeactivatedBy")
@@ -828,6 +831,10 @@ model Customer {
   /// in 4.0). Satz von Fristwerten in Tagen, deshalb ein Schlüssel-Wert-Satz
   /// und keine Spalte je Frist.
   processDeadlineConfig         Json?
+  /// Wie die **Kundenstufe** der Zeitfreigabe erfüllt wird (3.1, 4.4,
+  /// *Frage 47*). Vorbelegung `journalReceipt`: so arbeitet die Praxis — der
+  /// Kunde sendet das geprüfte Journal, und der Eingang **ist** die Freigabe.
+  customerApprovalMode          CustomerApprovalMode @default(journalReceipt)
   /// Freigabestufen der Zeiten (3.1, Entscheidung zu Frage 5). **Geordnete**
   /// Liste, deshalb ein eigenes Unterobjekt und kein Json-Satz: die Reihenfolge
   /// ist fachlich tragend, und das Rollenkürzel ist ein Aufzählungswert.
@@ -2437,7 +2444,20 @@ enum DocumentCategory {
   workPermit
   clearanceCertificate
   agreementDocument
+  /// Das **eingegangene Stundenjournal** des Kunden (3.8, 3.10): die
+  /// Grundlage des Journaleingangs und damit der Kundenstufe (*Frage 47*).
+  timesheetJournal
   other
+}
+
+/// Wie die **Kundenstufe** der Zeitfreigabe erfüllt wird (3.1, 4.4,
+/// *Frage 47*).
+enum CustomerApprovalMode {
+  /// Eine Kundenrolle entscheidet die Stufe im System.
+  inSystem
+  /// Der Kunde prüft die Stunden selbst und **sendet das Journal**; der
+  /// Eingang ist die Freigabe. Eine Unterschrift gibt es nicht.
+  journalReceipt
 }
 
 /// Art des Bezugsobjekts (`subjectType`, SPEC 3.10). Genau einer der
@@ -2451,6 +2471,9 @@ enum DocumentSubjectType {
   masterAgreement
   /// Der AÜV (3.3) — hier liegt die Urkunde, die die Textform wahrt (4.8.2).
   temporaryWorkAgreement
+  /// Das Stundenjournal (3.8) — hier liegt das **eingegangene** Journal des
+  /// Kunden, auf das sich der Journaleingang stützt (*Frage 47*).
+  timesheet
 }
 
 /// Sichtbarkeitsklasse (`confidentiality`, SPEC 3.10). Setzt die Fußnoten [35]
@@ -2505,6 +2528,9 @@ model Document {
   masterAgreement          MasterAgreement?        @relation(fields: [masterAgreementId], references: [id])
   temporaryWorkAgreementId String?
   temporaryWorkAgreement   TemporaryWorkAgreement? @relation(fields: [temporaryWorkAgreementId], references: [id])
+  /// Das **eingegangene** Stundenjournal des Kunden (3.8, *Frage 47*).
+  timesheetId              String?
+  timesheet                Timesheet?              @relation(fields: [timesheetId], references: [id])
 
   issuer    String?
   issuedOn  DateTime?
@@ -2538,6 +2564,9 @@ model Document {
 
   confidentiality   DocumentConfidentiality
   externalReference String?
+
+  /// Der Journaleingang, der sich auf dieses Schriftstück stützt (3.8).
+  journalReceipt JournalReceipt?
 
   createdAt       DateTime  @default(now())
   createdById     String?
@@ -2839,6 +2868,11 @@ model Timesheet {
 
   entries   TimeEntry[]
   approvals TimesheetApproval[]
+  /// Das eingegangene Journal des Kunden als Schriftstück (3.10).
+  documents Document[]
+  /// Der Beleg, dass das Journal **vom Kunden** eingegangen ist (3.8) — und
+  /// damit die Kundenstufe bei `customerApprovalMode = journalReceipt`.
+  receipt   JournalReceipt?
 
   /// 1 Stundenjournal : n Belegpositionen (3.9) — die Kundenseite und die
   /// Lieferantenseite rechnen dasselbe Journal ab.
@@ -2963,6 +2997,45 @@ model TimeModelBreak {
   toMinute    Int
 
   @@index([timeModelId])
+}
+
+/// **Journaleingang** — SPEC 3.8, Entscheidung zu *Frage 47*.
+///
+/// Der Beleg, dass das Stundenjournal **vom Kunden** eingegangen ist, und
+/// damit, dass er die Stunden geprüft und freigegeben hat: „Das Zumailen der
+/// Stundenjournale entspricht gleich der Freigabe der Stunden durch den
+/// Entleihbetrieb." Eine Unterschrift gibt es nicht.
+///
+/// **Warum ein eigenes Objekt**: weil die Freigabe sonst nirgends stünde. Sie
+/// geschieht außerhalb des Systems; was das System führen kann, ist der Beleg
+/// — von wem, wann, woraus.
+model JournalReceipt {
+  id          String    @id @default(cuid())
+  /// Wie das Journal: Betreibermandant (3.8).
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  /// Einer je Journal — der Eingang belegt **das** gesendete Journal.
+  timesheetId String    @unique
+  timesheet   Timesheet @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+
+  /// Zeitpunkt des **Eingangs**, nicht der Erfassung (3.8).
+  receivedAt DateTime
+  /// Die Person oder Stelle beim Kunden, die gesendet hat (3.8) — der Kunde
+  /// führt die Freigabe, also ist sie zu benennen.
+  senderName String
+  /// Das eingegangene Journal selbst; ein Beleg ohne Dokument belegt nichts.
+  documentId String   @unique
+  document   Document @relation(fields: [documentId], references: [id])
+
+  /// `MD` oder `MA` — der Betreiber **erfasst** die Freigabe, er trifft sie
+  /// nicht (4.4).
+  recordedById String
+  recordedBy   User   @relation("JournalReceiptRecordedBy", fields: [recordedById], references: [id])
+  comment      String?
+
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
 }
 
 model TimeEntry {

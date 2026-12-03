@@ -115,7 +115,15 @@ const MODELL_INCLUDE = {
 const TIMESHEET_INCLUDE = {
   assignment: {
     include: {
-      customer: { select: { tenantId: true, id: true, legalName: true } },
+      customer: {
+        select: {
+          tenantId: true,
+          id: true,
+          legalName: true,
+          /** Wie die Kundenstufe erfüllt wird (3.1, 4.4, *Frage 47*). */
+          customerApprovalMode: true,
+        },
+      },
       supplier: { select: { tenantId: true, legalName: true } },
       site: { select: { id: true, name: true, safetyBriefingRequired: true } },
       candidate: { select: { pseudonym: true } },
@@ -140,6 +148,8 @@ const TIMESHEET_INCLUDE = {
   },
   approvals: { orderBy: { level: 'asc' } },
   recordedBy: { select: { givenName: true, familyName: true } },
+  /** Der Journaleingang (3.8) — er trägt die Kundenstufe (*Frage 47*). */
+  receipt: { include: { document: { select: { documentNumber: true } } } },
   /** Die Korrekturfassung zu diesem Journal, falls eine läuft (3.13, 4.4). */
   correction: { select: { id: true, timesheetNumber: true, status: true } },
 } as const
@@ -245,6 +255,19 @@ export interface TimesheetView {
   readonly periodNumber: string
   readonly periodStatus: 'open' | 'closed'
   readonly recordedBy: string
+  /**
+   * Der Journaleingang (3.8, *Frage 47*) — der Beleg der kundenseitigen
+   * Freigabe. `null` heißt: keiner erfasst. Bei `customerApprovalMode =
+   * journalReceipt` ist er Vorbedingung des Einreichens (4.4).
+   */
+  readonly receipt: {
+    readonly receivedAt: string
+    readonly senderName: string
+    readonly documentNumber: string
+    readonly comment: string | null
+  } | null
+  /** Wie die Kundenstufe dieses Kunden erfüllt wird (3.1, 4.4). */
+  readonly customerApprovalMode: 'inSystem' | 'journalReceipt'
   readonly totalHours: number
   readonly totalPremiumHours: readonly { readonly code: string; readonly hours: number }[]
   readonly entries: readonly TimeEntryView[]
@@ -410,6 +433,16 @@ function asView(
     periodNumber: row.billingPeriod.periodNumber,
     periodStatus: row.billingPeriod.status,
     recordedBy: `${row.recordedBy.givenName} ${row.recordedBy.familyName}`,
+    receipt:
+      row.receipt === null
+        ? null
+        : {
+            receivedAt: tag(row.receipt.receivedAt),
+            senderName: row.receipt.senderName,
+            documentNumber: row.receipt.document.documentNumber,
+            comment: row.receipt.comment,
+          },
+    customerApprovalMode: row.assignment.customer.customerApprovalMode,
     // **Mit Vorzeichen** (3.8, *Frage 61*): Minderzeit zieht ab. Die Zahl
     // steht neben der Sollzeit, sie ersetzt sie nicht — beide Teile bleiben
     // in der Liste sichtbar.
@@ -1299,6 +1332,29 @@ export async function submitTimesheet(
   }
 
   const folge = await stufenfolge(row.assignment.customer.id)
+
+  // **Die Kundenstufe wird nicht angeklickt, sondern belegt** (4.4, *Frage
+  // 47*): führt der Kunde `journalReceipt`, ist der Eingang des gesendeten
+  // Journals seine Freigabe. Ohne Eingang gibt es sie nicht — die Sperre
+  // steht im Pflichtkatalog (5.4.4, `timesheetJournal`).
+  const ausEingang = row.assignment.customer.customerApprovalMode === 'journalReceipt'
+  if (ausEingang && row.receipt === null) {
+    return failure(
+      `${row.assignment.customer.legalName} führt die Kundenstufe über den **Journaleingang** ` +
+        '(3.1, 4.4): der Kunde prüft die Stunden selbst und sendet das Journal. Der Eingang ist ' +
+        'vor dem Einreichen zu erfassen — ohne ihn gibt es keine Kundenstufe.',
+      'SPEC 4.4, Frage 47; 5.4.4',
+    )
+  }
+  if (ausEingang && folge.every((rolle) => istKundenrolle(rolle))) {
+    return failure(
+      'Die Stufenfolge besteht nur aus Kundenstufen; mit dem Journaleingang entschiede der ' +
+        'Eingang damit das ganze Journal. 4.4 verlangt die **Trennung zwischen Journal und ' +
+        'Betreiberstufe** (2.4, Regel 5) — mindestens eine Stufe gehört dem Betreiber.',
+      'SPEC 4.4, Frage 47; 2.4 Regel 5',
+    )
+  }
+
   const eroeffnet = attemptTransition(TIMESHEET_MODEL, 'openApproval', {
     currentStatus: 'submitted',
     resource: refFor(row),
@@ -1344,12 +1400,27 @@ export async function submitTimesheet(
       })
       await tx.timesheetApproval.deleteMany({ where: { timesheetId: row.id } })
       for (const [index, roleCode] of folge.entries()) {
+        // Die Kundenstufe entsteht bei `journalReceipt` **entschieden**: die
+        // Entscheidung ist die des Kunden und liegt im gesendeten Journal.
+        // `decidedBy` bleibt deshalb leer — niemand im System hat sie
+        // getroffen —, und der Vermerk nennt Eingang, Absender und Zeitpunkt.
+        const ausEingangEntschieden = ausEingang && istKundenrolle(roleCode)
         await tx.timesheetApproval.create({
           data: {
             timesheetId: row.id,
             level: index + 1,
             assignedRoleCode: roleCode,
             createdById: identity.user.id,
+            ...(ausEingangEntschieden && row.receipt !== null
+              ? {
+                  decision: 'approved' as const,
+                  decidedAt: row.receipt.receivedAt,
+                  comment:
+                    `Journaleingang vom ${tag(row.receipt.receivedAt)} durch ` +
+                    `${row.receipt.senderName} (${row.receipt.document.documentNumber}) — ` +
+                    'der Eingang ist die Freigabe (4.4, Frage 47).',
+                }
+              : {}),
           },
         })
       }

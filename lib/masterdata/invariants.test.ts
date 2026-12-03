@@ -39,6 +39,7 @@ function felder(teile: Partial<Dokumentfelder> = {}): Dokumentfelder {
     siteId: null,
     masterAgreementId: null,
     temporaryWorkAgreementId: null,
+    timesheetId: null,
     fileRef: 'ablage://synthetisch/ae-1',
     fileName: 'arbeitserlaubnis.pdf',
     mimeType: 'application/pdf',

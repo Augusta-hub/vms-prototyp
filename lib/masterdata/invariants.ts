@@ -42,6 +42,8 @@ export type Nachweisart =
   | 'workPermit'
   | 'clearanceCertificate'
   | 'agreementDocument'
+  /** Das eingegangene Stundenjournal des Kunden (3.8, *Frage 47*). */
+  | 'timesheetJournal'
   | 'other'
 
 /** Art des Bezugsobjekts (`subjectType`, SPEC 3.10). */
@@ -54,6 +56,8 @@ export type Bezugsobjektart =
   | 'masterAgreement'
   /** Der AÜV (3.3) — an ihm hängt die Urkunde zur Textform (4.8.2). */
   | 'temporaryWorkAgreement'
+  /** Das Stundenjournal (3.8) — an ihm hängt das eingegangene Journal. */
+  | 'timesheet'
 
 /** Anerkennungsstatus (`verificationStatus`, SPEC 3.10, Fluss in 5.4.3). */
 export type Anerkennung = 'submitted' | 'accepted' | 'rejected'
@@ -72,6 +76,7 @@ export interface Dokumentfelder {
   readonly siteId: string | null
   readonly masterAgreementId: string | null
   readonly temporaryWorkAgreementId: string | null
+  readonly timesheetId: string | null
   readonly fileRef: string
   readonly fileName: string
   readonly mimeType: string
@@ -100,6 +105,7 @@ const VERWEIS: Readonly<Record<Bezugsobjektart, keyof Dokumentfelder>> = {
   site: 'siteId',
   masterAgreement: 'masterAgreementId',
   temporaryWorkAgreement: 'temporaryWorkAgreementId',
+  timesheet: 'timesheetId',
 }
 
 /**
@@ -197,6 +203,20 @@ export function pruefeDokument(felder: Dokumentfelder): readonly Verletzung[] {
         'Eine Erlaubnisurkunde gehört zur AÜG-Erlaubnis und damit zum **Lieferanten** ' +
         `(3.2, 3.10); hier ist das Bezugsobjekt „${felder.subjectType}".`,
       specReference: 'SPEC 3.10, Beziehungen; 3.2',
+    })
+  }
+
+  // 5b. Das **eingegangene Stundenjournal** gehört an das Journal, das aus
+  //     ihm entstanden ist (3.8, *Frage 47*). An einem anderen Bezugsobjekt
+  //     wäre es ein Schriftstück ohne Vorgang — und der Journaleingang
+  //     belegte nichts.
+  if (felder.documentCategory === 'timesheetJournal' && felder.subjectType !== 'timesheet') {
+    verletzungen.push({
+      feld: 'subjectType',
+      grund:
+        'Ein eingegangenes Stundenjournal gehört zu einem **Stundenjournal** (3.8, 3.10); ' +
+        `hier ist das Bezugsobjekt „${felder.subjectType}".`,
+      specReference: 'SPEC 3.10, Beziehungen; 3.8',
     })
   }
 

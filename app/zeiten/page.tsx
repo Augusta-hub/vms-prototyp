@@ -29,6 +29,8 @@ import { currentIdentity } from '../identity'
 import { Meldung, Status, Wert } from '../ui'
 import {
   addTimeEntryAction,
+  importJournalAction,
+  recordReceiptAction,
   createCorrectionAction,
   createTimesheetAction,
   decideStageAction,
@@ -101,6 +103,78 @@ export default async function ZeitenPage({
           />
         ))
       )}
+
+      <h2>Stundeneingang (3.8, Frage 7)</h2>
+      <p className="hint">
+        Die erste der drei Schnittstellen: <strong>der Kunde liefert die Zeiten als
+        Stundenjournal, das System liest sie ein</strong>. Derselbe Vorgang bringt beides mit —
+        die <strong>Zeiten</strong> und die <strong>Freigabe</strong>: „Das Zumailen der
+        Stundenjournale entspricht gleich der Freigabe der Stunden durch den Entleihbetrieb"
+        (Frage 47). Eine <strong>Unterschrift gibt es nicht</strong>; belegt wird der Eingang mit
+        Absender, Zeitpunkt und dem eingegangenen Schriftstück. Der Betreiber{' '}
+        <strong>erfasst</strong> die Freigabe, er trifft sie nicht (4.4).
+      </p>
+      {options.mayCreate ? (
+        <form action={importJournalAction}>
+          <div className="grid">
+            <label className="field">
+              Einsatz
+              <select name="assignmentId" required>
+                {options.assignments.map((einsatz) => (
+                  <option key={einsatz.id} value={einsatz.id}>
+                    {einsatz.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Abrechnungsperiode
+              <select name="billingPeriodId" required>
+                {options.periods.map((periode) => (
+                  <option key={periode.id} value={periode.id}>
+                    {periode.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Eingegangen am
+              <input name="receivedAt" type="date" required />
+            </label>
+            <label className="field">
+              Absender beim Kunden
+              <input name="senderName" required placeholder="Name oder Stelle" />
+            </label>
+            <label className="field">
+              Eingegangenes Schriftstück (Dateiname)
+              <input name="fileName" required placeholder="stundenjournal-2026-11.csv" />
+            </label>
+            <label className="field">
+              Bemerkung (optional)
+              <input name="comment" />
+            </label>
+          </div>
+          <label className="field">
+            Gelieferte Zeilen
+            <textarea
+              name="zeilen"
+              rows={6}
+              required
+              placeholder={'2026-11-02;22:00;06:30;30\n2026-11-03;8,5\n2026-11-04'}
+            />
+          </label>
+          <button type="submit">Journal einlesen und einreichen</button>
+          <p className="hint">
+            Eine Zeile je Tag, getrennt durch Semikolon: <code>Tag;Beginn;Ende;Pause</code>,{' '}
+            <code>Tag;Stunden</code> oder nur <code>Tag</code> — dann kommt die{' '}
+            <strong>Sollzeit</strong> aus dem Zeitmodell des Einsatzes (3.8). Leerzeilen und
+            Zeilen mit <code>#</code> werden übergangen. Jede Zeile durchläuft dieselben
+            Invarianten wie eine von Hand erfasste Position; scheitert eine, wird sie{' '}
+            <strong>benannt</strong> und das Journal bleibt erfasst — eine Lieferung mit Lücke
+            wird nicht eingereicht.
+          </p>
+        </form>
+      ) : null}
 
       <h2>Anlegen (4.4, — → erfasst)</h2>
       {!options.mayCreate ? (
@@ -400,6 +474,57 @@ function Journal({
           ))}
         </ul>
       )}
+
+      {journal.receipt === null ? (
+        journal.customerApprovalMode === 'journalReceipt' ? (
+          <p className="hint">
+            <strong>Kein Journaleingang.</strong> Dieser Kunde führt die Kundenstufe über den
+            Eingang (3.1, 4.4): er prüft die Stunden selbst und sendet das Journal. Ohne
+            erfassten Eingang lässt sich das Journal nicht einreichen — die Kundenstufe hätte
+            keine Grundlage.
+          </p>
+        ) : null
+      ) : (
+        <p className="meldung">
+          <strong>Journaleingang:</strong> {journal.receipt.senderName} am{' '}
+          {journal.receipt.receivedAt}, Schriftstück{' '}
+          <code>{journal.receipt.documentNumber}</code>
+          {journal.receipt.comment === null ? null : ` — ${journal.receipt.comment}`}. Damit ist
+          die Kundenstufe belegt (4.4, Frage 47); eine Unterschrift gibt es nicht.
+        </p>
+      )}
+
+      {journal.status === 'recorded' && journal.receipt === null ? (
+        <details>
+          <summary>Journaleingang erfassen (3.8)</summary>
+          <form action={recordReceiptAction}>
+            <input type="hidden" name="timesheetId" value={journal.id} />
+            <div className="grid">
+              <label className="field">
+                Eingegangen am
+                <input name="receivedAt" type="date" required />
+              </label>
+              <label className="field">
+                Absender beim Kunden
+                <input name="senderName" required />
+              </label>
+              <label className="field">
+                Eingegangenes Schriftstück (Dateiname)
+                <input name="fileName" required />
+              </label>
+              <label className="field">
+                Bemerkung (optional)
+                <input name="comment" />
+              </label>
+            </div>
+            <button type="submit">Eingang erfassen</button>
+          </form>
+          <p className="hint">
+            Der Eingang wird <strong>vor</strong> dem Einreichen erfasst: die Freigabestufen
+            entstehen mit der Einreichung, und er trägt die Kundenstufe (4.4).
+          </p>
+        </details>
+      ) : null}
 
       {journal.status === 'recorded' ? (
         <form action={addTimeEntryAction}>

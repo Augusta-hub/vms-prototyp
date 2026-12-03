@@ -21,6 +21,7 @@ import {
   reworkTimesheet,
   submitTimesheet,
 } from '../../lib/services/timesheets'
+import { importJournal, recordJournalReceipt } from '../../lib/services/journalIntake'
 
 const PATH = '/zeiten'
 
@@ -72,6 +73,42 @@ function decimal(formData: FormData, field: string): number | null {
 function integer(formData: FormData, field: string): number | null {
   const value = decimal(formData, field)
   return value === null ? null : Math.round(value)
+}
+
+/**
+ * Der **Stundeneingang** (3.8, *Frage 7*): das gelieferte Journal einlesen,
+ * den Eingang erfassen und einreichen — ein Vorgang, wie in der Praxis.
+ */
+export async function importJournalAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+  back(
+    await importJournal(identity, {
+      assignmentId: text(formData, 'assignmentId'),
+      billingPeriodId: text(formData, 'billingPeriodId'),
+      zeilen: text(formData, 'zeilen'),
+      receivedAt: date(formData, 'receivedAt') ?? new Date(),
+      senderName: text(formData, 'senderName'),
+      fileName: text(formData, 'fileName'),
+      comment: optionalText(formData, 'comment'),
+      submit: text(formData, 'submit') !== 'nein',
+    }),
+  )
+}
+
+/** Den Eingang zu einem bereits erfassten Journal nachtragen (3.8). */
+export async function recordReceiptAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+  back(
+    await recordJournalReceipt(identity, {
+      timesheetId: text(formData, 'timesheetId'),
+      receivedAt: date(formData, 'receivedAt') ?? new Date(),
+      senderName: text(formData, 'senderName'),
+      fileName: text(formData, 'fileName'),
+      comment: optionalText(formData, 'comment'),
+    }),
+  )
 }
 
 export async function createTimesheetAction(formData: FormData): Promise<void> {

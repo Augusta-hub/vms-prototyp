@@ -242,11 +242,15 @@ async function main(): Promise<void> {
   await prisma.timeEntryPremium.deleteMany()
   await prisma.timeEntry.deleteMany()
   await prisma.timesheetApproval.deleteMany()
+  // 3.8: der Journaleingang verweist auf Journal **und** Dokument, das
+  // Dokument auf das Journal. Deshalb erst der Eingang, dann die Dokumente,
+  // dann das Journal — und die Dokumente stehen hier und nicht weiter unten.
+  await prisma.journalReceipt.deleteMany()
+  await prisma.document.deleteMany()
   await prisma.timesheet.deleteMany()
   await prisma.billingPeriod.deleteMany()
   await prisma.premiumType.deleteMany()
   await prisma.customerTimesheetApprovalStage.deleteMany()
-  await prisma.document.deleteMany()
   await prisma.assignmentExtension.deleteMany()
   await prisma.assignmentInterruption.deleteMany()
   await prisma.assignment.deleteMany()
@@ -280,6 +284,11 @@ async function main(): Promise<void> {
   await prisma.supplier.updateMany({ data: { supplierCollectiveAgreementId: null } })
   await prisma.site.updateMany({ data: { collectiveAgreementAssignmentId: null } })
   await prisma.collectiveAgreementAssignment.deleteMany()
+  // Das Zeitmodell hängt am Standort (3.8); Einsätze und Zeitpositionen, die
+  // auf es verweisen, sind oben schon weg.
+  await prisma.timeModelBreak.deleteMany()
+  await prisma.timeModelWindow.deleteMany()
+  await prisma.timeModel.deleteMany()
   await prisma.site.deleteMany()
   await prisma.customer.deleteMany()
   await prisma.supplier.deleteMany()
@@ -452,6 +461,12 @@ async function main(): Promise<void> {
       addressCity: 'Herzberg am Harz',
       addressCountry: 'DE',
       industrySector: 'Logistik',
+      // **Freigabe im System** (3.1, 4.4): dieser Kunde entscheidet die
+      // Kundenstufe selbst in der Oberfläche. Nordwerk bleibt bei der
+      // Vorbelegung `journalReceipt` — der Eingang des gesendeten Journals
+      // **ist** dort die Freigabe (*Frage 47*). Beide Formen sind damit im
+      // Beispielstand zu sehen.
+      customerApprovalMode: 'inSystem',
       validFrom: day('2025-04-01'),
       createdById: operatorAdminId,
       createdAt: SEED_DATE,

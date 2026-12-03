@@ -329,6 +329,7 @@ const BEZUGSOBJEKT_ZU_SUBJECT_TYPE: Readonly<Record<Exclude<Bezugsobjekt, 'belie
   kandidat: 'candidate',
   einsatz: 'assignment',
   rahmenvertrag: 'masterAgreement',
+  stundenjournal: 'timesheet',
 }
 
 function pflichtwortlaut(bedingung: string, pflicht: boolean): string {
