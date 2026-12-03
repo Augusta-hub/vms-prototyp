@@ -94,18 +94,29 @@ und `BillingStatement` bekommen Pflichtspalten, für die es in bestehenden Zeile
 keinen richtigen Wert gibt. Einen zu erfinden wäre eine stille Falschangabe über
 einen Vertrag, den es nicht gab.
 
-**Die Entwicklungsdatenbank ist nicht angetastet.** `prisma migrate dev` wollte
-sie zurücksetzen — nicht wegen dieser Änderung, sondern weil eine früher
-angewandte Migration (`20261126120000_lesbare_benennung`) nach der Anwendung
-verändert wurde und die Prüfsumme nicht mehr passt. Ein Zurücksetzen löscht
-synthetische Daten, ist also harmlos, aber es ist nicht meine Entscheidung. Die
-Migration ist stattdessen **von Hand geschrieben** (aus `prisma migrate diff`,
-mit Kopfkommentar, partiellem Index und Nummernkreis) und im Dienst-Lauf gegen
-eine leere Datenbank vollständig durchgespielt. Anwenden mit:
+`prisma migrate dev` wollte die Entwicklungsdatenbank zurücksetzen — nicht wegen
+dieser Änderung, sondern weil eine früher angewandte Migration
+(`20261126120000_lesbare_benennung`) nach der Anwendung verändert wurde und die
+Prüfsumme nicht mehr passt. Die Migration ist deshalb **von Hand geschrieben**
+(aus `prisma migrate diff`, mit Kopfkommentar, partiellem Index und
+Nummernkreis) und im Dienst-Lauf gegen eine leere Datenbank vollständig
+durchgespielt.
 
-```
-npx prisma migrate reset
-```
+**Angewandt** ist sie mit `npx prisma migrate reset` auf ausdrückliche Weisung
+des Auftraggebers: alle zwanzig Migrationen von leer an, danach der Seed. Der
+Beispielstand steht — vier Überlassungsverträge im Status `active`, je eine
+Preisanlage pro Kunde mit sieben Positionen, 3 % Gebührensatz an beiden
+Lieferanten-Organisationsverträgen, fünf Einsätze mit Vertragsbezug und
+Qualifikationsstufe, ein Nummernkreis bei 0.
+
+**Ein Fehler im Seed kam dabei heraus:** der Aufräumblock löschte den
+Überlassungsvertrag nicht, also schlug jeder **zweite** Lauf an der
+Fremdschlüsselschranke von `Customer` fehl. Gegen eine leere Datenbank — so
+läuft er im Dienst-Test — fiel das nicht auf. `temporaryWorkAgreement` wird
+jetzt nach Einsatz, Aufstellung und Urkunde gelöscht und vor Kunde und
+Lieferant; der Lauf ist wieder wiederholbar. Das Zählwerk am Ende nennt die
+Objekte außerdem bei ihrem Namen aus 3.3 (Organisationsvertrag,
+Überlassungsvertrag, Preisanlage, Abrechnungsaufstellung).
 
 ### Offen
 

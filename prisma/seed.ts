@@ -11,8 +11,9 @@
  * Testidentität umgeschaltet (lib/identity/testIdentity.ts).
  *
  * Bestand: ein Betreiber, zwei Kunden mit Standorten und Kostenstellen, zwei
- * Lieferanten mit anerkannter, gültiger AÜG-Erlaubnis, Rahmenverträge und
- * Preislisten **beider** Seiten, Tarifzuordnungen, Vergleichsentgelte, je eine
+ * Lieferanten mit anerkannter, gültiger AÜG-Erlaubnis, Organisationsverträge
+ * beider Seiten, je eine Preisanlage pro Kunde und je ein Überlassungsvertrag
+ * pro Kunde-Lieferanten-Paar, Tarifzuordnungen, Vergleichsentgelte, je eine
  * Bedarfsanfrage pro Zustand aus 4.1, Kandidaten bei **beiden** Lieferanten mit
  * Personenidentitäten (3.6), je ein Profilvorschlag pro Zustand aus 4.2.3, je
  * ein Einsatz pro Zustand aus 4.3.1 — einer mit laufender Unterbrechung — und
@@ -249,6 +250,10 @@ async function main(): Promise<void> {
   await prisma.assignmentExtension.deleteMany()
   await prisma.assignmentInterruption.deleteMany()
   await prisma.assignment.deleteMany()
+  // 3.3: der Überlassungsvertrag erst nach Einsatz, Aufstellung und Urkunde —
+  // alle drei verweisen auf ihn, er selbst nur auf Kunde, Lieferant und
+  // Erlaubnissatz, die ihm nachfolgen.
+  await prisma.temporaryWorkAgreement.deleteMany()
   await prisma.workerIdentityMergeEntry.deleteMany()
   await prisma.workerIdentityLink.deleteMany()
   await prisma.candidate.updateMany({ data: { workerIdentityId: null } })
@@ -2976,8 +2981,9 @@ async function main(): Promise<void> {
     Kostenstellen: await prisma.costCenter.count(),
     Lieferanten: await prisma.supplier.count(),
     'AÜG-Erlaubnisse': await prisma.supplierPermit.count(),
-    Rahmenverträge: await prisma.masterAgreement.count(),
-    Preislisten: await prisma.rateCard.count(),
+    Organisationsverträge: await prisma.masterAgreement.count(),
+    Überlassungsverträge: await prisma.temporaryWorkAgreement.count(),
+    Preisanlagen: await prisma.rateCard.count(),
     Preispositionen: await prisma.rateCardItem.count(),
     Tarifzuordnungen: await prisma.collectiveAgreementAssignment.count(),
     Vergleichsentgelte: await prisma.comparableWageEntry.count(),
@@ -3001,7 +3007,7 @@ async function main(): Promise<void> {
     'Nachweise (3.10)': await prisma.document.count(),
     'Zuschlagsarten (3.8)': await prisma.premiumType.count(),
     'Abrechnungsperioden (3.9)': await prisma.billingPeriod.count(),
-    'Abrechnungsbelege (3.9)': await prisma.billingStatement.count(),
+    'Abrechnungsaufstellungen (3.9)': await prisma.billingStatement.count(),
     'Benachrichtigungen (3.14)': await prisma.notification.count(),
     'Freigabestufen je Kunde (3.1)': await prisma.customerTimesheetApprovalStage.count(),
   }
