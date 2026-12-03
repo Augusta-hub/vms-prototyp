@@ -99,8 +99,13 @@ export interface ConstraintContext {
      */
     readonly recipientRoleCode?: RoleCode
     readonly recipientTenantId?: string
-    /** Seite einer Preisliste (3.3) — [41] und [42]. */
-    readonly rateCardScope?: 'supplierRateCard' | 'customerRateCard'
+    /**
+     * Mandanten, denen das Objekt ausdrücklich offengelegt ist (2.3) — bei der
+     * Preisanlage die des Kunden und seiner Lieferanten mit aktivem
+     * Überlassungsvertrag ([48]), beim Überlassungsvertrag die der beiden
+     * Parteien ([49]).
+     */
+    readonly disclosedToTenantIds?: readonly string[]
     /**
      * true, wenn der Zugriff aus der Entscheidung über einen konkreten Vorgang
      * heraus erfolgt — die „Kostenwirkung des zu genehmigenden Vorgangs" aus
@@ -589,7 +594,7 @@ export const FOOTNOTES = {
     // die Einschränkung nicht einschlägig — eine Fußnote verkleinert ein
     // Recht, sie erfindet keine zweite Bedingung.
     //
-    // Dieselbe Bedingung steht als Vorbedingung in lib/status/billingDocument.ts
+    // Dieselbe Bedingung steht als Vorbedingung in lib/status/billingStatement.ts
     // und trifft dort auch `MA`, dessen Zelle keine Fußnote trägt: zwei
     // Schichten, damit keine allein hält.
     isSatisfied: (ctx) =>
@@ -762,23 +767,23 @@ export const FOOTNOTES = {
       'Mandanten ist nie sichtbar.',
     isSatisfied: ownSupplierOrganization,
   },
+  // [41] und [42] sind **gegenstandslos** (02.12.2026): sie trennten die
+  // Kunden- von der Einkaufspreisliste, und es gibt keine zwei Preisseiten mehr
+  // (1.2). Die Nummern bleiben, damit ältere Verweise nicht ins Leere zeigen;
+  // sie tragen nie. An ihre Stelle tritt [48].
   41: {
     number: 41,
     text:
-      'Nur die Kundenpreisliste des eigenen Kunden (Betreiber ↔ Kunde). Die ' +
-      'Einkaufskonditionen des Betreibers gegenüber Lieferanten sind für Kundenrollen nicht ' +
-      'sichtbar.',
-    isSatisfied: (ctx) =>
-      ctx.resource.rateCardScope === 'customerRateCard' &&
-      ctx.resource.customerTenantId === ctx.subject.tenantId,
+      'Gegenstandslos (02.12.2026): es gibt keine zwei Preisseiten (1.2). An die Stelle tritt ' +
+      '[48].',
+    isSatisfied: () => false,
   },
   42: {
     number: 42,
     text:
-      'Nur die eigene Einkaufspreisliste (Betreiber ↔ eigener Lieferant); die Kundenpreisliste ' +
-      'ist nie sichtbar.',
-    isSatisfied: (ctx) =>
-      ctx.resource.rateCardScope === 'supplierRateCard' && ownSupplierOrganization(ctx),
+      'Gegenstandslos (02.12.2026): es gibt keine zwei Preisseiten (1.2). An die Stelle tritt ' +
+      '[48].',
+    isSatisfied: () => false,
   },
   43: {
     number: 43,
@@ -794,6 +799,33 @@ export const FOOTNOTES = {
     fieldScope: {
       writable: ['links', 'linkedCandidates', 'mergeHistory', 'confirmedAt', 'confirmedById'],
     },
+  },
+  48: {
+    number: 48,
+    text:
+      'Die Preisanlage eines Kunden ist für **beide** Parteien sichtbar: für die Kundenrollen ' +
+      'des Kunden und für die Lieferantenrollen jedes Lieferanten mit aktivem ' +
+      'Überlassungsvertrag bei diesem Kunden. Es gibt nur einen Satz je Qualifikation (3.3): ' +
+      'der Verleiher stellt ihn in Rechnung, der Entleiher zahlt ihn, keiner von beiden darf ' +
+      'ihn erst auf der Rechnung erfahren. Preisanlagen anderer Kunden bleiben unsichtbar.',
+    // Die Offenlegung steht in `disclosedToTenantIds` der Ressource: der
+    // Kundenmandant und die Mandanten der Lieferanten mit aktivem AÜV. Diese
+    // Fußnote prüft nur, dass der Zugreifende dazugehört — welche Lieferanten
+    // es sind, weiß der Dienst, nicht die Rechteschicht.
+    isSatisfied: (ctx) =>
+      ctx.resource.tenantId === ctx.subject.tenantId ||
+      (ctx.resource.disclosedToTenantIds ?? []).includes(ctx.subject.tenantId),
+  },
+  49: {
+    number: 49,
+    text:
+      'Der Überlassungsvertrag ist der Vertrag der beiden Parteien, nicht der des Betreibers: ' +
+      '`KE` und `LD`/`LA` lesen jeder den eigenen Vertrag und tragen die eigene Freigabe — den ' +
+      'einen Statuswechsel, den 4.8.2 ihnen zuweist. Anlegen, ändern und kündigen bleibt beim ' +
+      'Betreiber.',
+    isSatisfied: (ctx) =>
+      ctx.resource.tenantId === ctx.subject.tenantId ||
+      (ctx.resource.disclosedToTenantIds ?? []).includes(ctx.subject.tenantId),
   },
   44: {
     number: 44,

@@ -102,9 +102,9 @@ describe('P1: die Überlassungskette wird geladen und fortgeschrieben (SPEC 5.1,
       plannedStartDate: tag('2026-06-01'),
       lieferant: welt.zweiterLieferant,
       kandidat: welt.kandidatZweiterLieferant,
-      // Der neue Einsatz verweist auf den **eigenen** Rahmenvertrag des neuen
-      // Lieferanten (K1, SPEC 5.3.3, Grenzfall „Lieferantenwechsel").
-      einkaufsposition: welt.zweiteEinkaufsposition,
+      // Der neue Einsatz verweist auf den **eigenen** Überlassungsvertrag des
+      // neuen Lieferanten (K1, SPEC 5.3.3, Grenzfall „Lieferantenwechsel").
+      ueberlassungsvertrag: welt.zweiterUeberlassungsvertrag,
     })
 
     const ergebnis = await starte(zweiter, tag('2026-06-01'))
@@ -618,7 +618,7 @@ describe('P8: Kennzeichnung und Konkretisierung am Übergang (SPEC 5.3.3)', () =
     expect((await starte(einsatz, tag('2026-01-15'))).ok).toBe(true)
   })
 
-  it('sperrt den Einsatzstart, wenn der Rahmenvertrag nicht mehr aktiv ist (K1)', async () => {
+  it('sperrt den Einsatzstart, wenn der Überlassungsvertrag nicht mehr aktiv ist (K1)', async () => {
     await grundlage()
     const einsatz = await legeEinsatzAn(welt, {
       nummer: 'E-1',
@@ -627,10 +627,13 @@ describe('P8: Kennzeichnung und Konkretisierung am Übergang (SPEC 5.3.3)', () =
       plannedEndDate: tag('2026-12-31'),
       vergleichsentgelt: '21.4000',
     })
-    // Der Rahmenvertrag der Lieferantenseite wird gekündigt — die Kennzeichnung
-    // trägt nicht mehr, und 5.3.3 Nr. 3 prüft K1 am Start **erneut**.
-    await prisma.masterAgreement.updateMany({
-      where: { agreementNumber: 'RV-L-1' },
+    // Der **Überlassungsvertrag** wird gekündigt — die Kennzeichnung nach
+    // § 1 Abs. 1 Satz 5 AÜG trägt nicht mehr, und 5.3.3 Nr. 3 prüft K1 am Start
+    // **erneut**. Vor dem Umbau (*Frage 62*) stand hier der Rahmenvertrag des
+    // Betreibers; der kann die Kennzeichnung nicht tragen, weil der Betreiber
+    // nicht überlässt (1.2).
+    await prisma.temporaryWorkAgreement.update({
+      where: { id: welt.ueberlassungsvertrag },
       data: { status: 'terminated' },
     })
 

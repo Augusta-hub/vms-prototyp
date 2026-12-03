@@ -12,13 +12,13 @@ import { redirect } from 'next/navigation'
 import { currentIdentity } from '../identity'
 import type { ActionResult } from '../../lib/services/common'
 import {
-  cancelBillingDocument,
+  cancelBillingStatement,
   closeBillingPeriod,
-  createBillingDocument,
+  createBillingStatement,
   openBillingPeriod,
-  transitionBillingDocument,
+  transitionBillingStatement,
 } from '../../lib/services/billing'
-import type { BillingDocumentTransitionName } from '../../lib/status/billingDocument'
+import type { BillingStatementTransitionName } from '../../lib/status/billingStatement'
 
 const PATH = '/abrechnung'
 
@@ -80,35 +80,33 @@ export async function closePeriodAction(formData: FormData): Promise<void> {
 }
 
 /**
- * Erstellt einen Beleg (4.5.2). Die **Seite** entscheidet, welche Gegenseite
- * gemeint ist — die Oberfläche schickt beide Felder, und der Dienst nimmt das
- * Feld, das zur Seite gehört (3.9).
+ * Erstellt eine Abrechnungsaufstellung (4.5.2).
+ *
+ * **Beide Parteien** werden geschickt: die Aufstellung gilt je Periode, Kunde
+ * und Lieferant (3.9). Einen Steuersatz gibt es nicht mehr — die Aufstellung
+ * ist netto, und die Umsatzsteuer gehört auf die Rechnung des Verleihers (1.2).
  */
-export async function createDocumentAction(formData: FormData): Promise<void> {
+export async function createStatementAction(formData: FormData): Promise<void> {
   const { identity, hint } = await currentIdentity()
   if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
-  const direction = text(formData, 'direction') === 'purchase' ? 'purchase' : 'sales'
   back(
-    await createBillingDocument(identity, {
+    await createBillingStatement(identity, {
       billingPeriodId: text(formData, 'billingPeriodId'),
-      direction,
-      customerId: direction === 'sales' ? optionalText(formData, 'customerId') : null,
-      supplierId: direction === 'purchase' ? optionalText(formData, 'supplierId') : null,
-      taxRate: decimal(formData, 'taxRate'),
+      customerId: text(formData, 'customerId'),
+      supplierId: text(formData, 'supplierId'),
     }),
   )
 }
 
-const TRANSITIONS: readonly BillingDocumentTransitionName[] = [
+const TRANSITIONS: readonly BillingStatementTransitionName[] = [
   'review',
   'release',
-  'disputeBySales',
-  'disputeByPurchase',
+  'dispute',
   'confirm',
   'clarify',
 ]
 
-export async function transitionDocumentAction(formData: FormData): Promise<void> {
+export async function transitionStatementAction(formData: FormData): Promise<void> {
   const { identity, hint } = await currentIdentity()
   if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
   const gewaehlt = text(formData, 'transition')
@@ -117,8 +115,8 @@ export async function transitionDocumentAction(formData: FormData): Promise<void
     back({ ok: false, error: `Unbekannter Übergang „${gewaehlt}" (4.5.2).` })
   }
   back(
-    await transitionBillingDocument(identity, {
-      billingDocumentId: text(formData, 'billingDocumentId'),
+    await transitionBillingStatement(identity, {
+      billingStatementId: text(formData, 'billingStatementId'),
       transition,
       disputeReason: optionalText(formData, 'disputeReason'),
       disputeResolutionNote: optionalText(formData, 'disputeResolutionNote'),
@@ -126,12 +124,12 @@ export async function transitionDocumentAction(formData: FormData): Promise<void
   )
 }
 
-export async function cancelDocumentAction(formData: FormData): Promise<void> {
+export async function cancelStatementAction(formData: FormData): Promise<void> {
   const { identity, hint } = await currentIdentity()
   if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
   back(
-    await cancelBillingDocument(identity, {
-      billingDocumentId: text(formData, 'billingDocumentId'),
+    await cancelBillingStatement(identity, {
+      billingStatementId: text(formData, 'billingStatementId'),
       cancellationReason: optionalText(formData, 'cancellationReason'),
     }),
   )

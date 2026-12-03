@@ -25,11 +25,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { loadIdentity, type LoadedIdentity } from '../../lib/identity/loadSubject'
 import { prisma } from '../../lib/prisma'
 import {
-  cancelBillingDocument,
+  cancelBillingStatement,
   closeBillingPeriod,
-  createBillingDocument,
+  createBillingStatement,
   openBillingPeriod,
-  transitionBillingDocument,
+  transitionBillingStatement,
 } from '../../lib/services/billing'
 import { createDemandRequest, transitionDemandRequest } from '../../lib/services/demand'
 import { acceptDocument, rejectDocument, submitDocument } from '../../lib/services/documents'
@@ -348,7 +348,7 @@ describe('Abrechnung (4.5)', () => {
     ])
   })
 
-  it('schickt die Freigabe des Verkaufsbelegs an KE und die Beanstandung an MD', async () => {
+  it('schickt die Freigabe an KE **und** LD und die Beanstandung an MD', async () => {
     await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
@@ -358,50 +358,62 @@ describe('Abrechnung (4.5)', () => {
       positionen: [{ tag: tag('2026-10-05'), stunden: '100.0000' }],
     })
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'sales',
           customerId: welt.kunde,
-          supplierId: null,
-          taxRate: 19,
+          supplierId: welt.lieferant,
         },
         HEUTE,
       ),
     )
-    const beleg = await prisma.billingDocument.findFirstOrThrow({ where: { direction: 'sales' } })
-    // Die Erstellung nennt keine Nachricht (4.5.2, nur Einkauf B).
+    const beleg = await prisma.billingStatement.findFirstOrThrow({})
+    // Die Erstellung nennt keine Nachricht (4.5.2).
     expect(await nachrichten(beleg.id)).toEqual([])
 
-    ok(await transitionBillingDocument(administrator, { billingDocumentId: beleg.id, transition: 'review' }, HEUTE))
+    ok(await transitionBillingStatement(administrator, { billingStatementId: beleg.id, transition: 'review' }, HEUTE))
     expect(await nachrichten(beleg.id)).toEqual([])
 
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         zweiterDisponent,
-        { billingDocumentId: beleg.id, transition: 'release' },
+        { billingStatementId: beleg.id, transition: 'release' },
         HEUTE,
       ),
     )
+    // **Beide** Parteien: sie sehen dieselbe Aufstellung (3.9) — der Lieferant
+    // als Rechnungsvorschau, der Kunde in seiner Prüfliste. Vor dem Umbau
+    // (*Frage 62*) ging die Freigabe an **eine** Gegenseite, bestimmt durch die
+    // Belegseite.
     const nachFreigabe = await nachrichten(beleg.id)
-    expect(nachFreigabe).toHaveLength(1)
-    expect(nachFreigabe[0]?.recipientRoleCode).toBe('procurementController')
-    expect(nachFreigabe[0]?.recipientTenantId).toBe(welt.kundenMandant)
+    expect(nachFreigabe).toHaveLength(2)
+    expect(nachFreigabe.map((zeile) => zeile.recipientRoleCode).sort()).toEqual([
+      'procurementController',
+      'supplierCoordinator',
+    ])
+    expect(
+      nachFreigabe.find((zeile) => zeile.recipientRoleCode === 'procurementController')
+        ?.recipientTenantId,
+    ).toBe(welt.kundenMandant)
+    expect(
+      nachFreigabe.find((zeile) => zeile.recipientRoleCode === 'supplierCoordinator')
+        ?.recipientTenantId,
+    ).toBe(welt.lieferantMandant)
 
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         einkauf,
         {
-          billingDocumentId: beleg.id,
-          transition: 'disputeBySales',
+          billingStatementId: beleg.id,
+          transition: 'dispute',
           disputeReason: 'Zwei Stunden sind nicht geleistet.',
         },
         HEUTE,
       ),
     )
     const nachBeanstandung = await nachrichten(beleg.id)
-    expect(nachBeanstandung).toHaveLength(2)
+    expect(nachBeanstandung).toHaveLength(3)
     const anMd = nachBeanstandung.find((zeile) => zeile.statusTo === 'disputed')
     expect(anMd?.recipientRoleCode).toBe('operatorCoordinator')
     expect(anMd?.recipientTenantId).toBe(welt.betreiberMandant)
@@ -410,10 +422,10 @@ describe('Abrechnung (4.5)', () => {
     expect(anMd?.message).not.toContain('nicht geleistet')
 
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         administrator,
         {
-          billingDocumentId: beleg.id,
+          billingStatementId: beleg.id,
           transition: 'clarify',
           disputeResolutionNote: 'Die Zeiten wurden geprüft und sind korrekt.',
         },
@@ -421,12 +433,12 @@ describe('Abrechnung (4.5)', () => {
       ),
     )
     const nachKlaerung = await nachrichten(beleg.id)
-    expect(nachKlaerung).toHaveLength(3)
+    expect(nachKlaerung).toHaveLength(4)
     const geklaert = nachKlaerung.find((zeile) => zeile.statusFrom === 'disputed')
     expect(geklaert?.recipientRoleCode).toBe('procurementController')
   })
 
-  it('schickt die Freigabe der Gutschrift an LD — die Einkaufsseite (4.5.2)', async () => {
+  it('nennt beim Lieferanten seinen eigenen Mandanten (4.5.2, 2.3)', async () => {
     await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
@@ -436,33 +448,30 @@ describe('Abrechnung (4.5)', () => {
       positionen: [{ tag: tag('2026-10-05'), stunden: '100.0000' }],
     })
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
+          customerId: welt.kunde,
           supplierId: welt.lieferant,
-          taxRate: 19,
         },
         HEUTE,
       ),
     )
-    const beleg = await prisma.billingDocument.findFirstOrThrow({ where: { direction: 'purchase' } })
-    ok(await transitionBillingDocument(administrator, { billingDocumentId: beleg.id, transition: 'review' }, HEUTE))
+    const beleg = await prisma.billingStatement.findFirstOrThrow({})
+    ok(await transitionBillingStatement(administrator, { billingStatementId: beleg.id, transition: 'review' }, HEUTE))
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         zweiterDisponent,
-        { billingDocumentId: beleg.id, transition: 'release' },
+        { billingStatementId: beleg.id, transition: 'release' },
         HEUTE,
       ),
     )
     const liste = await nachrichten(beleg.id)
-    // „`KE` bzw. `LD`": auf der Einkaufsseite der Lieferant, und zwar in
-    // **seinem** Mandanten (4.5.2, 2.3).
-    expect(liste).toHaveLength(1)
-    expect(liste[0]?.recipientRoleCode).toBe('supplierCoordinator')
-    expect(liste[0]?.recipientTenantId).toBe(welt.lieferantMandant)
+    // „an `KE` und `LD`": der Lieferant in **seinem** Mandanten (4.5.2, 2.3).
+    expect(liste).toHaveLength(2)
+    const anLieferant = liste.find((zeile) => zeile.recipientRoleCode === 'supplierCoordinator')
+    expect(anLieferant?.recipientTenantId).toBe(welt.lieferantMandant)
   })
 
 it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum', async () => {
@@ -482,19 +491,17 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       positionen: [{ tag: tag('2026-10-05'), stunden: '100.0000' }],
     })
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'sales',
           customerId: welt.kunde,
-          supplierId: null,
-          taxRate: 19,
+          supplierId: welt.lieferant,
         },
         HEUTE,
       ),
     )
-    const beleg = await prisma.billingDocument.findFirstOrThrow({ where: { direction: 'sales' } })
+    const beleg = await prisma.billingStatement.findFirstOrThrow({})
     const warnungen = await prisma.notification.findMany({ where: { trigger: 'ruleWarning' } })
     expect(warnungen.map((zeile) => zeile.recipientRoleCode)).toEqual(['procurementController'])
     expect(warnungen[0]?.ruleRef).toBe('P4')
@@ -522,14 +529,12 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       positionen: [{ tag: tag('2026-10-05'), stunden: '100.0000' }],
     })
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
+          customerId: welt.kunde,
           supplierId: welt.lieferant,
-          taxRate: 19,
         },
         HEUTE,
       ),
@@ -552,45 +557,43 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       positionen: [{ tag: tag('2026-10-05'), stunden: '100.0000' }],
     })
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'sales',
           customerId: welt.kunde,
-          supplierId: null,
-          taxRate: 19,
+          supplierId: welt.lieferant,
         },
         HEUTE,
       ),
     )
-    const beleg = await prisma.billingDocument.findFirstOrThrow({ where: { direction: 'sales' } })
-    ok(await transitionBillingDocument(administrator, { billingDocumentId: beleg.id, transition: 'review' }, HEUTE))
+    const beleg = await prisma.billingStatement.findFirstOrThrow({})
+    ok(await transitionBillingStatement(administrator, { billingStatementId: beleg.id, transition: 'review' }, HEUTE))
 
     for (const runde of [0, 1]) {
       ok(
-        await transitionBillingDocument(
+        await transitionBillingStatement(
           zweiterDisponent,
-          { billingDocumentId: beleg.id, transition: 'release' },
+          { billingStatementId: beleg.id, transition: 'release' },
           HEUTE,
         ),
       )
       ok(
-        await transitionBillingDocument(
+        await transitionBillingStatement(
           einkauf,
           {
-            billingDocumentId: beleg.id,
-            transition: 'disputeBySales',
+            billingStatementId: beleg.id,
+            transition: 'dispute',
             disputeReason: `Runde ${runde}: Rückfrage.`,
           },
           HEUTE,
         ),
       )
       ok(
-        await transitionBillingDocument(
+        await transitionBillingStatement(
           administrator,
           {
-            billingDocumentId: beleg.id,
+            billingStatementId: beleg.id,
             transition: 'clarify',
             disputeResolutionNote: `Runde ${runde}: geklärt.`,
           },
@@ -599,15 +602,16 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       )
     }
 
-    // Zwei Freigaben, zwei Beanstandungen, zwei Klärungen — sechs Nachrichten.
-    // Eine Eindeutigkeitsbedingung ohne Lauftag hätte die zweite Runde
-    // verschluckt, und das ist die, auf die jemand wartet.
+    // Zwei Freigaben (je **zwei** Parteien), zwei Beanstandungen, zwei
+    // Klärungen — acht Nachrichten. Eine Eindeutigkeitsbedingung ohne Lauftag
+    // hätte die zweite Runde verschluckt, und das ist die, auf die jemand
+    // wartet.
     const liste = await nachrichten(beleg.id)
-    expect(liste).toHaveLength(6)
+    expect(liste).toHaveLength(8)
     expect(liste.filter((zeile) => zeile.statusTo === 'disputed')).toHaveLength(2)
   })
 
-  it('schickt den Storno an die Gegenseite und nennt den stornierten Beleg', async () => {
+  it('schickt den Storno an beide Parteien und nennt die stornierte Aufstellung', async () => {
     await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-1',
       einsatz,
@@ -617,30 +621,31 @@ it('meldet die Warnung aus Q39 — das Vergleichsentgelt fehlt für den Zeitraum
       positionen: [{ tag: tag('2026-10-05'), stunden: '100.0000' }],
     })
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'sales',
           customerId: welt.kunde,
-          supplierId: null,
-          taxRate: 19,
+          supplierId: welt.lieferant,
         },
         HEUTE,
       ),
     )
-    const beleg = await prisma.billingDocument.findFirstOrThrow({ where: { direction: 'sales' } })
+    const beleg = await prisma.billingStatement.findFirstOrThrow({})
     ok(
-      await cancelBillingDocument(
+      await cancelBillingStatement(
         administrator,
-        { billingDocumentId: beleg.id, cancellationReason: 'Falsche Kostenstelle.' },
+        { billingStatementId: beleg.id, cancellationReason: 'Falsche Kostenstelle.' },
         HEUTE,
       ),
     )
     const liste = await nachrichten(beleg.id)
-    expect(liste).toHaveLength(1)
-    expect(liste[0]?.recipientRoleCode).toBe('procurementController')
-    expect(liste[0]?.message).toContain(beleg.documentNumber)
+    expect(liste).toHaveLength(2)
+    expect(liste.map((zeile) => zeile.recipientRoleCode).sort()).toEqual([
+      'procurementController',
+      'supplierCoordinator',
+    ])
+    expect(liste[0]?.message).toContain(beleg.statementNumber)
   })
 })
 
@@ -1312,8 +1317,7 @@ describe('Warnungen am Einsatz und an der Verlängerung (4.7, Q15 bis Q32)', () 
           plannedEndDate: tag('2027-03-31'),
           weeklyHours: 35,
           shiftModel: null,
-          agreedRateCardItemId: welt.einkaufsposition,
-          customerRateCardItemId: welt.verkaufsposition,
+          qualificationLevel: 'Fachkraft',
           comparableWage: null,
         },
         HEUTE,
@@ -1350,8 +1354,7 @@ describe('Warnungen am Einsatz und an der Verlängerung (4.7, Q15 bis Q32)', () 
           plannedEndDate: tag('2027-03-31'),
           weeklyHours: 35,
           shiftModel: null,
-          agreedRateCardItemId: welt.einkaufsposition,
-          customerRateCardItemId: welt.verkaufsposition,
+          qualificationLevel: 'Fachkraft',
           comparableWage: 18.5,
         },
         HEUTE,
@@ -1385,8 +1388,7 @@ describe('Warnungen am Einsatz und an der Verlängerung (4.7, Q15 bis Q32)', () 
           plannedEndDate: tag('2027-03-31'),
           weeklyHours: 35,
           shiftModel: null,
-          agreedRateCardItemId: welt.einkaufsposition,
-          customerRateCardItemId: welt.verkaufsposition,
+          qualificationLevel: 'Fachkraft',
           comparableWage: 18.5,
         },
         HEUTE,
@@ -1415,8 +1417,7 @@ describe('Warnungen am Einsatz und an der Verlängerung (4.7, Q15 bis Q32)', () 
           plannedEndDate: tag('2027-03-31'),
           weeklyHours: 35,
           shiftModel: null,
-          agreedRateCardItemId: welt.einkaufsposition,
-          customerRateCardItemId: welt.verkaufsposition,
+          qualificationLevel: 'Fachkraft',
           comparableWage: 18.5,
         },
         HEUTE,

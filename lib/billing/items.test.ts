@@ -1,12 +1,18 @@
 /**
- * Tests der Belegableitung gegen SPEC 3.9 und 3.3.
+ * Tests der Aufstellungsableitung gegen SPEC 3.9 und 3.3.
  *
- * Geprüft wird, was dieses Modul entscheidet: die Gliederung in
- * Grundleistungs- und Zuschlagspositionen, die Bepreisung aus der Preisliste
- * **derselben** Seite, der prozentuale und der absolute Zuschlag, der fehlende
- * Satz als **Mangel** und die Summen. Dazu die Zusicherung, die der Abgleich
- * in 4.5.2 einlöst: `summenStimmen` prüft nicht nur sich selbst, sondern die
- * Mengen gegen die Journale.
+ * Geprüft wird, was dieses Modul entscheidet: die Gliederung in Leistungstage
+ * mit Grundleistungs- und Zuschlagspositionen, die **Auflösung des Satzes je
+ * Tag** aus der an diesem Tag gültigen Preisanlage des Kunden, der Vorrang der
+ * genehmigten Abweichung, der fehlende Satz als **Mangel**, die Rundung und die
+ * Gebührenbemessung. Dazu die Zusicherung, die der Abgleich in 4.5.2 einlöst:
+ * `summenStimmen` prüft nicht nur sich selbst, sondern die Mengen gegen die
+ * Journale — je Tag.
+ *
+ * **Der wichtigste Test ist die Preisrunde mitten in der Periode.** Genau dafür
+ * ist der Umbau nach *Frage 62* gemacht: „eine Preisänderung gilt ab dem
+ * vereinbarten Zeitpunkt für alle Einsätze". Vorher stand der Satz am Einsatz,
+ * und derselbe Monat wäre durchgehend mit dem alten Satz abgerechnet worden.
  *
  * Diese Tests prüfen Anwendungscode und sind **nicht** die AÜG-Regeln; die
  * stehen als Gherkin in tests/aueg/ und werden hier nicht berührt.
@@ -14,376 +20,365 @@
 import { describe, expect, it } from 'vitest'
 import { DAY } from '../testing/fixtures'
 import {
-  belegpositionen,
-  belegsummen,
+  aufstellungspositionen,
+  aufstellungssummen,
   summenStimmen,
   type Abrechnungszeile,
+  type Preisanlage,
   type Preisposition,
   type Zuschlagsart,
 } from './items'
-
-const STICHTAG = DAY('2026-11-12')
-const KUNDENLISTE = 'preisliste-kunde'
-const EINKAUFSLISTE = 'preisliste-einkauf'
 
 const NACHT: Zuschlagsart = { id: 'art-nacht', code: 'NACHT', calculationBase: 'percentage' }
 const ERSCH: Zuschlagsart = { id: 'art-ersch', code: 'ERSCH', calculationBase: 'absolute' }
 const ARTEN: readonly Zuschlagsart[] = [NACHT, ERSCH]
 
-function preisposition(overrides: Partial<Preisposition> = {}): Preisposition {
+const STANDORT = 'site-1'
+const STUFE = 'Fachkraft Metall'
+
+/** Die Anlage, die seit Jahresbeginn gilt. */
+const ANLAGE_ALT: Preisanlage = {
+  id: 'anlage-2026-01',
+  validFrom: DAY('2026-01-01'),
+  validTo: DAY('2026-11-14'),
+  currency: 'EUR',
+}
+
+/** Die Nachfolgeanlage — ihre Preisrunde beginnt mitten im November. */
+const ANLAGE_NEU: Preisanlage = {
+  id: 'anlage-2026-11',
+  validFrom: DAY('2026-11-15'),
+  validTo: null,
+  currency: 'EUR',
+}
+
+function grundsatz(rateCardId: string, hourlyRate: number, siteId: string | null = null): Preisposition {
   return {
-    id: 'pos-1',
-    rateCardId: KUNDENLISTE,
+    id: `grund-${rateCardId}-${siteId ?? 'alle'}`,
+    rateCardId,
+    itemType: 'baseRate',
+    qualificationLevel: STUFE,
+    siteId,
+    premiumTypeId: null,
+    hourlyRate,
+    premiumValue: null,
+  }
+}
+
+function zuschlag(rateCardId: string, art: Zuschlagsart, premiumValue: number): Preisposition {
+  return {
+    id: `zuschlag-${rateCardId}-${art.code}`,
+    rateCardId,
     itemType: 'premiumRate',
-    premiumTypeId: NACHT.id,
+    qualificationLevel: null,
+    siteId: null,
+    premiumTypeId: art.id,
     hourlyRate: null,
-    premiumValue: 25,
-    validFrom: null,
-    validTo: null,
-    ...overrides,
+    premiumValue,
   }
 }
 
 function zeile(overrides: Partial<Abrechnungszeile> = {}): Abrechnungszeile {
   return {
     timesheetId: 'journal-1',
-    timesheetNumber: 'SZ-2026-10-0001',
+    timesheetNumber: 'SJ-2026-0001',
     assignmentId: 'einsatz-1',
-    assignmentNumber: 'EI-0001',
-    costCenterId: 'kst-1',
-    baseHours: 160,
-    premiumHours: [],
-    basePrice: 30,
-    basePriceItemId: 'pos-grund',
-    rateCardId: KUNDENLISTE,
+    assignmentNumber: 'E-2026-0001',
+    costCenterId: 'kostenstelle-1',
+    qualificationLevel: STUFE,
+    siteId: STANDORT,
+    agreedHourlyRate: null,
+    tage: [{ serviceDate: DAY('2026-11-10'), baseHours: 8, premiumHours: [] }],
     ...overrides,
   }
 }
 
-describe('Grundleistung (3.9)', () => {
-  it('erzeugt je Journal eine Position ohne Zuschlagsart', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile()],
-      preispositionen: [],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.maengel).toEqual([])
-    expect(ergebnis.positionen).toHaveLength(1)
-    expect(ergebnis.positionen[0]).toMatchObject({
-      premiumTypeId: null,
-      quantity: 160,
-      unitPrice: 30,
-      amount: 4800,
-      rateCardItemId: 'pos-grund',
-      costCenterId: 'kst-1',
-    })
-  })
+function leite(
+  zeilen: readonly Abrechnungszeile[],
+  preispositionen: readonly Preisposition[],
+  preisanlagen: readonly Preisanlage[] = [ANLAGE_ALT, ANLAGE_NEU],
+) {
+  return aufstellungspositionen({ zeilen, preisanlagen, preispositionen, zuschlagsarten: ARTEN })
+}
 
-  it('erzeugt keine Position über null Stunden', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ baseHours: 0 })],
-      preispositionen: [],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.positionen).toEqual([])
-  })
-
-  it('meldet einen Mangel, wenn der Einsatz für diese Seite keinen Satz nennt (3.7)', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ basePrice: null })],
-      preispositionen: [],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.positionen).toEqual([])
-    expect(ergebnis.maengel).toHaveLength(1)
-    expect(ergebnis.maengel[0]?.premiumCode).toBeNull()
-  })
-
-  it('trägt die Preisposition nicht, wenn ein abweichender Satz gilt (offene Frage 17)', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ basePrice: 28.5, basePriceItemId: null })],
-      preispositionen: [],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.positionen[0]?.rateCardItemId).toBeNull()
-    expect(ergebnis.positionen[0]?.unitPrice).toBe(28.5)
-  })
-})
-
-describe('Zuschläge (3.3, 3.8)', () => {
-  it('rechnet einen prozentualen Zuschlag auf den Grundsatz', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 7 }] })],
-      preispositionen: [preisposition({ premiumValue: 25 })],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.maengel).toEqual([])
-    const zuschlag = ergebnis.positionen.find((position) => position.premiumTypeId === NACHT.id)
-    // 25 % von 30,00 = 7,50 je Stunde, sieben Stunden = 52,50.
-    expect(zuschlag?.unitPrice).toBeCloseTo(7.5, 10)
-    expect(zuschlag?.amount).toBeCloseTo(52.5, 10)
-  })
-
-  it('rechnet einen absoluten Zuschlag als Betrag je Stunde', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: ERSCH.id, hours: 10 }] })],
-      preispositionen: [preisposition({ id: 'pos-ersch', premiumTypeId: ERSCH.id, premiumValue: 1.5 })],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    const zuschlag = ergebnis.positionen.find((position) => position.premiumTypeId === ERSCH.id)
-    expect(zuschlag?.unitPrice).toBe(1.5)
-    expect(zuschlag?.amount).toBe(15)
-  })
-
-  it('nimmt den Satz der eigenen Seite und nicht den der anderen ([41], [42])', () => {
-    // Die Differenz der beiden ist die Marge des Betreibers. Eine Suche über
-    // beide Preislisten würde sie zufällig vermischen.
-    //
-    // Der Satz der **anderen** Seite steht hier zuerst in der Liste und
-    // beginnt **später**: fiele die Begrenzung auf die eigene Preisliste weg,
-    // gewänne er über beide Wege, über die Reihenfolge wie über die Regel
-    // „der später beginnende gilt". Ohne diese Anordnung bestünde der Test
-    // auch dann, wenn die Begrenzung fehlte.
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 4 }] })],
-      preispositionen: [
-        preisposition({
-          id: 'pos-einkauf',
-          rateCardId: EINKAUFSLISTE,
-          premiumValue: 20,
-          validFrom: DAY('2026-07-01'),
-        }),
-        preisposition({
-          id: 'pos-kunde',
-          rateCardId: KUNDENLISTE,
-          premiumValue: 25,
-          validFrom: DAY('2026-01-01'),
-        }),
-      ],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    const zuschlag = ergebnis.positionen.find((position) => position.premiumTypeId === NACHT.id)
-    expect(zuschlag?.rateCardItemId).toBe('pos-kunde')
-    // 25 % von 30,00 — nicht 20 %.
-    expect(zuschlag?.unitPrice).toBeCloseTo(7.5, 10)
-  })
-
-  it('meldet einen Mangel, wenn die Preisliste keinen Satz für die Art führt (4.5.2)', () => {
-    // Der `defaultValue` der Zuschlagsart tritt **nicht** ein: er ist die
-    // Vorbelegung für das Anlegen einer Preisposition, keine Vereinbarung
-    // zwischen den Parteien.
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 7 }] })],
-      preispositionen: [],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.positionen).toHaveLength(1)
-    expect(ergebnis.positionen[0]?.premiumTypeId).toBeNull()
-    expect(ergebnis.maengel).toHaveLength(1)
-    expect(ergebnis.maengel[0]?.premiumCode).toBe('NACHT')
-  })
-
-  it('meldet einen Mangel, wenn die Zuschlagsart nicht im Katalog steht (3.8)', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: 'art-unbekannt', hours: 2 }] })],
-      preispositionen: [preisposition({ premiumTypeId: 'art-unbekannt' })],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.maengel).toHaveLength(1)
-    expect(ergebnis.maengel[0]?.reason).toContain('Katalog')
-  })
-
-  it('übergeht einen Satz, der am Stichtag nicht gilt (3.3)', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 3 }] })],
-      preispositionen: [
-        preisposition({ validTo: DAY('2026-09-30') }),
-      ],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.maengel).toHaveLength(1)
-  })
-
-  it('nimmt bei mehreren gültigen Sätzen den später beginnenden (3.3, wie 5.1.2)', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 1 }] })],
-      preispositionen: [
-        preisposition({ id: 'pos-alt', premiumValue: 20, validFrom: DAY('2026-01-01') }),
-        preisposition({ id: 'pos-neu', premiumValue: 25, validFrom: DAY('2026-07-01') }),
-      ],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    const zuschlag = ergebnis.positionen.find((position) => position.premiumTypeId === NACHT.id)
-    expect(zuschlag?.rateCardItemId).toBe('pos-neu')
-  })
-
-  it('erzeugt keine Zuschlagsposition über null Stunden', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 0 }] })],
-      preispositionen: [preisposition()],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.positionen).toHaveLength(1)
-    expect(ergebnis.maengel).toEqual([])
-  })
-
-  it('gliedert je Journal in Grundleistung und je Zuschlagsart eine Position (3.9)', () => {
-    const ergebnis = belegpositionen({
-      zeilen: [
+describe('Aufstellungspositionen (SPEC 3.9)', () => {
+  it('bildet je Leistungstag eine Grundleistungsposition', () => {
+    const ableitung = leite(
+      [
         zeile({
-          premiumHours: [
-            { premiumTypeId: NACHT.id, hours: 7 },
-            { premiumTypeId: ERSCH.id, hours: 2 },
+          tage: [
+            { serviceDate: DAY('2026-11-10'), baseHours: 8, premiumHours: [] },
+            { serviceDate: DAY('2026-11-11'), baseHours: 7.5, premiumHours: [] },
           ],
         }),
       ],
-      preispositionen: [
-        preisposition(),
-        preisposition({ id: 'pos-ersch', premiumTypeId: ERSCH.id, premiumValue: 1.5 }),
-      ],
-      zuschlagsarten: ARTEN,
-      stichtag: STICHTAG,
-    })
-    expect(ergebnis.positionen.map((position) => position.premiumTypeId)).toEqual([
-      null,
-      NACHT.id,
-      ERSCH.id,
-    ])
-  })
-})
-
-describe('Summen (3.9, offene Fragen 52 und 53)', () => {
-  it('rechnet Netto, Steuer und Brutto aus den Positionen', () => {
-    const summen = belegsummen(
-      [
-        {
-          timesheetId: 'z1',
-          assignmentId: 'e1',
-          premiumTypeId: null,
-          quantity: 100,
-          unitPrice: 30,
-          amount: 3000,
-          rateCardItemId: null,
-          costCenterId: null,
-        },
-      ],
-      19,
+      [grundsatz(ANLAGE_ALT.id, 30)],
     )
-    expect(summen.netAmount).toBe(3000)
-    expect(summen.taxAmount).toBeCloseTo(570, 10)
-    expect(summen.grossAmount).toBeCloseTo(3570, 10)
-  })
 
-  it('rundet nicht — die Differenz bleibt sichtbar (offene Frage 53)', () => {
-    const summen = belegsummen(
-      [
-        {
-          timesheetId: 'z1',
-          assignmentId: 'e1',
-          premiumTypeId: null,
-          quantity: 7.3333,
-          unitPrice: 30,
-          amount: 7.3333 * 30,
-          rateCardItemId: null,
-          costCenterId: null,
-        },
-      ],
-      19,
-    )
-    expect(summen.netAmount).toBeCloseTo(219.999, 3)
-    // Kein auf zwei Stellen gerundeter Wert: die vierte Nachkommastelle bleibt.
-    expect(Number(summen.netAmount.toFixed(2))).not.toBe(summen.netAmount)
-  })
-
-  it('ergibt bei 0 % Steuersatz Brutto gleich Netto', () => {
-    const summen = belegsummen([], 0)
-    expect(summen).toEqual({ netAmount: 0, taxAmount: 0, grossAmount: 0 })
-  })
-})
-
-describe('Abgleich der Summen (4.5.2, created → inReview)', () => {
-  const positionen = [
-    {
-      timesheetId: 'journal-1',
-      assignmentId: 'einsatz-1',
+    expect(ableitung.maengel).toEqual([])
+    expect(ableitung.positionen).toHaveLength(2)
+    expect(ableitung.positionen[0]).toMatchObject({
+      serviceDate: DAY('2026-11-10'),
       premiumTypeId: null,
-      quantity: 160,
+      quantity: 8,
       unitPrice: 30,
-      amount: 4800,
+      amount: 240,
+      rateCardItemId: `grund-${ANLAGE_ALT.id}-alle`,
+      costCenterId: 'kostenstelle-1',
+    })
+    expect(ableitung.positionen[1]).toMatchObject({ quantity: 7.5, amount: 225 })
+  })
+
+  it('löst den Satz je Leistungstag auf — eine Preisrunde wirkt mitten in der Periode', () => {
+    const ableitung = leite(
+      [
+        zeile({
+          tage: [
+            { serviceDate: DAY('2026-11-14'), baseHours: 8, premiumHours: [] },
+            { serviceDate: DAY('2026-11-15'), baseHours: 8, premiumHours: [] },
+          ],
+        }),
+      ],
+      [grundsatz(ANLAGE_ALT.id, 30), grundsatz(ANLAGE_NEU.id, 33)],
+    )
+
+    expect(ableitung.maengel).toEqual([])
+    expect(ableitung.positionen.map((position) => position.unitPrice)).toEqual([30, 33])
+    expect(ableitung.positionen.map((position) => position.amount)).toEqual([240, 264])
+  })
+
+  it('zieht die standortbezogene Position der allgemeinen vor', () => {
+    const ableitung = leite(
+      [zeile()],
+      [grundsatz(ANLAGE_ALT.id, 30), grundsatz(ANLAGE_ALT.id, 34, STANDORT)],
+    )
+
+    expect(ableitung.positionen[0]?.unitPrice).toBe(34)
+    expect(ableitung.positionen[0]?.rateCardItemId).toBe(`grund-${ANLAGE_ALT.id}-${STANDORT}`)
+  })
+
+  it('lässt die genehmigte Abweichung vorgehen und nennt dann keine Preisposition', () => {
+    const ableitung = leite([zeile({ agreedHourlyRate: 41.5 })], [grundsatz(ANLAGE_ALT.id, 30)])
+
+    expect(ableitung.positionen[0]).toMatchObject({
+      unitPrice: 41.5,
+      amount: 332,
+      // *Frage 17*: der Betrag kommt nicht aus der Anlage.
       rateCardItemId: null,
-      costCenterId: null,
-    },
-    {
-      timesheetId: 'journal-1',
-      assignmentId: 'einsatz-1',
-      premiumTypeId: NACHT.id,
-      quantity: 7,
-      unitPrice: 7.5,
-      amount: 52.5,
-      rateCardItemId: null,
-      costCenterId: null,
-    },
+    })
+  })
+
+  it('rechnet den prozentualen Zuschlag auf den Satz des Tages', () => {
+    const ableitung = leite(
+      [
+        zeile({
+          tage: [
+            {
+              serviceDate: DAY('2026-11-15'),
+              baseHours: 8,
+              premiumHours: [{ premiumTypeId: NACHT.id, hours: 4 }],
+            },
+          ],
+        }),
+      ],
+      [grundsatz(ANLAGE_ALT.id, 30), grundsatz(ANLAGE_NEU.id, 33), zuschlag(ANLAGE_NEU.id, NACHT, 25)],
+    )
+
+    const nacht = ableitung.positionen.find((position) => position.premiumTypeId === NACHT.id)
+    // 25 % von 33 — dem Satz **dieses** Tages, nicht dem der alten Anlage.
+    expect(nacht).toMatchObject({ unitPrice: 8.25, quantity: 4, amount: 33 })
+  })
+
+  it('nimmt den absoluten Zuschlag unverändert', () => {
+    const ableitung = leite(
+      [
+        zeile({
+          tage: [
+            {
+              serviceDate: DAY('2026-11-10'),
+              baseHours: 8,
+              premiumHours: [{ premiumTypeId: ERSCH.id, hours: 8 }],
+            },
+          ],
+        }),
+      ],
+      [grundsatz(ANLAGE_ALT.id, 30), zuschlag(ANLAGE_ALT.id, ERSCH, 1.5)],
+    )
+
+    const ersch = ableitung.positionen.find((position) => position.premiumTypeId === ERSCH.id)
+    expect(ersch).toMatchObject({ unitPrice: 1.5, quantity: 8, amount: 12 })
+  })
+
+  it('meldet einen Mangel, wenn für den Leistungstag keine Anlage gilt', () => {
+    const ableitung = leite(
+      [zeile({ tage: [{ serviceDate: DAY('2025-12-31'), baseHours: 8, premiumHours: [] }] })],
+      [grundsatz(ANLAGE_ALT.id, 30)],
+    )
+
+    expect(ableitung.positionen).toEqual([])
+    expect(ableitung.maengel[0]).toMatchObject({
+      serviceDate: DAY('2025-12-31'),
+      premiumCode: null,
+    })
+    expect(ableitung.maengel[0]?.reason).toContain('keine Preisanlage')
+  })
+
+  it('meldet einen Mangel, wenn die Anlage die Qualifikationsstufe nicht führt', () => {
+    const ableitung = leite([zeile({ qualificationLevel: 'Helfer' })], [grundsatz(ANLAGE_ALT.id, 30)])
+
+    expect(ableitung.positionen).toEqual([])
+    expect(ableitung.maengel[0]?.reason).toContain('Helfer')
+  })
+
+  it('meldet einen Mangel, wenn die Anlage den Zuschlagssatz nicht führt — der Katalogwert tritt nicht ein', () => {
+    const ableitung = leite(
+      [
+        zeile({
+          tage: [
+            {
+              serviceDate: DAY('2026-11-10'),
+              baseHours: 8,
+              premiumHours: [{ premiumTypeId: NACHT.id, hours: 4 }],
+            },
+          ],
+        }),
+      ],
+      [grundsatz(ANLAGE_ALT.id, 30)],
+    )
+
+    // Die Grundleistung entsteht, der Zuschlag nicht.
+    expect(ableitung.positionen).toHaveLength(1)
+    expect(ableitung.maengel[0]).toMatchObject({ premiumCode: 'NACHT' })
+    expect(ableitung.maengel[0]?.reason).toContain('keine Vereinbarung')
+  })
+
+  it('bildet keine Position über null Stunden', () => {
+    const ableitung = leite(
+      [
+        zeile({
+          tage: [
+            {
+              serviceDate: DAY('2026-11-10'),
+              baseHours: 0,
+              premiumHours: [{ premiumTypeId: NACHT.id, hours: 0 }],
+            },
+          ],
+        }),
+      ],
+      [grundsatz(ANLAGE_ALT.id, 30), zuschlag(ANLAGE_ALT.id, NACHT, 25)],
+    )
+
+    expect(ableitung.positionen).toEqual([])
+    expect(ableitung.maengel).toEqual([])
+  })
+
+  it('rundet jede Position kaufmännisch auf zwei Nachkommastellen (Frage 53)', () => {
+    const ableitung = leite(
+      [zeile({ tage: [{ serviceDate: DAY('2026-11-10'), baseHours: 7.33, premiumHours: [] }] })],
+      [grundsatz(ANLAGE_ALT.id, 30.1234)],
+    )
+
+    // 7,33 × 30,1234 = 220,804522 → 220,80
+    expect(ableitung.positionen[0]?.amount).toBe(220.8)
+    // Der **Preis** bleibt ungerundet: gerundet wird der Betrag, nie der Preis.
+    expect(ableitung.positionen[0]?.unitPrice).toBe(30.1234)
+  })
+})
+
+describe('Summen und Gebührenbemessung (SPEC 3.9, 1.2)', () => {
+  it('summiert die gerundeten Positionen und weist die Gebühr aus', () => {
+    const ableitung = leite(
+      [
+        zeile({
+          tage: [
+            { serviceDate: DAY('2026-11-10'), baseHours: 7.33, premiumHours: [] },
+            { serviceDate: DAY('2026-11-11'), baseHours: 7.33, premiumHours: [] },
+          ],
+        }),
+      ],
+      [grundsatz(ANLAGE_ALT.id, 30.1234)],
+    )
+    const summen = aufstellungssummen(ableitung.positionen, 3)
+
+    // Summe der **gerundeten** Positionen: 220,80 + 220,80 — nicht die
+    // gerundete Summe von 441,609044.
+    expect(summen.netAmount).toBe(441.6)
+    expect(summen.feeBase).toBe(441.6)
+    expect(summen.feeAmount).toBe(13.25)
+  })
+
+  it('führt keine Umsatzsteuer — die Aufstellung ist netto', () => {
+    const summen = aufstellungssummen([], 3)
+    expect(Object.keys(summen).sort()).toEqual(['feeAmount', 'feeBase', 'netAmount'])
+  })
+})
+
+describe('Summenabgleich (SPEC 4.5.2, created → inReview)', () => {
+  const zeilen = [
+    zeile({
+      tage: [
+        {
+          serviceDate: DAY('2026-11-10'),
+          baseHours: 8,
+          premiumHours: [{ premiumTypeId: NACHT.id, hours: 4 }],
+        },
+      ],
+    }),
   ]
-  const zeilen = [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 7 }] })]
-  const summen = belegsummen(positionen, 19)
+  const positionen = leite(zeilen, [
+    grundsatz(ANLAGE_ALT.id, 30),
+    zuschlag(ANLAGE_ALT.id, NACHT, 25),
+  ]).positionen
+  const summen = aufstellungssummen(positionen, 3)
 
-  it('stimmt, wenn Summen und Mengen zusammenpassen', () => {
-    expect(
-      summenStimmen({ positionen, ...summen, taxRate: 19, zeilen }),
-    ).toBe(true)
+  it('bestätigt die abgeleiteten Summen', () => {
+    expect(summenStimmen({ positionen, ...summen, feeRatePercent: 3, zeilen })).toBe(true)
   })
 
-  it('stimmt nicht, wenn das Netto nicht zu den Positionen passt', () => {
+  it('erkennt eine Nettosumme, die nicht aus den Positionen folgt', () => {
     expect(
-      summenStimmen({ positionen, ...summen, netAmount: 5000, taxRate: 19, zeilen }),
+      summenStimmen({ positionen, ...summen, netAmount: summen.netAmount + 1, feeRatePercent: 3, zeilen }),
     ).toBe(false)
   })
 
-  it('stimmt nicht, wenn die Steuer nicht zum Satz passt', () => {
+  it('erkennt einen Gebührenbetrag, der nicht zum Satz passt', () => {
     expect(
-      summenStimmen({ positionen, ...summen, taxAmount: 0, taxRate: 19, zeilen }),
+      summenStimmen({ positionen, ...summen, feeAmount: summen.feeAmount + 1, feeRatePercent: 3, zeilen }),
     ).toBe(false)
   })
 
-  it('stimmt nicht, wenn die Menge nicht zum Stundenjournal passt', () => {
-    // Das ist der zweite Teil der Zusicherung: ein in sich stimmiger Beleg
-    // über **fremde** Stunden wäre sonst „abgeglichen".
-    const geaendert = [zeile({ baseHours: 150, premiumHours: [{ premiumTypeId: NACHT.id, hours: 7 }] })]
-    expect(
-      summenStimmen({ positionen, ...summen, taxRate: 19, zeilen: geaendert }),
-    ).toBe(false)
-  })
-
-  it('stimmt nicht, wenn eine Zuschlagsmenge am Journal fehlt', () => {
-    const geaendert = [zeile({ premiumHours: [{ premiumTypeId: NACHT.id, hours: 9 }] })]
-    expect(
-      summenStimmen({ positionen, ...summen, taxRate: 19, zeilen: geaendert }),
-    ).toBe(false)
-  })
-
-  it('stimmt nicht, wenn das Journal eine Zuschlagsart führt, die der Beleg nicht hat', () => {
+  it('erkennt Mengen, die nicht aus den Journalen folgen — je Leistungstag', () => {
     const geaendert = [
       zeile({
-        premiumHours: [
-          { premiumTypeId: NACHT.id, hours: 7 },
-          { premiumTypeId: ERSCH.id, hours: 2 },
+        tage: [
+          {
+            serviceDate: DAY('2026-11-10'),
+            baseHours: 9,
+            premiumHours: [{ premiumTypeId: NACHT.id, hours: 4 }],
+          },
         ],
       }),
     ]
-    expect(
-      summenStimmen({ positionen, ...summen, taxRate: 19, zeilen: geaendert }),
-    ).toBe(false)
+    expect(summenStimmen({ positionen, ...summen, feeRatePercent: 3, zeilen: geaendert })).toBe(
+      false,
+    )
+  })
+
+  it('erkennt einen Leistungstag, zu dem die Aufstellung keine Position führt', () => {
+    const mitZweitemTag = [
+      zeile({
+        tage: [
+          {
+            serviceDate: DAY('2026-11-10'),
+            baseHours: 8,
+            premiumHours: [{ premiumTypeId: NACHT.id, hours: 4 }],
+          },
+          { serviceDate: DAY('2026-11-11'), baseHours: 8, premiumHours: [] },
+        ],
+      }),
+    ]
+    expect(summenStimmen({ positionen, ...summen, feeRatePercent: 3, zeilen: mitZweitemTag })).toBe(
+      false,
+    )
   })
 })

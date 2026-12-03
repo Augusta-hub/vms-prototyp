@@ -22,6 +22,7 @@ export type Sachverhaltsart =
   | 'konzern'
   | 'lieferant'
   | 'rahmenvertrag'
+  | 'ueberlassungsvertrag'
   | 'erlaubnissatz'
   | 'nachweis'
   | 'kandidat'
@@ -109,7 +110,12 @@ const SIGNATUREN: ReadonlyArray<readonly [Sachverhaltsart, RegExp]> = [
   ['konzern', /Konzernverbund|Konzern\b/],
 
   // Stammdaten der Lieferantenseite (SPEC 3.2).
-  ['rahmenvertrag', /Rahmenvertrag|Preisposition|agreedRateCardItemRef/],
+  // Der Vertrag zwischen Entleiher und Verleiher (SPEC 3.3) — er trägt die
+  // Kennzeichnung nach § 1 Abs. 1 Satz 5 AÜG und damit K1 (5.3.3). Er steht
+  // **vor** dem Organisationsvertrag in dieser Liste, weil ein Satz, der beide
+  // nennt, von ihm handelt.
+  ['ueberlassungsvertrag', /Überlassungsvertrag|temporaryWorkAgreementRef|als Arbeitnehmerüberlassung bezeichnet/],
+  ['rahmenvertrag', /Rahmenvertrag|Organisationsvertrag|Preisposition/],
   ['lieferant', /\bLieferant "|Lieferanten "|^"[^"]+" (?:steht im Status|wurde von|hat nur den)|Lieferant (?:ist aktiv|steht im Status)/],
 
   // Kandidat und Arbeitsverhaeltnis beim Verleiher (SPEC 3.6, 5.3.4).

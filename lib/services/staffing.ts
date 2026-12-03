@@ -74,7 +74,7 @@ import {
   type Konkretisierungsstand,
   type Nachweisstand,
   type Nachweiszeile,
-  type Rahmenvertragszeile,
+  type Ueberlassungsvertragszeile,
   type Tarifzeile,
   type Vergleichsentgeltzeile,
   type Verleiherzeile,
@@ -1922,8 +1922,9 @@ export interface AssignmentFields {
   readonly actualEndDate: string | null
   readonly weeklyHours: string
   readonly shiftModel: string | null
+  readonly qualificationLevel: string
+  /** Nur die **genehmigte Abweichung** (*Frage 17*); sonst gilt die Preisanlage. */
   readonly agreedHourlyRate: string | null
-  readonly customerHourlyRate: string | null
   readonly comparableWage: string | null
   readonly equalPayDueDate: string | null
   readonly maxDurationEndDate: string | null
@@ -2016,11 +2017,10 @@ const ASSIGNMENT_INCLUDE = {
   documents: true,
   workerIdentity: true,
   candidateSubmission: true,
-  // K1 aus 5.3.3 führt über `agreedRateCardItemRef` → `rateCard.masterAgreementRef`
+  // K1 aus 5.3.3 führt über `temporaryWorkAgreementRef` (3.3)
   // zum Rahmenvertrag der Lieferantenseite (3.3). Ohne diesen Weg ist die
   // Kennzeichnung nicht prüfbar.
-  agreedRateCardItem: { include: { rateCard: { include: { masterAgreement: true } } } },
-  customerRateCardItem: true,
+  temporaryWorkAgreement: true,
   // K3 vergleicht die Tätigkeitsbeschreibung mit dem Titel der Anfrage (5.3.3).
   demandRequest: true,
   // Der Mandant des Antragstellers entscheidet, ob die Genehmigung der
@@ -2050,11 +2050,11 @@ function describeAssignment(assignment: LoadedAssignment): AssignmentFields {
     actualEndDate: DAY(assignment.actualEndDate),
     weeklyHours: assignment.weeklyHours.toString(),
     shiftModel: assignment.shiftModel,
-    agreedHourlyRate: AMOUNT(
-      assignment.agreedHourlyRate ?? assignment.agreedRateCardItem.hourlyRate,
-      assignment.currency,
-    ),
-    customerHourlyRate: AMOUNT(assignment.customerRateCardItem.hourlyRate, assignment.currency),
+    qualificationLevel: assignment.qualificationLevel,
+    // **Nur** die Abweichung. Den Regelsatz zeigt der Einsatz nicht: er gilt je
+    // Leistungstag aus der Preisanlage des Kunden (3.3), und ein hier
+    // angezeigter Satz wäre nach der nächsten Preisrunde falsch.
+    agreedHourlyRate: AMOUNT(assignment.agreedHourlyRate, assignment.currency),
     comparableWage: AMOUNT(assignment.comparableWage, assignment.comparableWageCurrency),
     equalPayDueDate: DAY(assignment.equalPayDueDate),
     maxDurationEndDate: DAY(assignment.maxDurationEndDate),
@@ -2066,8 +2066,9 @@ function describeAssignment(assignment: LoadedAssignment): AssignmentFields {
 }
 
 /**
- * Für Lieferanten **nie** sichtbar: Kostenstelle und Kundenpreisposition (3.7,
- * [14] und [42]). Fußnote [7] trägt dafür keine Feldliste — die Zeile zu 3.7
+ * Für Lieferanten **nie** sichtbar: die Kostenstelle (3.7, [14]). Die
+ * Kundenpreisposition ist entfallen — es gibt nur einen Satz, und beide
+ * Parteien kennen ihn ([48], 1.2). Fußnote [7] trägt keine Feldliste — die Zeile zu 3.7
  * ist in 2.2 die einzige, die beide Seiten zugleich zugänglich macht. Verdeckt
  * werden die Felder deshalb an [7] und [2], je Mandantentyp.
  */
@@ -2095,8 +2096,12 @@ function assignmentFacts(
     submissionStatus: assignment.candidateSubmission?.status ?? null,
     supplierStatus: assignment.supplier.status,
     activityDescription: assignment.activityDescription,
-    agreedRateCardItemPresent: true,
-    customerRateCardItemPresent: true,
+    // Am **gespeicherten** Einsatz sind beide Tatsachen erfüllt: ohne sie wäre
+    // er nicht entstanden (4.3.1). Der Vertrag wird trotzdem gelesen, weil er
+    // zwischenzeitlich abgelaufen sein kann — das ist dann ein Befund an K1
+    // (5.3.3) und kein Grund, den Einsatz zu verweigern (4.8.2).
+    temporaryWorkAgreementActive: assignment.temporaryWorkAgreement.status === 'active',
+    qualificationLevelPresent: assignment.qualificationLevel.trim() !== '',
     workerIdentityConfirmed: assignment.workerIdentityId !== null,
     plannedStartDate: assignment.plannedStartDate,
     plannedEndDate: assignment.plannedEndDate,
@@ -2152,7 +2157,8 @@ function konkretisierungFuerEinsatz(
       activityDescription: assignment.activityDescription,
       siteId: assignment.siteId,
       supplierId: assignment.supplierId,
-      agreedRateCardItemId: assignment.agreedRateCardItemId,
+      customerId: assignment.customerId,
+      temporaryWorkAgreementId: assignment.temporaryWorkAgreementId,
       plannedStartDate: assignment.plannedStartDate,
       plannedEndDate: assignment.plannedEndDate,
       actualStartDate: start,
@@ -2161,31 +2167,35 @@ function konkretisierungFuerEinsatz(
       // datiert.
       createdAt: assignment.createdAt,
     },
-    rahmenvertrag: alsRahmenvertragszeile(assignment.agreedRateCardItem),
+    ueberlassungsvertrag: alsVertragszeile(assignment.temporaryWorkAgreement),
     titelDerAnfrage: assignment.demandRequest?.title ?? null,
     stufe: assignment.status === 'planned' || start !== null ? 'start' : 'anlage',
   })
 }
 
-/** Der Rahmenvertrag hinter der Preisposition (3.3) — der Weg aus K1. */
-function alsRahmenvertragszeile(position: {
-  readonly rateCard: {
-    readonly masterAgreement: {
-      readonly agreementNumber: string
-      readonly agreementType: string
-      readonly status: string
-      readonly supplierId: string | null
-      readonly validFrom: Date
-      readonly validTo: Date | null
-    }
-  }
-} | null): Rahmenvertragszeile | null {
-  if (position === null) return null
-  const vertrag = position.rateCard.masterAgreement
+/**
+ * Der Überlassungsvertrag des Einsatzes (3.3) — der Weg aus K1.
+ *
+ * **Berichtigt am 03.12.2026** (*Frage 62*): hier stand der Weg über die
+ * Preisposition zum Rahmenvertrag der Lieferantenseite, also zum Vertrag
+ * zwischen Betreiber und Lieferant. Die Kennzeichnung nach § 1 Abs. 1 Satz 5
+ * AÜG gehört in den Vertrag zwischen Verleiher und Entleiher.
+ */
+function alsVertragszeile(vertrag: {
+  readonly agreementNumber: string
+  readonly status: string
+  readonly designatedAsTemporaryWork: boolean
+  readonly customerId: string
+  readonly supplierId: string
+  readonly validFrom: Date
+  readonly validTo: Date | null
+} | null): Ueberlassungsvertragszeile | null {
+  if (vertrag === null) return null
   return {
     agreementNumber: vertrag.agreementNumber,
-    agreementType: vertrag.agreementType,
     status: vertrag.status,
+    designatedAsTemporaryWork: vertrag.designatedAsTemporaryWork,
+    customerId: vertrag.customerId,
     supplierId: vertrag.supplierId,
     validFrom: vertrag.validFrom,
     validTo: vertrag.validTo,
@@ -2532,8 +2542,12 @@ export interface NewAssignmentInput {
   readonly plannedEndDate: Date | null
   readonly weeklyHours: number
   readonly shiftModel: string | null
-  readonly agreedRateCardItemId: string
-  readonly customerRateCardItemId: string
+  /**
+   * Die Qualifikationsstufe des Einsatzes (3.7) — sie bestimmt zusammen mit dem
+   * Standort die Preisposition in der Preisanlage des Kunden (3.3). Ein **Satz**
+   * wird nicht übergeben: er gilt je Leistungstag.
+   */
+  readonly qualificationLevel: string
   readonly comparableWage: number | null
 }
 
@@ -2604,16 +2618,21 @@ export async function createAssignment(
     include: { permits: true, documents: true },
   })
 
-  // K1 aus 5.3.3: der Weg von der Preisposition zum Rahmenvertrag der
-  // Lieferantenseite (3.3). Fehlt die Preisposition, ist K1 **nicht prüfbar**
-  // und wirkt wie ein Treffer (5.0) — geraten wird nichts.
-  const preisposition =
-    input.agreedRateCardItemId === ''
-      ? null
-      : await prisma.rateCardItem.findUnique({
-          where: { id: input.agreedRateCardItemId },
-          include: { rateCard: { include: { masterAgreement: true } } },
-        })
+  // K1 aus 5.3.3: der **Überlassungsvertrag** zwischen dem Kunden der Anfrage
+  // und dem Lieferanten des Kandidaten (3.3). Fehlt er, ist K1 **nicht
+  // prüfbar** und wirkt wie ein Treffer (5.0) — geraten wird nichts.
+  //
+  // Gesucht wird der Vertrag, der den **geplanten Einsatzzeitraum** deckt; ein
+  // Vertrag, der erst nach dem Beginn anfängt, kennzeichnet diese Überlassung
+  // nicht.
+  const ueberlassungsvertrag = await prisma.temporaryWorkAgreement.findFirst({
+    where: {
+      customerId: submission.demandRequest.customerId,
+      supplierId: submission.candidate.supplierId,
+      validFrom: { lte: input.plannedStartDate },
+    },
+    orderBy: { validFrom: 'desc' },
+  })
 
   // P1 und P6 für den Einsatz, der **noch nicht** gespeichert ist: seine
   // vorgesehenen Tage gehen als eigene Zeile in die Kette (5.1.3, Schritt 6).
@@ -2668,8 +2687,9 @@ export async function createAssignment(
     submissionStatus: submission.status,
     supplierStatus: submission.candidate.supplier.status,
     activityDescription: input.activityDescription,
-    agreedRateCardItemPresent: input.agreedRateCardItemId !== '',
-    customerRateCardItemPresent: input.customerRateCardItemId !== '',
+    temporaryWorkAgreementActive:
+      ueberlassungsvertrag !== null && ueberlassungsvertrag.status === 'active',
+    qualificationLevelPresent: input.qualificationLevel.trim() !== '',
     workerIdentityConfirmed: submission.candidate.workerIdentityId !== null,
     plannedStartDate: input.plannedStartDate,
     plannedEndDate: input.plannedEndDate,
@@ -2706,14 +2726,14 @@ export async function createAssignment(
         activityDescription: input.activityDescription,
         siteId: submission.demandRequest.siteId,
         supplierId: submission.candidate.supplierId,
-        agreedRateCardItemId:
-          input.agreedRateCardItemId === '' ? null : input.agreedRateCardItemId,
+        customerId: submission.demandRequest.customerId,
+        temporaryWorkAgreementId: ueberlassungsvertrag?.id ?? null,
         plannedStartDate: input.plannedStartDate,
         plannedEndDate: input.plannedEndDate,
         actualStartDate: null,
         createdAt: evaluationDate,
       },
-      rahmenvertrag: alsRahmenvertragszeile(preisposition),
+      ueberlassungsvertrag: alsVertragszeile(ueberlassungsvertrag),
       titelDerAnfrage: submission.demandRequest.title,
       stufe: 'anlage',
     }).concretizationComplete,
@@ -2767,8 +2787,10 @@ export async function createAssignment(
           plannedEndDate: input.plannedEndDate,
           weeklyHours: input.weeklyHours,
           shiftModel: input.shiftModel,
-          agreedRateCardItemId: input.agreedRateCardItemId,
-          customerRateCardItemId: input.customerRateCardItemId,
+          // Der Vertrag ist Pflicht (3.7); fehlt er, hat der Übergang oben
+          // schon verweigert — die Vorbedingung verlangt ihn **aktiv**.
+          temporaryWorkAgreementId: ueberlassungsvertrag?.id ?? '',
+          qualificationLevel: input.qualificationLevel.trim(),
           currency: 'EUR',
           comparableWage,
           comparableWageCurrency: comparableWage === null ? null : 'EUR',
@@ -3456,8 +3478,13 @@ export interface StaffingFormOptions {
     readonly id: string
     readonly label: string
     readonly costCenters: readonly { readonly id: string; readonly label: string }[]
-    readonly supplierRateCardItems: readonly { readonly id: string; readonly label: string }[]
-    readonly customerRateCardItems: readonly { readonly id: string; readonly label: string }[]
+    /**
+     * Die Qualifikationsstufen der aktiven Preisanlage des Kunden (3.3).
+     * Gewählt wird die **Stufe**: welcher Satz gilt, entscheidet der
+     * Leistungstag (3.9) — eine hier gewählte Preisposition wäre nach der
+     * nächsten Preisrunde die falsche.
+     */
+    readonly qualificationLevels: readonly { readonly id: string; readonly label: string }[]
   }[]
 }
 
@@ -3513,24 +3540,32 @@ export async function loadStaffingFormOptions(
             where: { customerId: submission.demandRequest.customerId },
             orderBy: { costCenterNumber: 'asc' },
           })
-          // Die Preisliste hängt am Rahmenvertrag (3.3), und erst der benennt
-          // Kunde oder Lieferant — deshalb der Weg über `masterAgreement`.
-          const supplierItems = await prisma.rateCardItem.findMany({
+          // Die Preisanlage hängt am **Kundenvertrag** (3.3) und gilt für alle
+          // Lieferanten dieses Kunden gleich (*Frage 37*). Angeboten werden
+          // deshalb die **Qualifikationsstufen** der aktiven Anlage — nicht
+          // Preispositionen: welche Position gilt, entscheidet erst der
+          // Leistungstag (3.9).
+          const positionen = await prisma.rateCardItem.findMany({
             where: {
+              itemType: 'baseRate',
+              deactivatedAt: null,
               rateCard: {
-                rateCardScope: 'supplierRateCard',
-                masterAgreement: { supplierId: submission.candidate.supplierId },
+                status: 'active',
+                masterAgreement: {
+                  agreementType: 'customerAgreement',
+                  customerId: submission.demandRequest.customerId,
+                },
               },
             },
+            orderBy: { qualificationLevel: 'asc' },
           })
-          const customerItems = await prisma.rateCardItem.findMany({
-            where: {
-              rateCard: {
-                rateCardScope: 'customerRateCard',
-                masterAgreement: { customerId: submission.demandRequest.customerId },
-              },
-            },
-          })
+          const stufen = [
+            ...new Set(
+              positionen
+                .map((position) => position.qualificationLevel)
+                .filter((stufe): stufe is string => stufe !== null),
+            ),
+          ]
           return {
             id: submission.id,
             label: `${submission.submissionNumber} — ${submission.candidate.pseudonym} für ${submission.demandRequest.requestNumber} (${submission.demandRequest.customer.legalName}, ${submission.demandRequest.site.name})`,
@@ -3538,14 +3573,21 @@ export async function loadStaffingFormOptions(
               id: costCenter.id,
               label: `${costCenter.costCenterNumber} ${costCenter.name}`,
             })),
-            supplierRateCardItems: supplierItems.map((item) => ({
-              id: item.id,
-              label: `${item.qualificationLevel ?? item.itemType} ${item.hourlyRate?.toString() ?? ''} (Einkauf)`,
-            })),
-            customerRateCardItems: customerItems.map((item) => ({
-              id: item.id,
-              label: `${item.qualificationLevel ?? item.itemType} ${item.hourlyRate?.toString() ?? ''} (Verkauf)`,
-            })),
+            // Die Stufen der aktiven Preisanlage des Kunden, mit dem Satz zur
+            // Orientierung. Gewählt wird die **Stufe**, nicht der Satz: welcher
+            // Satz gilt, entscheidet der Leistungstag (3.3, 3.9).
+            qualificationLevels: stufen.map((stufe) => {
+              const position = positionen.find(
+                (eintrag) => eintrag.qualificationLevel === stufe,
+              )
+              return {
+                id: stufe,
+                label:
+                  position?.hourlyRate === null || position === undefined
+                    ? stufe
+                    : `${stufe} (zurzeit ${position.hourlyRate.toString()} je Stunde)`,
+              }
+            }),
           }
         }),
       )

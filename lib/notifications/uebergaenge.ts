@@ -51,8 +51,8 @@ export type Adressatenschluessel =
   | 'offeneStufe'
   /** „an die erfassende Seite" (4.4, `rejected`). */
   | 'erfassendeSeite'
-  /** „an `KE` bzw. `LD`", „an die Gegenseite" (4.5). */
-  | 'gegenseite'
+  /** „an `KE` bzw. `LD`", „an beide Parteien" (4.5). */
+  | 'beideParteien'
   /** „an die beanstandende Seite" (4.5, `disputed` → `inReview`). */
   | 'beanstandendeSeite'
   /** „an den Einsteller" (5.4, Nachweis). */
@@ -446,7 +446,7 @@ export const UEBERGANGSKATALOG: Katalog = {
     markCorrected: {
       // 4.4: „Benachrichtigung an `KE` bzw. `LD`". Anders als beim Beleg (4.5)
       // hat ein Journal keine Seite: die Nebenwirkung nennt die Stornierung der
-      // Belegpositionen, die auf ihm beruhen — und das sind die der Verkaufs-
+      // Aufstellungspositionen, die auf ihm beruhen — und das sind die der Verkaufs-
       // **und** der Einkaufsseite. „bzw." heißt hier also beide, je nachdem,
       // welche Belege es gibt; adressierbar ist, wer eine Organisation im
       // Vorgang hat.
@@ -470,15 +470,17 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
   },
 
-  /* --- 4.5.2 Abrechnungsbeleg ------------------------------------- */
-  billingDocument: {
+  /* --- 4.5.2 Abrechnungsaufstellung ------------------------------- */
+  billingStatement: {
     create: {
       ereignis: 'ist erstellt',
       adressaten: [],
       ohneNachricht:
-        '4.5.2 nennt die Nachricht an `MD` nur für **Einkauf B** — die Variante, ' +
-        'in der der Lieferant die Rechnung einreicht. Sie ist nicht umgesetzt ' +
-        '(3.9); in Verkauf und Einkauf A erstellt der Betreiber selbst.',
+        '4.5.2 nennt zur Anlage keine Nachricht: der Betreiber erstellt die ' +
+        'Aufstellung selbst, und die Parteien erfahren sie mit der Freigabe. ' +
+        'Die Variante, in der der Lieferant eine Rechnung einreicht, ist mit ' +
+        'dem Umbau ganz entfallen (*Frage 62*) — seine Rechnung schreibt er ' +
+        'außerhalb des Systems (1.2).',
       specReference: 'SPEC 4.5.2',
     },
     review: {
@@ -491,15 +493,10 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
     release: {
       ereignis: 'ist freigegeben',
-      adressaten: [INFO('gegenseite')],
+      adressaten: [INFO('beideParteien')],
       specReference: 'SPEC 4.5.2',
     },
-    disputeBySales: {
-      ereignis: 'ist beanstandet',
-      adressaten: [INFO('MD')],
-      specReference: 'SPEC 4.5.2',
-    },
-    disputeByPurchase: {
+    dispute: {
       ereignis: 'ist beanstandet',
       adressaten: [INFO('MD')],
       specReference: 'SPEC 4.5.2',
@@ -508,9 +505,10 @@ export const UEBERGANGSKATALOG: Katalog = {
       ereignis: 'ist bestätigt',
       adressaten: [],
       ohneNachricht:
-        '4.5.2 nennt bei der Bestätigung den Abschluss des Belegs und die ' +
-        'Übergabe an ein Fremdsystem (*offene Frage 7*) — keine Nachricht. Der ' +
-        'Betreiber sieht den Beleg ohnehin.',
+        '4.5.2 nennt bei der Bestätigung den Abschluss der Aufstellung — keine ' +
+        'Nachricht. Der Betreiber sieht sie ohnehin, und eine Übergabe an ein ' +
+        'Fremdsystem gibt es nicht: die Schnittstellen aus *Frage 7* enden bei ' +
+        'der Rechnungsvorschau.',
       specReference: 'SPEC 4.5.2',
     },
     clarify: {
@@ -520,7 +518,7 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
     cancel: {
       ereignis: 'ist storniert',
-      adressaten: [INFO('gegenseite')],
+      adressaten: [INFO('beideParteien')],
       specReference: 'SPEC 4.5.2',
     },
   },
@@ -687,12 +685,15 @@ function rollen(schluessel: Adressatenschluessel, lage: Vorgangslage): readonly 
       return lage.beanstandendeSeite == null ? [] : [lage.beanstandendeSeite]
     case 'einsteller':
       return lage.einsteller == null ? [] : [lage.einsteller]
-    case 'gegenseite':
-      // „an `KE` bzw. `LD`": `KE` auf der Verkaufs-, `LD` auf der
-      // Einkaufsseite (4.5). Ohne Seite ist die Gegenseite nicht bestimmbar.
-      if (lage.richtung === 'sales') return ['KE']
-      if (lage.richtung === 'purchase') return ['LD']
-      return []
+    case 'beideParteien':
+      // „an `KE` **und** `LD`" (4.5.2): beide sehen dieselbe Aufstellung — der
+      // Lieferant als Rechnungsvorschau, der Kunde in seiner Prüfliste (3.9).
+      //
+      // Vor dem Umbau (*Frage 62*) stand hier „die Gegenseite", und die
+      // **Belegseite** bestimmte, wer gemeint war: `KE` auf der Verkaufs-,
+      // `LD` auf der Einkaufsseite. Mit den Seiten ist diese Unterscheidung
+      // entfallen, und mit ihr der Fall „ohne Seite nicht bestimmbar".
+      return ['KE', 'LD']
     default:
       return [schluessel]
   }

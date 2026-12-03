@@ -98,9 +98,10 @@ function rateCardRef(options: Partial<ResourceRef> = {}): ResourceRef {
     type: 'rateCard',
     tenantId: OPERATOR_TENANT,
     tenantType: 'operator',
-    rateCardScope: 'supplierRateCard',
-    supplierTenantId: SUPPLIER_TENANT,
-    disclosedToTenantIds: [SUPPLIER_TENANT],
+    // Die Preisanlage gehört dem **Kunden** und ist beiden Parteien
+    // offengelegt ([48], 3.3) — es gibt keine zwei Preisseiten mehr (1.2).
+    customerTenantId: CUSTOMER_TENANT,
+    disclosedToTenantIds: [CUSTOMER_TENANT, SUPPLIER_TENANT],
     ...options,
   }
 }
@@ -178,21 +179,26 @@ describe('Zwischen Lieferanten gibt es keinen Einblick (2.3)', () => {
     expect(decision.allowed).toBe(true)
   })
 
-  it('ein Lieferant liest die Kundenpreisliste nie ([42])', () => {
+  it('ein Lieferant mit aktivem Überlassungsvertrag liest die Preisanlage des Kunden ([48])', () => {
+    // **Geändert am 03.12.2026** (*Frage 62*): bis dahin sah der Lieferant die
+    // Kundenpreisliste nie ([42]). Es gibt nur einen Satz je Qualifikation, und
+    // der Verleiher stellt ihn in Rechnung — er darf ihn nicht erst auf der
+    // Rechnung erfahren.
+    const decision = checkPermission(subject('supplierCoordinator'), 'read', rateCardRef())
+    expect(decision.allowed).toBe(true)
+  })
+
+  it('ein Lieferant ohne Überlassungsvertrag bei diesem Kunden sieht sie nicht ([48])', () => {
     const decision = checkPermission(
       subject('supplierCoordinator'),
       'read',
-      rateCardRef({
-        rateCardScope: 'customerRateCard',
-        customerTenantId: CUSTOMER_TENANT,
-        disclosedToTenantIds: [CUSTOMER_TENANT, SUPPLIER_TENANT],
-      }),
+      rateCardRef({ disclosedToTenantIds: [CUSTOMER_TENANT] }),
     )
     expect(decision.allowed).toBe(false)
   })
 })
 
-describe('Der Kunde sieht keine Einkaufskonditionen (3.3, [18], [41])', () => {
+describe('Der Kunde sieht den Verrechnungssatz des Angebots nicht (3.3, [18])', () => {
   it('KB liest die fachlichen Inhalte des Angebots, aber nicht den Verrechnungssatz', () => {
     const decision = checkPermission(subject('demandOwner'), 'read', offerRef())
     expect(decision.allowed).toBe(true)
@@ -204,33 +210,17 @@ describe('Der Kunde sieht keine Einkaufskonditionen (3.3, [18], [41])', () => {
     expect(shows(visible, 'rateDeviationReason')).toBe(false)
   })
 
-  it('KE liest die Einkaufspreisliste nicht ([41] verlangt die Kundenseite)', () => {
+  it('KE liest die Preisanlage des eigenen Kunden ([48])', () => {
     const decision = checkPermission(subject('procurementController'), 'read', rateCardRef())
-    expect(decision.allowed).toBe(false)
-  })
-
-  it('KE liest die Kundenpreisliste des eigenen Kunden', () => {
-    const decision = checkPermission(
-      subject('procurementController'),
-      'read',
-      rateCardRef({
-        rateCardScope: 'customerRateCard',
-        customerTenantId: CUSTOMER_TENANT,
-        supplierTenantId: undefined,
-        disclosedToTenantIds: [CUSTOMER_TENANT],
-      }),
-    )
     expect(decision.allowed).toBe(true)
   })
 
-  it('KE liest die Kundenpreisliste eines anderen Kunden nicht', () => {
+  it('KE liest die Preisanlage eines anderen Kunden nicht (2.3)', () => {
     const decision = checkPermission(
       subject('procurementController'),
       'read',
       rateCardRef({
-        rateCardScope: 'customerRateCard',
         customerTenantId: OTHER_CUSTOMER_TENANT,
-        supplierTenantId: undefined,
         disclosedToTenantIds: [OTHER_CUSTOMER_TENANT],
       }),
     )

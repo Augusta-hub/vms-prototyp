@@ -359,8 +359,7 @@ export default async function StammdatenPage({
         data.rateCards.map((rateCard) => (
           <div key={rateCard.id}>
             <h3>
-              <Wert value={rateCard.fields.rateCardNumber} /> —{' '}
-              <Wert value={rateCard.fields.rateCardScope} /> für{' '}
+              <Wert value={rateCard.fields.rateCardNumber} /> für{' '}
               <Wert value={rateCard.fields.counterparty} /> (
               <Wert value={rateCard.fields.status} />)
             </h3>
@@ -371,7 +370,6 @@ export default async function StammdatenPage({
                   <th>Qualifikationsstufe</th>
                   <th>Verrechnungssatz</th>
                   <th>Zuschlagswert</th>
-                  <th>Mindestabrechnung</th>
                 </tr>
               </thead>
               <tbody>
@@ -388,9 +386,6 @@ export default async function StammdatenPage({
                     </td>
                     <td>
                       <Wert value={item.fields.premiumValue} />
-                    </td>
-                    <td>
-                      <Wert value={item.fields.minimumHours} />
                     </td>
                   </tr>
                 ))}

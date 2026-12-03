@@ -712,12 +712,14 @@ export function bestehtArbeitsverhaeltnisAmErstenTag(eingabe: {
   }
 }
 
-/** Der Rahmenvertrag der Lieferantenseite, wie K1 ihn braucht (SPEC 3.3). */
-export interface Rahmenvertragszeile {
+/** Der Überlassungsvertrag, wie K1 ihn braucht (SPEC 3.3, 5.3.3). */
+export interface Ueberlassungsvertragszeile {
   readonly agreementNumber: string
-  readonly agreementType: string
   readonly status: string
-  readonly supplierId: string | null
+  /** Die Bezeichnung als Arbeitnehmerüberlassung (§ 1 Abs. 1 Satz 5 AÜG). */
+  readonly designatedAsTemporaryWork: boolean
+  readonly customerId: string
+  readonly supplierId: string
   readonly validFrom: Date
   readonly validTo: Date | null
 }
@@ -730,8 +732,8 @@ export interface Konkretisierungsstand {
   readonly offeneKriterien: readonly string[]
   /** Kriterien, die aus Datenmangel nicht prüfbar sind (5.0). */
   readonly nichtPruefbareKriterien: readonly string[]
-  /** Laufzeitende des Rahmenvertrags, wenn es vor dem Einsatzende liegt. */
-  readonly rahmenvertragEndetAm: Date | null
+  /** Laufzeitende des Überlassungsvertrags, wenn es vor dem Einsatzende liegt. */
+  readonly vertragEndetAm: Date | null
   readonly meldung: string
 }
 
@@ -754,14 +756,15 @@ export function konkretisierungsstand(eingabe: {
     readonly activityDescription: string
     readonly siteId: string | null
     readonly supplierId: string
-    readonly agreedRateCardItemId: string | null
+    readonly customerId: string
+    readonly temporaryWorkAgreementId: string | null
     readonly plannedStartDate: Date | null
     readonly plannedEndDate: Date | null
     readonly actualStartDate: Date | null
     readonly createdAt: Date | null
   }
-  /** Über `agreedRateCardItemRef` → `rateCard.masterAgreementRef` (3.3). */
-  readonly rahmenvertrag: Rahmenvertragszeile | null
+  /** Über `temporaryWorkAgreementRef` (3.3) — der Vertrag der beiden Parteien. */
+  readonly ueberlassungsvertrag: Ueberlassungsvertragszeile | null
   /** `demandRequest.title`; `null`, wenn der Einsatz ohne Anfrage entstand. */
   readonly titelDerAnfrage: string | null
   /** `start`, sobald die Überlassung begonnen hat — dann gilt auch K5. */
@@ -773,22 +776,25 @@ export function konkretisierungsstand(eingabe: {
 
   const ergebnis = pruefeKonkretisierung(
     {
-      preisposition: einsatz.agreedRateCardItemId,
-      rahmenvertrag:
-        eingabe.rahmenvertrag === null
+      ueberlassungsvertragRef: einsatz.temporaryWorkAgreementId,
+      ueberlassungsvertrag:
+        eingabe.ueberlassungsvertrag === null
           ? null
           : {
-              bezeichnung: eingabe.rahmenvertrag.agreementNumber,
-              art: eingabe.rahmenvertrag.agreementType,
-              status: eingabe.rahmenvertrag.status,
-              gegenpartei: eingabe.rahmenvertrag.supplierId,
-              laufzeitVon: alsTag(eingabe.rahmenvertrag.validFrom),
+              bezeichnung: eingabe.ueberlassungsvertrag.agreementNumber,
+              status: eingabe.ueberlassungsvertrag.status,
+              bezeichnetAlsUeberlassung:
+                eingabe.ueberlassungsvertrag.designatedAsTemporaryWork,
+              entleiher: eingabe.ueberlassungsvertrag.customerId,
+              verleiher: eingabe.ueberlassungsvertrag.supplierId,
+              laufzeitVon: alsTag(eingabe.ueberlassungsvertrag.validFrom),
               laufzeitBis:
-                eingabe.rahmenvertrag.validTo === null
+                eingabe.ueberlassungsvertrag.validTo === null
                   ? null
-                  : alsTag(eingabe.rahmenvertrag.validTo),
+                  : alsTag(eingabe.ueberlassungsvertrag.validTo),
             },
       lieferant: einsatz.supplierId,
+      kunde: einsatz.customerId,
       kandidat: einsatz.candidateId,
       taetigkeit: einsatz.activityDescription,
       titelDerAnfrage: titel,
@@ -818,7 +824,7 @@ export function konkretisierungsstand(eingabe: {
     concretizationComplete: ergebnis.offen.length === 0,
     offeneKriterien: ergebnis.offen,
     nichtPruefbareKriterien: ergebnis.nichtPruefbar,
-    rahmenvertragEndetAm: alsDatum(ergebnis.laufzeitendeImEinsatz),
+    vertragEndetAm: alsDatum(ergebnis.laufzeitendeImEinsatz),
     meldung: ergebnis.meldung,
   }
 }

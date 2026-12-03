@@ -80,9 +80,21 @@ export interface AssignmentFacts {
   readonly supplierStatus: 'onboarding' | 'active' | 'blocked' | 'inactive'
   /** Eigene Tätigkeitsbeschreibung des Einsatzes (3.7, 5.3.3). */
   readonly activityDescription: string
-  /** Preisposition beider Seiten vereinbart (3.7): Einkaufs- und Verkaufsseite. */
-  readonly agreedRateCardItemPresent: boolean
-  readonly customerRateCardItemPresent: boolean
+  /**
+   * Der **Überlassungsvertrag** ist gesetzt und aktiv (3.7, 4.8.2) — der
+   * Einsatz ist seine Konkretisierung (§ 1 Abs. 1 Satz 6 AÜG).
+   *
+   * Vor dem Umbau (*Frage 62*) stand hier „Preisposition beider Seiten
+   * vereinbart". Der Einsatz speichert keinen Satz mehr: eine Preisrunde gilt
+   * ab Stichtag für alle Einsätze, und der Satz wird je Leistungstag aus der
+   * Preisanlage des Kunden aufgelöst (3.3, 3.9).
+   */
+  readonly temporaryWorkAgreementActive: boolean
+  /**
+   * Die **Qualifikationsstufe** ist gesetzt (3.7) — sie bestimmt zusammen mit
+   * dem Standort die Preisposition.
+   */
+  readonly qualificationLevelPresent: boolean
   /**
    * Bestätigte Personenidentität vorhanden (3.7: Pflicht ab `planned`). Ein
    * nur **vorgeschlagener** Treffer genügt nicht (3.6, Entscheidung zu
@@ -199,10 +211,13 @@ const TRANSITIONS = {
           facts.activityDescription.trim() !== '' && facts.plannedStartDate !== null,
       },
       {
-        description: 'Vereinbarte Preisposition beider Seiten (3.7): Einkauf und Verkauf.',
+        description:
+          'Ein **aktiver Überlassungsvertrag** zwischen Kunde und Lieferant und eine gesetzte ' +
+          'Qualifikationsstufe (3.7, 3.3). Der Einsatz ist die Konkretisierung des Vertrags ' +
+          '(§ 1 Abs. 1 Satz 6 AÜG); die Stufe bestimmt den Satz, gespeichert wird er nicht.',
         specReference: 'SPEC 4.3.1, — → planned; 3.3, 3.7',
         isSatisfied: (facts) =>
-          facts.agreedRateCardItemPresent && facts.customerRateCardItemPresent,
+          facts.temporaryWorkAgreementActive && facts.qualificationLevelPresent,
       },
       {
         description:

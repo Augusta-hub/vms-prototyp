@@ -43,7 +43,7 @@ function facts(overrides: Partial<BillingPeriodFacts> = {}): BillingPeriodFacts 
     rangeOrdered: true,
     noOverlappingOpenPeriod: true,
     undecidedTimesheets: 0,
-    unfinishedDocuments: 0,
+    unfinishedStatements: 0,
     evaluationDate: TODAY,
     ...overrides,
   }
@@ -184,7 +184,7 @@ describe('Schließen (open → closed, SPEC 4.5.1)', () => {
       currentStatus: 'open',
       subject: subject('operatorCoordinator'),
       resource: periodResource('open'),
-      facts: facts({ unfinishedDocuments: 1 }),
+      facts: facts({ unfinishedStatements: 1 }),
     })
     expect(outcome.applied).toBe(false)
   })

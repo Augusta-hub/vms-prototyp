@@ -25,7 +25,7 @@ export const NOTIFICATION_TRIGGER_LABELS: Readonly<Record<string, string>> = {
   interruptionThreshold: 'N6 — Unterbrechung über drei Monate (5.1.4)',
   timesheetNotSubmitted: 'Stundenjournal nicht eingereicht (2.4)',
   timesheetNotApproved: 'Stundenjournal nicht genehmigt vor Periodenschluss (2.4)',
-  billingDocumentDisputed: 'Abrechnungsbeleg beanstandet und nicht geklärt (2.4)',
+  billingStatementDisputed: 'Abrechnungsbeleg beanstandet und nicht geklärt (2.4)',
   statusTransition: 'Statuswechsel (Kapitel 4)',
   ruleWarning: 'Warnung aus der Prüfung zum Übergang (4.7)',
   nightlyRunMissed: 'Nächtlicher Lauf ausgeblieben (5.5.1)',

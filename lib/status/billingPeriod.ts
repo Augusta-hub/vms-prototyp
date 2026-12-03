@@ -4,7 +4,7 @@
  *
  * Zwei Zustände, ein Übergang: `open` → `closed`. Das ist kein armes Modell,
  * sondern ein scharfes — die Periode ist der **Rahmen**, in dem Zeiten und
- * Belege entstehen, und sie hat genau zwei Lagen: sie nimmt auf, oder sie ist
+ * Aufstellungen entstehen, und sie hat genau zwei Lagen: sie nimmt auf, oder sie ist
  * zu.
  *
  * **Warum das Öffnen ein Übergang und keine Anlage ist.** 4.5.1 nennt in der
@@ -61,8 +61,8 @@ export interface BillingPeriodFacts {
   // — Schließen (4.5.1, open → closed) —
   /** Journale der Periode in `recorded`, `submitted` oder `inApproval` (4.4). */
   readonly undecidedTimesheets: number
-  /** Belege der Periode, die nicht in `released`, `confirmed` oder `cancelled` stehen. */
-  readonly unfinishedDocuments: number
+  /** Aufstellungen der Periode, die nicht in `released`, `confirmed` oder `cancelled` stehen. */
+  readonly unfinishedStatements: number
 
   /** Stichtag des Vorgangs (5.0) — hier der Tag des Schlusses. */
   readonly evaluationDate: Date
@@ -91,11 +91,11 @@ const allTimesheetsDecided: BillingPeriodPrecondition = {
 }
 
 /**
- * Jeder Beleg der Periode ist abgegeben, bestätigt oder storniert (4.5.1).
+ * Jede Aufstellung der Periode ist abgegeben, bestätigt oder storniert (4.5.1).
  *
- * Ein Beleg in `created`, `inReview` oder `disputed` ist noch nicht aus der
+ * Eine Aufstellung in `created`, `inReview` oder `disputed` ist noch nicht aus der
  * Hand: `created` und `inReview` sind nicht abgegeben, `disputed` ist
- * widersprochen. Eine Periode mit einem solchen Beleg zu schließen hieße, den
+ * widersprochen. Eine Periode mit einer solchen Aufstellung zu schließen hieße, den
  * Vorgang offen zu lassen und ihm die Grundlage zu nehmen — denn in einer
  * geschlossenen Periode entsteht kein Nachbeleg mehr (4.5.2).
  */
@@ -104,7 +104,7 @@ const allDocumentsFinished: BillingPeriodPrecondition = {
     'Jeder Abrechnungsbeleg der Periode steht auf „freigegeben", „bestätigt" oder ' +
     '„storniert" (4.5.2).',
   specReference: 'SPEC 4.5.1, open → closed',
-  isSatisfied: (facts) => facts.unfinishedDocuments === 0,
+  isSatisfied: (facts) => facts.unfinishedStatements === 0,
 }
 
 const TRANSITIONS = {

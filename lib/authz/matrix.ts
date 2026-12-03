@@ -137,19 +137,41 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     supplierAdmin: { read: [40] },
   },
 
-  // | Preisliste, Preisposition (3.3)
-  // | MA: A L Ä S X | MD: L | KB: – | KG: L[8] | KE: L[2] L[41] |
-  // | LD: L[9] L[42] | LA: L[9] L[42] | AN: – |
+  // | Preisanlage, Preisposition (3.3)
+  // | MA: A L Ä S X | MD: L | KB: – | KG: L[8] | KE: L[2] L[48] |
+  // | LD: L[48] | LA: L[48] | AN: – |
   //
   // Zwei Fußnoten an derselben Operation gelten **beide**: die Zelle trägt sie
   // als Liste, und check.ts verlangt jede einzeln.
+  //
+  // **Geändert am 03.12.2026** (*Frage 62*): [41] und [42] trennten Kunden-
+  // von Einkaufspreisliste und sind gegenstandslos. [48] tritt an ihre Stelle
+  // und öffnet die Anlage für **beide** Parteien — es gibt einen Satz je
+  // Qualifikation, und keine Partei darf ihn erst auf der Rechnung erfahren.
+  // Bei `LD` und `LA` entfällt [9] (die Beauftragung), weil [48] dasselbe
+  // genauer prüft: den aktiven Überlassungsvertrag bei diesem Kunden.
   rateCard: {
     operatorAdmin: MA_FULL,
     operatorCoordinator: { read: [] },
     approver: { read: [8] },
-    procurementController: { read: [2, 41] },
-    supplierCoordinator: { read: [9, 42] },
-    supplierAdmin: { read: [9, 42] },
+    procurementController: { read: [2, 48] },
+    supplierCoordinator: { read: [48] },
+    supplierAdmin: { read: [48] },
+  },
+
+  // | Überlassungsvertrag (3.3)
+  // | MA: A L Ä S X | MD: L | KB: – | KG: – | KE: L[2] S[49] |
+  // | LD: L[49] S[49] | LA: L[49] S[49] | AN: – |
+  //
+  // Die beiden Parteien tragen **ihre eigene Freigabe** — den einen
+  // Statuswechsel, den 4.8.2 ihnen zuweist (4.8.2, [49]). Anlegen, ändern und
+  // kündigen bleibt beim Betreiber: es ist ihr Vertrag, aber sein Verfahren.
+  temporaryWorkAgreement: {
+    operatorAdmin: MA_FULL,
+    operatorCoordinator: { read: [] },
+    procurementController: { read: [2, 49], transition: [49] },
+    supplierCoordinator: { read: [49], transition: [49] },
+    supplierAdmin: { read: [49], transition: [49] },
   },
 
   // | Tarifzuordnung (3.3)
@@ -387,11 +409,11 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     supplierCoordinator: { read: [9] },
   },
 
-  // | Abrechnungsbeleg, Belegposition (3.9)
+  // | Abrechnungsbeleg, Aufstellungsposition (3.9)
   // | MA: A L Ä S X | MD: A L S[30] | KB: – | KG: – | KE: L[2] S[31] |
   // | LD: L[7] S[32] | LA: L[7] | AN: – |
   //
-  // Die Belegposition teilt diese Zeile (4.5, Satz 2). Drei Dinge sind an ihr
+  // Die Aufstellungsposition teilt diese Zeile (4.5, Satz 2). Drei Dinge sind an ihr
   // bemerkenswert, und alle drei sind Absicht:
   //
   //  - **`MD` trägt kein `Ä`.** Eine inhaltliche Änderung kann nur `MA`
@@ -405,7 +427,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   //    (Entscheidung zu *Frage 6*) legt der Lieferant keinen Beleg an ([32]);
   //    Variante B würde hier ein `A[7]` verlangen und ist nicht umgesetzt
   //    (4.5.2).
-  billingDocument: {
+  billingStatement: {
     operatorAdmin: MA_FULL,
     operatorCoordinator: { create: [], read: [], transition: [30] },
     procurementController: { read: [2], transition: [31] },

@@ -25,7 +25,7 @@
  *    ist Information bzw. Warnung.
  *  - `anlage` (Q45) — K1 bis K4. Fehlt eines, ist der Weg offen und zumutbar:
  *    das Feld wird nachgetragen.
- *  - `start` (Q46) — K5 **und** K1 bis K4 erneut, weil sich Rahmenvertrag und
+ *  - `start` (Q46) — K5 **und** K1 bis K4 erneut, weil sich der Überlassungsvertrag und die
  *    Felder zwischen Anlage und Start geändert haben können. Dies ist der
  *    letzte Zeitpunkt, an dem die Prüfung etwas verhindern kann: nach dem
  *    ersten Überlassungstag ist der Verstoß nicht mehr heilbar.
@@ -50,28 +50,45 @@ export const KRITERIEN = {
 export type Kriterium = keyof typeof KRITERIEN
 
 /**
- * Der Rahmenvertrag, auf den der Einsatz zurückgeführt wird (K1). Der Weg führt
- * über `assignment.agreedRateCardItemRef` → `rateCard.masterAgreementRef`
- * (3.3); dieses Modul bekommt das Ergebnis, nicht den Weg.
+ * Der **Überlassungsvertrag**, auf den der Einsatz zurückgeführt wird (K1).
+ *
+ * **Berichtigt am 03.12.2026** (*Frage 62*). Bis dahin prüfte K1 einen „aktiven
+ * Überlassungsvertrag" über den Weg
+ * `assignment.agreedRateCardItemRef` → `rateCard.masterAgreementRef` — also den
+ * Vertrag zwischen **Betreiber und Lieferant**. Das war rechtlich falsch
+ * verankert: § 1 Abs. 1 Satz 5 AÜG verlangt die ausdrückliche Bezeichnung als
+ * Arbeitnehmerüberlassung im Verhältnis **Verleiher ↔ Entleiher**, und ein
+ * Organisationsvertrag des Betreibers kann sie nicht tragen, weil der Betreiber
+ * nicht überlässt (1.2). Der Weg führt jetzt über
+ * `assignment.temporaryWorkAgreementRef` (3.3); dieses Modul bekommt das
+ * Ergebnis, nicht den Weg.
  */
-export interface Rahmenvertrag {
+export interface Ueberlassungsvertrag {
   readonly bezeichnung: string | null
-  /** `agreementType` (3.3) — K1 verlangt `supplierAgreement`. */
-  readonly art: string | null
-  /** `status` (3.3) — K1 verlangt `active`. */
+  /** `status` (3.3, 4.8.2) — K1 verlangt `active`. */
   readonly status: string | null
-  /** Gegenpartei; K1 verlangt `assignment.supplierRef`. */
-  readonly gegenpartei: string | null
+  /**
+   * `designatedAsTemporaryWork` (3.3) — die Bezeichnung **selbst**. Ein aktiver
+   * Vertrag ohne sie kennzeichnet nichts; das Feld ist der Kern von K1 und
+   * nicht eine Nebenbedingung.
+   */
+  readonly bezeichnetAlsUeberlassung: boolean | null
+  /** Entleiher; K1 verlangt `assignment.customerRef`. */
+  readonly entleiher: string | null
+  /** Verleiher; K1 verlangt `assignment.supplierRef`. */
+  readonly verleiher: string | null
   readonly laufzeitVon: Tag | null
   readonly laufzeitBis: Tag | null
 }
 
 export interface Konkretisierungslage {
-  /** `agreedRateCardItemRef` (3.7). Ohne sie ist K1 **nicht prüfbar**. */
-  readonly preisposition: string | null
-  readonly rahmenvertrag: Rahmenvertrag | null
-  /** Der Lieferant des Einsatzes (`supplierRef`, 3.7) — Gegenpartei nach K1. */
+  /** `temporaryWorkAgreementRef` (3.7). Ohne ihn ist K1 **nicht prüfbar**. */
+  readonly ueberlassungsvertragRef: string | null
+  readonly ueberlassungsvertrag: Ueberlassungsvertrag | null
+  /** Der Lieferant des Einsatzes (`supplierRef`, 3.7) — Verleiher nach K1. */
   readonly lieferant: string | null
+  /** Der Kunde des Einsatzes (`customerRef`, 3.7) — Entleiher nach K1. */
+  readonly kunde: string | null
   /** `candidateRef` (3.7) — K2. */
   readonly kandidat: string | null
   /** `activityDescription` am Einsatz bzw. an der Anfrage (3.7) — K3. */
@@ -128,7 +145,7 @@ export interface Konkretisierungsergebnis {
   readonly nichtPruefbar: readonly Kriterium[]
   readonly treffer: boolean
   /**
-   * Der Rahmenvertrag endet **vor** dem geplanten Ende des Einsatzes: Warnung
+   * Der Überlassungsvertrag endet **vor** dem geplanten Ende des Einsatzes: Warnung
    * mit Nennung des Enddatums, nicht Sperre — die Kennzeichnung lag bei Beginn
    * vor, und der Vertrag kann verlängert werden (5.3.3, Grenzfall).
    */
@@ -169,10 +186,10 @@ export function pruefeKonkretisierung(
   const vermerke: string[] = []
   if (laufzeitendeImEinsatz !== null) {
     vermerke.push(
-      `Der Rahmenvertrag endet am ${laufzeitendeImEinsatz} und damit vor dem geplanten Ende des ` +
+      `Der Überlassungsvertrag endet am ${laufzeitendeImEinsatz} und damit vor dem geplanten Ende des ` +
         'Einsatzes. Das Ergebnis ist eine Warnung mit Nennung des Enddatums, keine Sperre: die ' +
         'Kennzeichnung lag bei Beginn vor, und der Vertrag kann verlängert werden (SPEC 5.3.3, ' +
-        'Grenzfall „Rahmenvertrag läuft im Einsatzzeitraum ab").',
+        'Grenzfall „Überlassungsvertrag läuft im Einsatzzeitraum ab").',
     )
   }
   if (stufe !== 'anfrage' && !lage.mitAnfrage) {
@@ -185,7 +202,8 @@ export function pruefeKonkretisierung(
   }
   if (stufe === 'start') {
     vermerke.push(
-      'K1 bis K4 werden am Einsatzstart erneut geprüft: Rahmenvertrag und Felder können sich ' +
+      'K1 bis K4 werden am Einsatzstart erneut geprüft: der Überlassungsvertrag und die ' +
+      'Felder können sich ' +
         'zwischen Anlage und Start geändert haben (SPEC 5.3.3, Nr. 3).',
     )
   }
@@ -218,48 +236,55 @@ export function pruefeKonkretisierung(
 /* ------------------------------------------------------------------ */
 
 /**
- * K1 — Kennzeichnung: der Einsatz ist auf einen **aktiven Rahmenvertrag der
- * Lieferantenseite** zurückzuführen, dessen Laufzeit den Prüfzeitraum deckt.
+ * K1 — Kennzeichnung: der Einsatz ist auf einen **aktiven Überlassungsvertrag**
+ * zwischen seinem Kunden und seinem Lieferanten zurückzuführen, der die
+ * Überlassung ausdrücklich als Arbeitnehmerüberlassung bezeichnet und dessen
+ * Laufzeit den Prüfzeitraum deckt.
  *
- * Ohne `agreedRateCardItemRef` ist K1 **nicht prüfbar**: das Feld ist in 3.7
+ * Ohne `temporaryWorkAgreementRef` ist K1 **nicht prüfbar**: das Feld ist in 3.7
  * Pflicht, sein Fehlen ist ein Datenfehler und wirkt nach 5.0 wie ein Treffer
- * (5.3.3, Grenzfall „Fehlende Preisposition").
+ * (5.3.3, Grenzfall „Fehlender Überlassungsvertrag").
  */
 function pruefeK1(lage: Konkretisierungslage): Kriteriumsbefund {
   const rahmen = { kriterium: 'K1' as const, bezeichnung: KRITERIEN.K1 }
 
-  if (lage.preisposition === null) {
+  if (lage.ueberlassungsvertragRef === null) {
     return {
       ...rahmen,
       erfuellt: null,
-      feld: 'agreedRateCardItemRef',
+      feld: 'temporaryWorkAgreementRef',
       grund:
-        'Ohne vereinbarte Preisposition führt kein Weg zum Rahmenvertrag ' +
-        '(`agreedRateCardItemRef` → `rateCard.masterAgreementRef`, SPEC 3.3). Das Feld ist in ' +
-        '3.7 Pflicht: der Fall ist ein Datenfehler und wirkt wie ein Treffer (SPEC 5.0).',
+        'Ohne Überlassungsvertrag führt kein Weg zur Kennzeichnung ' +
+        '(`temporaryWorkAgreementRef`, SPEC 3.3). Das Feld ist in 3.7 Pflicht: der Fall ist ein ' +
+        'Datenfehler und wirkt wie ein Treffer (SPEC 5.0).',
     }
   }
 
-  const vertrag = lage.rahmenvertrag
+  const vertrag = lage.ueberlassungsvertrag
   if (vertrag === null) {
     return {
       ...rahmen,
       erfuellt: false,
-      feld: 'masterAgreementRef',
+      feld: 'temporaryWorkAgreementRef',
       grund:
-        'Zur Preisposition ist kein Rahmenvertrag der Lieferantenseite auffindbar. Ohne ihn ' +
-        'fehlt die Kennzeichnung der Überlassung (§ 1 Abs. 1 Satz 5 AÜG).',
+        'Zum Einsatz ist kein Überlassungsvertrag auffindbar. Ohne ihn fehlt die Kennzeichnung ' +
+        'der Überlassung (§ 1 Abs. 1 Satz 5 AÜG) und die vertragliche Grundlage überhaupt ' +
+        '(§ 12 AÜG).',
     }
   }
 
-  if (vertrag.art !== null && vertrag.art !== 'supplierAgreement') {
+  // Der Kern von K1: die Bezeichnung selbst. Ein aktiver Vertrag ohne sie
+  // kennzeichnet nichts — und § 9 Abs. 1 Nr. 1a AÜG knüpft die Rechtsfolge
+  // genau daran.
+  if (vertrag.bezeichnetAlsUeberlassung !== true) {
     return {
       ...rahmen,
       erfuellt: false,
-      feld: 'agreementType',
+      feld: 'designatedAsTemporaryWork',
       grund:
-        `Der Rahmenvertrag ${benennung(vertrag)} trägt die Art „${vertrag.art}". K1 verlangt ` +
-        '`supplierAgreement`: gekennzeichnet wird das Verhältnis zur Lieferantenseite.',
+        `Der Überlassungsvertrag ${benennung(vertrag)} bezeichnet die Überlassung nicht ` +
+        'ausdrücklich als Arbeitnehmerüberlassung (§ 1 Abs. 1 Satz 5 AÜG). Genau daran knüpft ' +
+        '§ 9 Abs. 1 Nr. 1a AÜG die Unwirksamkeit.',
     }
   }
 
@@ -269,26 +294,42 @@ function pruefeK1(lage: Konkretisierungslage): Kriteriumsbefund {
       erfuellt: false,
       feld: 'status',
       grund:
-        `Der Rahmenvertrag ${benennung(vertrag)} steht im Status ` +
-        `„${vertrag.status ?? '(nicht gesetzt)'}" und nicht in „active". Nur ein aktiver ` +
-        'Rahmenvertrag kennzeichnet die Überlassung (SPEC 5.3.3, K1).',
+        `Der Überlassungsvertrag ${benennung(vertrag)} steht im Status ` +
+        `„${vertrag.status ?? '(nicht gesetzt)'}" und nicht in „active". Erst mit der Freigabe ` +
+        'beider Parteien ist er wirksam (SPEC 4.8.2) — ein Entwurf kennzeichnet nichts.',
+    }
+  }
+
+  if (
+    lage.kunde !== null &&
+    vertrag.entleiher !== null &&
+    vertrag.entleiher !== lage.kunde
+  ) {
+    return {
+      ...rahmen,
+      erfuellt: false,
+      feld: 'customerRef',
+      grund:
+        `Der Überlassungsvertrag ${benennung(vertrag)} ist mit dem Entleiher ` +
+        `„${vertrag.entleiher}" geschlossen, der Einsatz läuft bei „${lage.kunde}". Die ` +
+        'Kennzeichnung trägt nur für die Überlassung, die der Vertrag meint.',
     }
   }
 
   if (
     lage.lieferant !== null &&
-    vertrag.gegenpartei !== null &&
-    vertrag.gegenpartei !== lage.lieferant
+    vertrag.verleiher !== null &&
+    vertrag.verleiher !== lage.lieferant
   ) {
     return {
       ...rahmen,
       erfuellt: false,
       feld: 'supplierRef',
       grund:
-        `Der Rahmenvertrag ${benennung(vertrag)} ist mit „${vertrag.gegenpartei}" geschlossen, ` +
-        `der Einsatz läuft über „${lage.lieferant}". K1 verlangt die Gegenpartei ` +
-        '`assignment.supplierRef`; ein Lieferantenwechsel braucht einen eigenen Rahmenvertrag ' +
-        '(SPEC 5.3.3, Grenzfall „Lieferantenwechsel").',
+        `Der Überlassungsvertrag ${benennung(vertrag)} ist mit dem Verleiher ` +
+        `„${vertrag.verleiher}" geschlossen, der Einsatz läuft über „${lage.lieferant}". K1 ` +
+        'verlangt den Verleiher `assignment.supplierRef`; ein Lieferantenwechsel braucht einen ' +
+        'eigenen Überlassungsvertrag (SPEC 5.3.3, Grenzfall „Lieferantenwechsel").',
     }
   }
 
@@ -305,7 +346,7 @@ function pruefeK1(lage: Konkretisierungslage): Kriteriumsbefund {
       erfuellt: false,
       feld: 'validFrom',
       grund:
-        `Der Rahmenvertrag ${benennung(vertrag)} beginnt erst am ${vertrag.laufzeitVon} und ` +
+        `Der Überlassungsvertrag ${benennung(vertrag)} beginnt erst am ${vertrag.laufzeitVon} und ` +
         `deckt den geplanten Beginn ${lage.geplanterBeginn} nicht.`,
     }
   }
@@ -315,8 +356,9 @@ function pruefeK1(lage: Konkretisierungslage): Kriteriumsbefund {
     erfuellt: true,
     feld: null,
     grund:
-      `Der Einsatz verweist über die Preisposition „${lage.preisposition}" auf den aktiven ` +
-      `Rahmenvertrag ${benennung(vertrag)} der Lieferantenseite.`,
+      `Der Einsatz verweist auf den aktiven Überlassungsvertrag ${benennung(vertrag)} ` +
+      'zwischen Entleiher und Verleiher, der die Überlassung ausdrücklich als ' +
+      'Arbeitnehmerüberlassung bezeichnet.',
   }
 }
 
@@ -508,21 +550,24 @@ function pruefeVorlaeuferK3(lage: Konkretisierungslage): Kriteriumsbefund {
 /* ------------------------------------------------------------------ */
 
 /**
- * Endet der Rahmenvertrag vor dem geplanten Ende des Einsatzes? Nur dann, wenn
- * K1 im Übrigen trägt — ein Vertrag, der nicht aktiv ist, braucht keine
+ * Endet der Überlassungsvertrag vor dem geplanten Ende des Einsatzes? Nur dann,
+ * wenn K1 im Übrigen trägt — ein Vertrag, der nicht aktiv ist, braucht keine
  * Laufzeitwarnung, er ist schon die Sperre.
+ *
+ * Derselbe Fall entsteht durch den Systemübergang `active` → `expired` (4.8.2),
+ * der laufende Einsätze ausdrücklich **nicht** beendet.
  */
 function laufzeitende(lage: Konkretisierungslage, stufe: Pruefstufe): Tag | null {
   if (stufe === 'anfrage') return null
-  const bis = lage.rahmenvertrag?.laufzeitBis ?? null
+  const bis = lage.ueberlassungsvertrag?.laufzeitBis ?? null
   const ende = lage.geplantesEnde
   if (bis === null || ende === null) return null
-  if (lage.rahmenvertrag?.status !== 'active') return null
+  if (lage.ueberlassungsvertrag?.status !== 'active') return null
   return istVorOderGleich(ende, bis) ? null : bis
 }
 
-function benennung(vertrag: Rahmenvertrag): string {
-  return vertrag.bezeichnung === null ? 'der Lieferantenseite' : `„${vertrag.bezeichnung}"`
+function benennung(vertrag: Ueberlassungsvertrag): string {
+  return vertrag.bezeichnung === null ? 'zwischen den Parteien' : `„${vertrag.bezeichnung}"`
 }
 
 /**
@@ -562,7 +607,7 @@ function meldungZu(
         ? ' Alle geprüften Kriterien sind erfüllt. Das Ergebnis nennt die geprüften Kriterien; ' +
           'ob die Konkretisierung inhaltlich zutrifft, beurteilt das System nicht (SPEC 5.3.3, ' +
           'Nr. 4).'
-        : ` Alle geprüften Kriterien sind erfüllt, der Rahmenvertrag endet jedoch am ` +
+        : ` Alle geprüften Kriterien sind erfüllt, der Überlassungsvertrag endet jedoch am ` +
           `${laufzeitendeImEinsatz} vor dem geplanten Ende des Einsatzes — Warnung mit Nennung ` +
           'des Enddatums, keine Sperre.'
     return kopf + schluss

@@ -36,10 +36,9 @@ const GRUNDLAGE: readonly Sachverhalt[] = [
     'entleiher',
   ),
   vorbedingung(
-    'zwischen Betreiber und "Rheinpersonal GmbH" besteht der Rahmenvertrag "RV-L-2026-004" im Status "active" mit Laufzeit vom 01.01.2026 bis 31.12.2027',
-    'rahmenvertrag',
+    'zwischen dem Entleiher "Nordwerk Metall GmbH" und dem Verleiher "Rheinpersonal GmbH" besteht der Überlassungsvertrag "AUEV-2026-004" im Status "active" mit Laufzeit vom 01.01.2026 bis 31.12.2027, der die Überlassung ausdrücklich als Arbeitnehmerüberlassung bezeichnet',
+    'ueberlassungsvertrag',
   ),
-  vorbedingung('zu diesem Rahmenvertrag ist die Preisposition "PP-14" vereinbart', 'rahmenvertrag'),
   vorbedingung(
     'der Kandidat "Miriam Falk" bei "Rheinpersonal GmbH" ist beschäftigt seit dem 01.08.2026',
     'kandidat',
@@ -73,19 +72,20 @@ function lese(saetze: readonly string[], anlass: Ausloeser = ANLEGEN) {
 }
 
 describe('Die Grundlage trägt die Vorbesetzung (Lesart 1)', () => {
-  it('liest Rahmenvertrag, Preisposition, Kandidat und Standort aus ihr', () => {
+  it('liest Überlassungsvertrag, Kandidat und Standort aus ihr', () => {
     const gelesen = lese([
       'für "Miriam Falk" soll ein Einsatz mit geplantem Beginn 01.09.2026 und geplantem Ende 31.12.2026 angelegt werden',
     ])
-    expect(gelesen.lage.rahmenvertrag).toEqual({
-      bezeichnung: 'RV-L-2026-004',
-      art: 'supplierAgreement',
+    expect(gelesen.lage.ueberlassungsvertrag).toEqual({
+      bezeichnung: 'AUEV-2026-004',
       status: 'active',
-      gegenpartei: 'Rheinpersonal GmbH',
+      bezeichnetAlsUeberlassung: true,
+      entleiher: 'Nordwerk Metall GmbH',
+      verleiher: 'Rheinpersonal GmbH',
       laufzeitVon: '2026-01-01',
       laufzeitBis: '2027-12-31',
     })
-    expect(gelesen.lage.preisposition).toBe('PP-14')
+    expect(gelesen.lage.ueberlassungsvertragRef).toBe('AUEV-2026-004')
     expect(gelesen.lage.kandidat).toBe('Miriam Falk')
     expect(gelesen.lage.standort).toBe('Werk Süd')
     expect(gelesen.lage.geplanterBeginn).toBe('2026-09-01')
@@ -101,12 +101,20 @@ describe('Die Grundlage trägt die Vorbesetzung (Lesart 1)', () => {
 })
 
 describe('Das Szenario nennt die Abweichung (Lesart 1, Gegenprobe)', () => {
-  it('nimmt den Rahmenvertrag weg: „steht im Status »terminated«"', () => {
+  it('nimmt den Überlassungsvertrag weg: „steht im Status »terminated«"', () => {
     const gelesen = lese([
       'für "Miriam Falk" soll ein Einsatz mit geplantem Beginn 01.09.2026 angelegt werden',
-      'das Kriterium "K1 Kennzeichnung" ist nicht erfüllt, weil der Rahmenvertrag der Lieferantenseite steht im Status "terminated"',
+      'das Kriterium "K1 Kennzeichnung" ist nicht erfüllt, weil der Überlassungsvertrag steht im Status "terminated"',
     ])
-    expect(gelesen.lage.rahmenvertrag?.status).toBe('terminated')
+    expect(gelesen.lage.ueberlassungsvertrag?.status).toBe('terminated')
+  })
+
+  it('nimmt die Bezeichnung als Arbeitnehmerüberlassung weg (§ 1 Abs. 1 Satz 5 AÜG)', () => {
+    const gelesen = lese([
+      'für "Miriam Falk" soll ein Einsatz mit geplantem Beginn 01.09.2026 angelegt werden',
+      'der Überlassungsvertrag "AUEV-2026-004" bezeichnet die Überlassung nicht ausdrücklich als Arbeitnehmerüberlassung',
+    ])
+    expect(gelesen.lage.ueberlassungsvertrag?.bezeichnetAlsUeberlassung).toBe(false)
   })
 
   it('liest „steht nicht mehr im Status »active«" als beendet', () => {
@@ -115,11 +123,11 @@ describe('Das Szenario nennt die Abweichung (Lesart 1, Gegenprobe)', () => {
     const gelesen = lese(
       [
         'ein Einsatz von "Miriam Falk" steht im Status "planned" mit tatsächlichem Beginn 01.09.2026',
-        'der Rahmenvertrag "RV-L-2026-004" der Lieferantenseite wurde am 20.08.2026 gekündigt und steht nicht mehr im Status "active"',
+        'der Überlassungsvertrag "AUEV-2026-004" wurde am 20.08.2026 gekündigt und steht nicht mehr im Status "active"',
       ],
       STARTEN,
     )
-    expect(gelesen.lage.rahmenvertrag?.status).not.toBe('active')
+    expect(gelesen.lage.ueberlassungsvertrag?.status).not.toBe('active')
   })
 
   it('nimmt den Kandidaten weg', () => {
@@ -138,21 +146,21 @@ describe('Das Szenario nennt die Abweichung (Lesart 1, Gegenprobe)', () => {
     expect(gelesen.lage.standort).toBeNull()
   })
 
-  it('nimmt die Preisposition weg', () => {
+  it('nimmt den Vertragsbezug weg', () => {
     const gelesen = lese([
       'für "Miriam Falk" soll ein Einsatz mit geplantem Beginn 01.09.2026 angelegt werden',
-      'am Einsatz ist keine vereinbarte Preisposition der Einkaufsseite gesetzt',
+      'am Einsatz ist kein Überlassungsvertrag gesetzt',
     ])
-    expect(gelesen.lage.preisposition).toBeNull()
+    expect(gelesen.lage.ueberlassungsvertragRef).toBeNull()
   })
 
-  it('verkürzt die Laufzeit des Rahmenvertrags', () => {
+  it('verkürzt die Laufzeit des Überlassungsvertrags', () => {
     const gelesen = lese([
       'für "Miriam Falk" soll ein Einsatz vom 01.09.2026 bis 30.06.2028 angelegt werden',
-      'der Rahmenvertrag "RV-L-2026-004" der Lieferantenseite endet am 31.12.2027',
+      'der Überlassungsvertrag "AUEV-2026-004" endet am 31.12.2027',
     ])
-    expect(gelesen.lage.rahmenvertrag?.status).toBe('active')
-    expect(gelesen.lage.rahmenvertrag?.laufzeitBis).toBe('2027-12-31')
+    expect(gelesen.lage.ueberlassungsvertrag?.status).toBe('active')
+    expect(gelesen.lage.ueberlassungsvertrag?.laufzeitBis).toBe('2027-12-31')
     expect(gelesen.lage.geplantesEnde).toBe('2028-06-30')
   })
 })

@@ -19,20 +19,20 @@
  *    da, statt nur einen Knopf zu verstecken (*offene Frage 24*).
  */
 import {
-  loadBillingDocuments,
+  loadBillingStatements,
   loadBillingOptions,
   loadBillingPeriods,
-  type BillingDocumentView,
+  type BillingStatementView,
   type BillingPeriodView,
 } from '../../lib/services/billing'
 import { currentIdentity } from '../identity'
 import { Meldung, Status, Wert } from '../ui'
 import {
-  cancelDocumentAction,
+  cancelStatementAction,
   closePeriodAction,
-  createDocumentAction,
+  createStatementAction,
   openPeriodAction,
-  transitionDocumentAction,
+  transitionStatementAction,
 } from './actions'
 
 export const dynamic = 'force-dynamic'
@@ -57,7 +57,7 @@ export default async function AbrechnungPage({
   }
 
   const [documents, periods, options] = await Promise.all([
-    loadBillingDocuments(identity),
+    loadBillingStatements(identity),
     loadBillingPeriods(identity),
     loadBillingOptions(identity),
   ])
@@ -66,7 +66,7 @@ export default async function AbrechnungPage({
     <>
       <h1>Abrechnung (SPEC 3.9, 4.5)</h1>
       <p>
-        Abrechnungsperiode, Abrechnungsbeleg und Belegposition. Der Beleg bildet ab, was{' '}
+        Abrechnungsperiode, Abrechnungsbeleg und Aufstellungsposition. Der Beleg bildet ab, was{' '}
         <strong>genehmigte</strong> Zeiten und Konditionen ergeben; er ist{' '}
         <strong>kein Zahlungsvorgang</strong> (1.4). Auf der Lieferantenseite gilt das{' '}
         <strong>Gutschriftverfahren</strong>: der Betreiber erstellt, der Lieferant bestätigt oder
@@ -133,31 +133,31 @@ export default async function AbrechnungPage({
           ) : (
             <table>
               <caption>
-                Was abzurechnen ist: gezählt, nicht geschätzt. Ein Journal, das schon auf einem
-                nicht stornierten Beleg <strong>derselben Seite</strong> steht, ist abgerechnet;
-                die andere Seite rechnet es sehr wohl noch ab.
+                Was abzurechnen ist: gezählt, nicht geschätzt — je Periode, Kunde und Lieferant.
+                Ein Journal, das schon auf einer nicht stornierten Aufstellung steht, ist
+                abgerechnet; ein Storno gibt es wieder frei (4.5.2).
               </caption>
               <thead>
                 <tr>
                   <th>Periode</th>
-                  <th>Seite</th>
-                  <th>Gegenseite</th>
+                  <th>Kunde</th>
+                  <th>Lieferant</th>
                   <th>Journal</th>
                 </tr>
               </thead>
               <tbody>
                 {options.billable.map((zeile) => (
-                  <tr key={`${zeile.periodNumber}-${zeile.direction}-${zeile.counterpartyId}`}>
+                  <tr key={`${zeile.periodId}-${zeile.customerId}-${zeile.supplierId}`}>
                     <td>{zeile.periodNumber}</td>
-                    <td>{zeile.direction === 'sales' ? 'Verkauf' : 'Einkauf'}</td>
-                    <td>{zeile.counterparty}</td>
+                    <td>{zeile.customer}</td>
+                    <td>{zeile.supplier}</td>
                     <td>{zeile.timesheetCount}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-          <form action={createDocumentAction}>
+          <form action={createStatementAction}>
             <p>
               <label htmlFor="billingPeriodId">Periode: </label>
               <select id="billingPeriodId" name="billingPeriodId" required>
@@ -166,11 +166,6 @@ export default async function AbrechnungPage({
                     {periode.label}
                   </option>
                 ))}
-              </select>{' '}
-              <label htmlFor="direction">Seite: </label>
-              <select id="direction" name="direction">
-                <option value="sales">Verkauf (Rechnung an den Kunden)</option>
-                <option value="purchase">Einkauf (Gutschrift an den Lieferanten)</option>
               </select>
             </p>
             <p>
@@ -229,7 +224,7 @@ function Periode({ periode }: { readonly periode: BillingPeriodView }) {
         <Status value={periode.statusLabel} />
       </td>
       <td>{periode.undecidedTimesheets}</td>
-      <td>{periode.unfinishedDocuments}</td>
+      <td>{periode.unfinishedStatements}</td>
       <td>
         {periode.status === 'closed' ? null : periode.mayClose ? (
           <form action={closePeriodAction}>
@@ -246,30 +241,29 @@ function Periode({ periode }: { readonly periode: BillingPeriodView }) {
   )
 }
 
-function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
+function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
   const kann = (name: string) => beleg.availableTransitions.some((u) => u.name === name)
-  const beanstandet = kann('disputeBySales') || kann('disputeByPurchase')
-  const beanstandung = beleg.availableTransitions.find(
-    (u) => u.name === 'disputeBySales' || u.name === 'disputeByPurchase',
-  )
+  const beanstandet = kann('dispute')
+  const beanstandung = beleg.availableTransitions.find((u) => u.name === 'dispute')
 
   return (
     <section>
       <h3>
-        {beleg.documentNumber} <Status value={beleg.statusLabel} />
+        {beleg.statementNumber} <Status value={beleg.statusLabel} />
       </h3>
       <p>
-        <code>{beleg.documentType}</code> ·{' '}
-        {beleg.direction === 'sales' ? 'Verkauf' : 'Einkauf'} · {beleg.counterparty}
+        {beleg.customer} ← {beleg.supplier} · Überlassungsvertrag{' '}
+        <code>{beleg.agreementNumber}</code>
         <br />
         Periode {beleg.periodNumber} ({beleg.periodStatus === 'open' ? 'offen' : 'geschlossen'}) ·
-        Belegdatum {beleg.issueDate} · erstellt von {beleg.createdBy}
+        Aufstellungsdatum {beleg.issueDate} · erstellt von {beleg.createdBy}
         <br />
         <strong>
           {EURO.format(beleg.netAmount)} {beleg.currency} netto
         </strong>{' '}
-        + {EURO.format(beleg.taxAmount)} Steuer ({beleg.taxRate} %) ={' '}
-        {EURO.format(beleg.grossAmount)} {beleg.currency} brutto
+        — ohne Umsatzsteuer: die Rechnung stellt der Verleiher selbst (1.2). Gebühr des
+        Betreibers {EURO.format(beleg.feeAmount)} {beleg.currency} ({beleg.feeRatePercent} % von{' '}
+        {EURO.format(beleg.feeBase)}), ausgewiesen und nicht gestellt.
         <br />
         Stundenjournal: {beleg.timesheetNumbers.join(', ')}
         {beleg.releasedAt === null ? null : (
@@ -278,13 +272,13 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
             Freigegeben am {beleg.releasedAt} · Prüffrist bis <Wert value={beleg.reviewDeadline} />
             {beleg.withinReviewDeadline
               ? ''
-              : ' — abgelaufen: der Beleg gilt als akzeptiert, solange keine Beanstandung erfolgte (4.5.2)'}
+              : ' — abgelaufen: die Aufstellung gilt als akzeptiert, solange keine Beanstandung erfolgte (4.5.2)'}
           </>
         )}
         {beleg.cancellationOf === null ? null : (
           <>
             <br />
-            <span className="hint">Stornobeleg zu {beleg.cancellationOf} (3.9)</span>
+            <span className="hint">Stornoaufstellung zu {beleg.cancellationOf} (3.9)</span>
           </>
         )}
         {beleg.cancelledBy === null ? null : (
@@ -312,7 +306,7 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
 
       <table>
         <caption>
-          Belegpositionen (3.9) — jede Menge kommt aus einem Stundenjournal, jeder Preis aus einer
+          Aufstellungspositionen (3.9) — jede Menge kommt aus einem Stundenjournal, jeder Preis aus einer
           Preisposition oder aus einem abweichenden Satz am Einsatz.
         </caption>
         <thead>
@@ -379,8 +373,8 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
       )}
 
       {kann('review') || kann('release') || kann('confirm') ? (
-        <form action={transitionDocumentAction}>
-          <input type="hidden" name="billingDocumentId" value={beleg.id} />
+        <form action={transitionStatementAction}>
+          <input type="hidden" name="billingStatementId" value={beleg.id} />
           <p>
             {kann('review') ? (
               <>
@@ -414,8 +408,8 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
       ) : null}
 
       {beanstandet && beanstandung !== undefined ? (
-        <form action={transitionDocumentAction}>
-          <input type="hidden" name="billingDocumentId" value={beleg.id} />
+        <form action={transitionStatementAction}>
+          <input type="hidden" name="billingStatementId" value={beleg.id} />
           <input type="hidden" name="transition" value={beanstandung.name} />
           <p>
             <label htmlFor={`disputeReason-${beleg.id}`}>Beanstandungsgrund: </label>
@@ -431,8 +425,8 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
       ) : null}
 
       {kann('clarify') ? (
-        <form action={transitionDocumentAction}>
-          <input type="hidden" name="billingDocumentId" value={beleg.id} />
+        <form action={transitionStatementAction}>
+          <input type="hidden" name="billingStatementId" value={beleg.id} />
           <input type="hidden" name="transition" value="clarify" />
           <p>
             <label htmlFor={`resolution-${beleg.id}`}>Klärung: </label>
@@ -448,8 +442,8 @@ function Beleg({ beleg }: { readonly beleg: BillingDocumentView }) {
       ) : null}
 
       {kann('cancel') ? (
-        <form action={cancelDocumentAction}>
-          <input type="hidden" name="billingDocumentId" value={beleg.id} />
+        <form action={cancelStatementAction}>
+          <input type="hidden" name="billingStatementId" value={beleg.id} />
           <p>
             <label htmlFor={`cancellationReason-${beleg.id}`}>Stornogrund: </label>
             <input

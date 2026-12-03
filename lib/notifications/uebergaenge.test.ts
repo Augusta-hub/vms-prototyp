@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import { ASSIGNMENT_MODEL } from '../status/assignment'
 import { ASSIGNMENT_EXTENSION_MODEL } from '../status/assignmentExtension'
-import { BILLING_DOCUMENT_MODEL } from '../status/billingDocument'
+import { BILLING_STATEMENT_MODEL } from '../status/billingStatement'
 import { BILLING_PERIOD_MODEL } from '../status/billingPeriod'
 import { CANDIDATE_SUBMISSION_MODEL } from '../status/candidateSubmission'
 import { DEMAND_REQUEST_MODEL } from '../status/demandRequest'
@@ -40,7 +40,7 @@ const MODELLE: Readonly<Record<string, { readonly transitions: Readonly<Record<s
     assignmentExtension: ASSIGNMENT_EXTENSION_MODEL,
     timesheet: TIMESHEET_MODEL,
     billingPeriod: BILLING_PERIOD_MODEL,
-    billingDocument: BILLING_DOCUMENT_MODEL,
+    billingStatement: BILLING_STATEMENT_MODEL,
     supplier: SUPPLIER_MODEL,
     document: DOCUMENT_MODEL,
   }
@@ -107,7 +107,7 @@ describe('Adressaten aus der Spalte „Nebenwirkungen"', () => {
   })
 
   it('erzeugt zur Bestätigung des Belegs keine Nachricht (4.5.2)', () => {
-    expect(adressaten('billingDocument', 'confirm', LAGE)).toEqual([])
+    expect(adressaten('billingStatement', 'confirm', LAGE)).toEqual([])
   })
 
   it('schickt die Sperre des Lieferanten an LA und eskaliert an MA (4.6)', () => {
@@ -183,25 +183,28 @@ describe('Relative Adressaten (3.14)', () => {
     ])
   })
 
-  it('„an KE bzw. LD": KE auf der Verkaufsseite (4.5)', () => {
-    expect(adressaten('billingDocument', 'release', { ...LAGE, richtung: 'sales' })).toEqual([
+  it('„an KE und LD": beide Parteien sehen dieselbe Aufstellung (4.5.2)', () => {
+    // **Geändert am 03.12.2026** (*Frage 62*): vorher bestimmte die Belegseite
+    // die **eine** Gegenseite — `KE` im Verkauf, `LD` im Einkauf. Es gibt eine
+    // Aufstellung, die beide sehen (3.9), und die Freigabe geht an beide.
+    expect(adressaten('billingStatement', 'release', LAGE)).toEqual([
       { rolle: 'KE', mandant: KUNDE, art: 'information', stufe: 1 },
-    ])
-  })
-
-  it('„an KE bzw. LD": LD auf der Einkaufsseite (4.5)', () => {
-    expect(adressaten('billingDocument', 'release', { ...LAGE, richtung: 'purchase' })).toEqual([
       { rolle: 'LD', mandant: LIEFERANT, art: 'information', stufe: 1 },
     ])
   })
 
-  it('„an die Gegenseite" ohne Seite: niemand', () => {
-    expect(adressaten('billingDocument', 'cancel', LAGE)).toEqual([])
+  it('nennt beim Storno ebenfalls beide Parteien — ohne „Seite" (4.5.2)', () => {
+    // Der Fall „ohne Seite ist die Gegenseite nicht bestimmbar" ist entfallen:
+    // es gibt keine Seite mehr, die fehlen könnte.
+    expect(adressaten('billingStatement', 'cancel', LAGE)).toEqual([
+      { rolle: 'KE', mandant: KUNDE, art: 'information', stufe: 1 },
+      { rolle: 'LD', mandant: LIEFERANT, art: 'information', stufe: 1 },
+    ])
   })
 
   it('„an die beanstandende Seite" (4.5)', () => {
     expect(
-      adressaten('billingDocument', 'clarify', { ...LAGE, beanstandendeSeite: 'KE' }),
+      adressaten('billingStatement', 'clarify', { ...LAGE, beanstandendeSeite: 'KE' }),
     ).toEqual([{ rolle: 'KE', mandant: KUNDE, art: 'information', stufe: 1 }])
   })
 

@@ -1442,7 +1442,7 @@ export async function decideStage(
             reason: `Ersetzt durch die Korrekturfassung ${row.timesheetNumber} (4.4).`,
           }),
         )
-        // 4.4: „Benachrichtigung an `KE` bzw. `LD`" — die Belegpositionen auf
+        // 4.4: „Benachrichtigung an `KE` bzw. `LD`" — die Aufstellungspositionen auf
         // beiden Seiten sind zu stornieren und neu zu erstellen (4.5.2).
         await benachrichtigeUebergang(tx, {
           objectType: 'timesheet',

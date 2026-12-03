@@ -64,7 +64,7 @@ export default async function Home() {
         Zeiterfassung (3.8, 4.4) mit Stundenjournalen, zwei Erfassungsformen, Zuschlägen samt
         Herkunft, je Kunde konfigurierten Freigabestufen und der Korrekturfassung — und die{' '}
         <strong>Abrechnung</strong> (3.9, 4.5): Abrechnungsperiode mit Schluss, Abrechnungsbeleg
-        auf beiden Seiten, Belegpositionen aus genehmigten Zeiten, Beanstandung, Klärung und
+        auf beiden Seiten, Aufstellungspositionen aus genehmigten Zeiten, Beanstandung, Klärung und
         Storno mit Gegenbuchung — und der <strong>nächtliche Lauf</strong> (5.5.1) mit den
         Benachrichtigungen aus 3.14. Aus Kapitel 5 rechnen <strong>alle elf</strong> Prüfungen P1
         bis P11. An den Übergängen greifen P1, P3, P4, P5, P6, P8, P9, P10 und P11: sie schreiben

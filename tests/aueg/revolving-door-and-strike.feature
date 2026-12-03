@@ -40,8 +40,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Grundlage:
     Angenommen der Entleiher "Nordwerk Metall GmbH" gehört zum Konzernverbund "Nordwerk Gruppe" und führt den Standort "Werk Süd"
     Und der Lieferant "Rheinpersonal GmbH" ist aktiv und hat eine anerkannte, unbefristete AÜG-Erlaubnis
-    Und zwischen Betreiber und "Rheinpersonal GmbH" besteht der Rahmenvertrag "RV-L-2026-004" im Status "active" mit Laufzeit vom 01.01.2026 bis 31.12.2027
-    Und zu diesem Rahmenvertrag ist die Preisposition "PP-14" vereinbart
+    Und zwischen dem Entleiher "Nordwerk Metall GmbH" und dem Verleiher "Rheinpersonal GmbH" besteht der Überlassungsvertrag "AUEV-2026-004" im Status "active" mit Laufzeit vom 01.01.2026 bis 31.12.2027, der die Überlassung ausdrücklich als Arbeitnehmerüberlassung bezeichnet
     Und der Kandidat "Miriam Falk" bei "Rheinpersonal GmbH" ist beschäftigt seit dem 01.08.2026
     Und außer der jeweils geprüften Regel liefert keine andere AÜG-Prüfung einen Befund
     Und die Angaben dieser Grundlage gelten, soweit ein Szenario nichts anderes sagt — Laufzeiten und Tarifparameter werden dort eigens gesetzt
@@ -433,7 +432,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   @q45 @p8 @information
   Szenario: Q45 Kennzeichnung und Konkretisierung sind beim Anlegen vollständig
     Angenommen für "Miriam Falk" soll ein Einsatz mit geplantem Beginn 01.09.2026 und geplantem Ende 31.12.2026 angelegt werden
-    Und der Einsatz verweist über die Preisposition "PP-14" auf den aktiven Rahmenvertrag "RV-L-2026-004" der Lieferantenseite
+    Und der Einsatz verweist auf den aktiven Überlassungsvertrag "AUEV-2026-004"
     Und der Einsatz nennt den Kandidaten, eine eigenständige Tätigkeitsbeschreibung, den Standort "Werk Süd" und den geplanten Beginn
     Wenn der MSP-Disponent den Einsatz in den Status "planned" überführt
     Dann sind die Kriterien K1 bis K4 erfüllt
@@ -452,7 +451,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
 
     Beispiele:
       | kriterium              | lage                                                                        |
-      | K1 Kennzeichnung       | der Rahmenvertrag der Lieferantenseite steht im Status "terminated"         |
+      | K1 Kennzeichnung       | der Überlassungsvertrag steht im Status "terminated"                        |
       | K2 Person              | am Einsatz ist kein Kandidat gesetzt                                        |
       | K3 Tätigkeit           | die Tätigkeitsbeschreibung ist mit dem Titel der Bedarfsanfrage identisch    |
       | K4 Ort und Zeit        | am Einsatz ist kein Standort gesetzt                                        |
@@ -465,22 +464,22 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
     Und die Konkretisierung wird nachgetragen, nicht übersteuert
 
   @q45 @p8 @warnung @grenzfall
-  Szenario: Q45 Rahmenvertrag endet vor dem geplanten Ende des Einsatzes
+  Szenario: Q45 Überlassungsvertrag endet vor dem geplanten Ende des Einsatzes
     Angenommen für "Miriam Falk" soll ein Einsatz vom 01.09.2026 bis 30.06.2028 angelegt werden
-    Und der Rahmenvertrag "RV-L-2026-004" der Lieferantenseite endet am 31.12.2027
+    Und der Überlassungsvertrag "AUEV-2026-004" endet am 31.12.2027
     Wenn der MSP-Disponent den Einsatz in den Status "planned" überführt
     Dann ist das Ergebnis der Prüfung P8 eine Warnung mit Nennung des Enddatums 31.12.2027
     Und der Status des Einsatzes ist "planned"
     Und die Kennzeichnung lag bei Beginn vor und der Vertrag kann verlängert werden
 
   @q45 @p8 @sperre @grenzfall
-  Szenario: Q45 Fehlende Preisposition macht die Kennzeichnung nicht prüfbar
+  Szenario: Q45 Fehlender Überlassungsvertrag macht die Kennzeichnung nicht prüfbar
     Angenommen für "Miriam Falk" soll ein Einsatz mit geplantem Beginn 01.09.2026 angelegt werden
-    Und am Einsatz ist keine vereinbarte Preisposition der Einkaufsseite gesetzt
+    Und am Einsatz ist kein Überlassungsvertrag gesetzt
     Wenn der MSP-Disponent den Einsatz in den Status "planned" überführen will
     Dann ist das Kriterium K1 nicht prüfbar
     Und das Ergebnis der Prüfung P8 wirkt wie ein Treffer und ist eine Sperre
-    Und die Sperre nennt das fehlende Feld "agreedRateCardItemRef" als Datenfehler
+    Und die Sperre nennt das fehlende Feld "temporaryWorkAgreementRef" als Datenfehler
 
   @q45 @p8 @information @grenzfall
   Szenario: Q45 Einsatz ohne vorangegangene Bedarfsanfrage
@@ -523,9 +522,9 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
     Und nach dem ersten Überlassungstag ist der Verstoß nicht mehr heilbar
 
   @q46 @p8 @sperre
-  Szenario: Q46 Rahmenvertrag ist zwischen Anlage und Start beendet
+  Szenario: Q46 Überlassungsvertrag ist zwischen Anlage und Start beendet
     Angenommen ein Einsatz von "Miriam Falk" steht im Status "planned" mit tatsächlichem Beginn 01.09.2026
-    Und der Rahmenvertrag "RV-L-2026-004" der Lieferantenseite wurde am 20.08.2026 gekündigt und steht nicht mehr im Status "active"
+    Und der Überlassungsvertrag "AUEV-2026-004" wurde am 20.08.2026 gekündigt und steht nicht mehr im Status "active"
     Wenn der MSP-Disponent den Einsatz in den Status "active" überführen will
     Dann werden die Kriterien K1 bis K4 erneut geprüft
     Und das Ergebnis der Prüfung P8 ist eine Sperre wegen des Kriteriums K1

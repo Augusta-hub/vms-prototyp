@@ -448,7 +448,7 @@ async function ladeLagen(operatorTenantId: string) {
       },
     },
   })
-  const belege = await prisma.billingDocument.findMany({
+  const belege = await prisma.billingStatement.findMany({
     where: { status: 'disputed' },
     include: {
       customer: { select: { tenantId: true, processDeadlineConfig: true } },
@@ -592,10 +592,10 @@ async function ladeLagen(operatorTenantId: string) {
     })),
     belege: belege.map((beleg) => ({
       id: beleg.id,
-      documentNumber: beleg.documentNumber,
+      statementNumber: beleg.statementNumber,
       tenantId: beleg.tenantId,
-      customerTenantId: beleg.customer?.tenantId ?? null,
-      supplierTenantId: beleg.supplier?.tenantId ?? null,
+      customerTenantId: beleg.customer.tenantId,
+      supplierTenantId: beleg.supplier.tenantId,
       status: beleg.status,
       disputedAt: beleg.disputedAt,
       disputeResolutionNote: beleg.disputeResolutionNote,

@@ -233,11 +233,11 @@ async function main(): Promise<void> {
   // 3.8 und 3.9 danach: der Zuschlag hängt an der Zeitposition, diese am
   // Journal, das Journal an Einsatz und Periode — und der **Beleg** am Journal,
   // deshalb geht er allen voraus.
-  await prisma.billingDocumentItem.deleteMany()
+  await prisma.billingStatementItem.deleteMany()
   // Der Storno verweist auf den stornierten Beleg (3.9); die Kante wird vor dem
   // Löschen gelöst, wie bei Kandidat und Personenidentität.
-  await prisma.billingDocument.updateMany({ data: { cancellationOfId: null } })
-  await prisma.billingDocument.deleteMany()
+  await prisma.billingStatement.updateMany({ data: { cancellationOfId: null } })
+  await prisma.billingStatement.deleteMany()
   await prisma.timeEntryPremium.deleteMany()
   await prisma.timeEntry.deleteMany()
   await prisma.timesheetApproval.deleteMany()
@@ -796,7 +796,7 @@ async function main(): Promise<void> {
     data: { collectiveAgreementAssignmentId: siteAgreementAssignment.id },
   })
 
-  // ── Rahmenverträge und Preislisten beider Seiten (3.3) ───────────────────
+  // ── Verträge und Preisanlagen (3.3) ─────────────────────────────────────
   const customerAgreement1 = await prisma.masterAgreement.create({
     data: {
       tenantId: tenantId('operator'),
@@ -834,6 +834,9 @@ async function main(): Promise<void> {
       supplierId: supplier1.id,
       validFrom: day('2025-01-15'),
       paymentTermsDays: 30,
+      // Die Gebühr des Betreibers (1.2): 3 % der abgerechneten Nettosumme,
+      // vereinbart im Lieferantenvertrag und für Kundenrollen nicht sichtbar.
+      feeRatePercent: 3,
       status: 'active',
       createdById: operatorAdminId,
       createdAt: SEED_DATE,
@@ -848,20 +851,22 @@ async function main(): Promise<void> {
       supplierId: supplier2.id,
       validFrom: day('2025-03-01'),
       paymentTermsDays: 30,
+      feeRatePercent: 3,
       status: 'active',
       createdById: operatorAdminId,
       createdAt: SEED_DATE,
     },
   })
 
-  // Die Differenz zwischen Kunden- und Einkaufspreisliste ist die Marge des
-  // Betreibers und für beide Gegenseiten unsichtbar ([41], [42]).
+  // **Eine** Preisanlage je Kunde (3.3): der Verrechnungssatz gilt für alle
+  // Lieferanten dieses Kunden gleich (*Frage 37*), und beide Parteien sehen
+  // denselben Satz ([48]). Lieferantenpreislisten gibt es nicht mehr — sie
+  // waren die Einkaufsseite des Kettenmodells (1.2).
   await prisma.rateCard.create({
     data: {
       tenantId: tenantId('operator'),
       rateCardNumber: 'PL-K-1001-2026',
       masterAgreementId: customerAgreement1.id,
-      rateCardScope: 'customerRateCard',
       validFrom: day('2026-01-01'),
       currency: 'EUR',
       status: 'active',
@@ -873,7 +878,6 @@ async function main(): Promise<void> {
             itemType: 'baseRate',
             qualificationLevel: 'Helfer',
             hourlyRate: 24.5,
-            minimumHours: 4,
             createdById: operatorAdminId,
           },
           {
@@ -892,7 +896,6 @@ async function main(): Promise<void> {
       tenantId: tenantId('operator'),
       rateCardNumber: 'PL-K-1002-2026',
       masterAgreementId: customerAgreement2.id,
-      rateCardScope: 'customerRateCard',
       validFrom: day('2026-01-01'),
       currency: 'EUR',
       status: 'active',
@@ -906,34 +909,10 @@ async function main(): Promise<void> {
             hourlyRate: 27.4,
             createdById: operatorAdminId,
           },
-        ],
-      },
-    },
-  })
-
-  await prisma.rateCard.create({
-    data: {
-      tenantId: tenantId('operator'),
-      rateCardNumber: 'PL-L-2001-2026',
-      masterAgreementId: supplierAgreement1.id,
-      rateCardScope: 'supplierRateCard',
-      validFrom: day('2026-01-01'),
-      currency: 'EUR',
-      status: 'active',
-      createdById: operatorAdminId,
-      createdAt: SEED_DATE,
-      items: {
-        create: [
-          {
-            itemType: 'baseRate',
-            qualificationLevel: 'Helfer',
-            hourlyRate: 19.8,
-            createdById: operatorAdminId,
-          },
           {
             itemType: 'baseRate',
             qualificationLevel: 'Fachkraft Metall',
-            hourlyRate: 25.6,
+            hourlyRate: 32.4,
             createdById: operatorAdminId,
           },
         ],
@@ -941,29 +920,108 @@ async function main(): Promise<void> {
     },
   })
 
-  await prisma.rateCard.create({
-    data: {
-      tenantId: tenantId('operator'),
-      rateCardNumber: 'PL-L-2002-2026',
-      masterAgreementId: supplierAgreement2.id,
-      rateCardScope: 'supplierRateCard',
-      validFrom: day('2026-01-01'),
-      currency: 'EUR',
-      status: 'active',
-      createdById: operatorAdminId,
-      createdAt: SEED_DATE,
-      items: {
-        create: [
-          {
-            itemType: 'baseRate',
-            qualificationLevel: 'Fachkraft Lager',
-            hourlyRate: 21.4,
-            createdById: operatorAdminId,
-          },
-        ],
+  // ── Überlassungsverträge (3.3) ──────────────────────────────────────────
+  //
+  // Der AÜV zwischen Entleiher und Verleiher — der **maßgebliche** Vertrag
+  // (1.2). Je Kunde-Lieferant-Paar einer; jeder Einsatz ist die
+  // Konkretisierung seines Vertrags (§ 1 Abs. 1 Satz 6 AÜG, K1 in 5.3.3).
+  //
+  // Gesetzt werden `active` und **beide** Freigabevermerke: der Beispielstand
+  // zeigt die Lage, nicht den Weg dorthin — wie bei den Einsätzen, die auch
+  // nicht über ihre Übergänge entstehen. Die **Urkunde**, die der Übergang
+  // `inRelease` → `active` festschreibt (Textform, § 126b BGB, 4.8.2), legt der
+  // Seed deshalb nicht an; im Betrieb entsteht sie mit der zweiten Freigabe.
+  const ueberlassungsvertrag = async (eingabe: {
+    readonly agreementNumber: string
+    readonly customerId: string
+    readonly supplierId: string
+    readonly permitId: string
+    readonly requiredQualification: string
+    readonly validFrom: Date
+  }) =>
+    prisma.temporaryWorkAgreement.create({
+      data: {
+        tenantId: tenantId('operator'),
+        agreementNumber: eingabe.agreementNumber,
+        customerId: eingabe.customerId,
+        supplierId: eingabe.supplierId,
+        validFrom: eingabe.validFrom,
+        // § 1 Abs. 1 Satz 5 AÜG — ohne sie ist K1 nicht erfüllt (5.3.3).
+        designatedAsTemporaryWork: true,
+        // § 12 Abs. 1 Satz 3 AÜG — die Erklärung verweist auf den geführten
+        // Erlaubnissatz, damit P9 sie prüfen kann (5.4).
+        permitDeclaredId: eingabe.permitId,
+        activityRequirements:
+          'Nach Anlage 2 zum Vertrag; die Konkretisierung erfolgt je Einsatz (3.7).',
+        requiredQualification: eingabe.requiredQualification,
+        essentialWorkingConditions:
+          'Nach Anlage 3; das Arbeitsentgelt eines vergleichbaren Arbeitnehmers wird je ' +
+          'Tätigkeit und Standort geführt (3.3, Vergleichsentgelt).',
+        // § 11 Abs. 6 AÜG — nicht § 12: die Tätigkeit unterliegt dem
+        // Arbeitsschutzrecht des Entleiherbetriebs.
+        safetyConditionsNote:
+          'Der Entleiher unterrichtet über Gefahren am Arbeitsplatz und die erforderliche ' +
+          'Unterweisung vor Aufnahme der Tätigkeit.',
+        premiumTerms:
+          'Zuschläge nach Ziffer 7 des Vertrags; maschinenlesbar in der Preisanlage des ' +
+          'Kunden (3.3).',
+        paymentTermsDays: 30,
+        customerReleasedAt: SEED_DATE,
+        customerReleasedById: userId('procurementController1'),
+        supplierReleasedAt: SEED_DATE,
+        supplierReleasedById: userId('supplierCoordinator1'),
+        status: 'active',
+        createdById: operatorAdminId,
+        createdAt: SEED_DATE,
       },
-    },
+    })
+
+  const permit1 = await prisma.supplierPermit.findFirstOrThrow({
+    where: { supplierId: supplier1.id, verificationStatus: 'accepted' },
+    orderBy: { validFrom: 'desc' },
   })
+  const permit2 = await prisma.supplierPermit.findFirstOrThrow({
+    where: { supplierId: supplier2.id, verificationStatus: 'accepted' },
+    orderBy: { validFrom: 'desc' },
+  })
+
+  const twaC1S1 = await ueberlassungsvertrag({
+    agreementNumber: 'AUEV-1001-2001',
+    customerId: customer1.id,
+    supplierId: supplier1.id,
+    permitId: permit1.id,
+    requiredQualification: 'Helfer',
+    validFrom: day('2025-02-01'),
+  })
+  const twaC1S2 = await ueberlassungsvertrag({
+    agreementNumber: 'AUEV-1001-2002',
+    customerId: customer1.id,
+    supplierId: supplier2.id,
+    permitId: permit2.id,
+    requiredQualification: 'Fachkraft Metall',
+    validFrom: day('2025-04-01'),
+  })
+  const twaC2S1 = await ueberlassungsvertrag({
+    agreementNumber: 'AUEV-1002-2001',
+    customerId: customer2.id,
+    supplierId: supplier1.id,
+    permitId: permit1.id,
+    requiredQualification: 'Fachkraft Lager',
+    validFrom: day('2025-05-01'),
+  })
+  const twaC2S2 = await ueberlassungsvertrag({
+    agreementNumber: 'AUEV-1002-2002',
+    customerId: customer2.id,
+    supplierId: supplier2.id,
+    permitId: permit2.id,
+    requiredQualification: 'Fachkraft Lager',
+    validFrom: day('2025-05-15'),
+  })
+
+  // Die Anlagen PL-L-2001-2026 und PL-L-2002-2026 (Einkaufsseite) sind am
+  // 03.12.2026 entfallen: eine Preisanlage hängt am **Kundenvertrag** (3.3),
+  // und eine am Lieferantenvertrag wäre die Einkaufspreisliste, die es nicht
+  // mehr gibt (1.2, *Frage 62*).
 
   // ── Vergleichsentgelte (3.3, Grundlage 5.2) ──────────────────────────────
   //
@@ -2141,23 +2199,6 @@ async function main(): Promise<void> {
   // Die abgeleiteten Felder `maxDurationEndDate`, `equalPayDueDate` und
   // `countedDurationDays` bleiben **leer**: sie sind Ergebnisse aus 5.1 und
   // 5.2 (3.0, Festlegung 3) und werden nicht als Seed-Datum erfunden.
-  const rateCardItemByQualification = async (
-    rateCardNumber: string,
-    qualificationLevel: string,
-  ): Promise<string> =>
-    (
-      await prisma.rateCardItem.findFirstOrThrow({
-        where: { rateCard: { rateCardNumber }, qualificationLevel },
-      })
-    ).id
-
-  const purchaseLagerS2 = await rateCardItemByQualification('PL-L-2002-2026', 'Fachkraft Lager')
-  const purchaseHelferS1 = await rateCardItemByQualification('PL-L-2001-2026', 'Helfer')
-  const purchaseMetallS1 = await rateCardItemByQualification('PL-L-2001-2026', 'Fachkraft Metall')
-  const salesLagerK2 = await rateCardItemByQualification('PL-K-1002-2026', 'Fachkraft Lager')
-  const salesHelferK1 = await rateCardItemByQualification('PL-K-1001-2026', 'Helfer')
-  const salesMetallK1 = await rateCardItemByQualification('PL-K-1001-2026', 'Fachkraft Metall')
-
   interface AssignmentSeed {
     readonly assignmentNumber: string
     readonly status: 'planned' | 'active' | 'interrupted' | 'completed' | 'terminatedEarly'
@@ -2175,8 +2216,14 @@ async function main(): Promise<void> {
     readonly actualEndDate: Date | null
     readonly weeklyHours: number
     readonly shiftModel: string | null
-    readonly agreedRateCardItemId: string
-    readonly customerRateCardItemId: string
+    /** Der AÜV dieses Paares (3.3) — der Einsatz konkretisiert ihn. */
+    readonly temporaryWorkAgreementId: string
+    /**
+     * Die Qualifikationsstufe (3.7). Sie **muss** in der Preisanlage des
+     * Kunden stehen, sonst ist der Einsatz nicht abrechenbar (3.9, 4.5.2) —
+     * ein Satz wird am Einsatz nicht gespeichert.
+     */
+    readonly qualificationLevel: string
     readonly comparableWage: number | null
     readonly terminationReason: string | null
     readonly terminationRequestedByKey: string | null
@@ -2204,8 +2251,8 @@ async function main(): Promise<void> {
       actualEndDate: null,
       weeklyHours: 40,
       shiftModel: 'Nachtschicht',
-      agreedRateCardItemId: purchaseLagerS2,
-      customerRateCardItemId: salesLagerK2,
+      temporaryWorkAgreementId: twaC2S2.id,
+      qualificationLevel: 'Fachkraft Lager',
       comparableWage: 17.85,
       terminationReason: null,
       terminationRequestedByKey: null,
@@ -2230,8 +2277,8 @@ async function main(): Promise<void> {
       actualEndDate: null,
       weeklyHours: 40,
       shiftModel: null,
-      agreedRateCardItemId: purchaseHelferS1,
-      customerRateCardItemId: salesLagerK2,
+      temporaryWorkAgreementId: twaC2S1.id,
+      qualificationLevel: 'Fachkraft Lager',
       comparableWage: 17.85,
       terminationReason: null,
       terminationRequestedByKey: null,
@@ -2257,8 +2304,8 @@ async function main(): Promise<void> {
       actualEndDate: null,
       weeklyHours: 38.5,
       shiftModel: 'Zweischicht',
-      agreedRateCardItemId: purchaseHelferS1,
-      customerRateCardItemId: salesHelferK1,
+      temporaryWorkAgreementId: twaC1S1.id,
+      qualificationLevel: 'Helfer',
       comparableWage: 19.42,
       terminationReason: null,
       terminationRequestedByKey: null,
@@ -2281,8 +2328,8 @@ async function main(): Promise<void> {
       actualEndDate: day('2026-02-28'),
       weeklyHours: 38.5,
       shiftModel: null,
-      agreedRateCardItemId: purchaseMetallS1,
-      customerRateCardItemId: salesMetallK1,
+      temporaryWorkAgreementId: twaC1S2.id,
+      qualificationLevel: 'Fachkraft Metall',
       comparableWage: 19.42,
       terminationReason: null,
       terminationRequestedByKey: null,
@@ -2307,8 +2354,8 @@ async function main(): Promise<void> {
       actualEndDate: day('2026-11-28'),
       weeklyHours: 38.5,
       shiftModel: 'Nachtschicht',
-      agreedRateCardItemId: purchaseMetallS1,
-      customerRateCardItemId: salesMetallK1,
+      temporaryWorkAgreementId: twaC1S1.id,
+      qualificationLevel: 'Fachkraft Metall',
       comparableWage: 19.42,
       terminationReason: 'Auftragsrückgang in der Nachtschicht; Bedarf entfallen',
       terminationRequestedByKey: 'demandOwner1',
@@ -2347,8 +2394,8 @@ async function main(): Promise<void> {
         actualEndDate: assignment.actualEndDate,
         weeklyHours: assignment.weeklyHours,
         shiftModel: assignment.shiftModel,
-        agreedRateCardItemId: assignment.agreedRateCardItemId,
-        customerRateCardItemId: assignment.customerRateCardItemId,
+        temporaryWorkAgreementId: assignment.temporaryWorkAgreementId,
+        qualificationLevel: assignment.qualificationLevel,
         currency: 'EUR',
         comparableWage: assignment.comparableWage,
         comparableWageCurrency: assignment.comparableWage === null ? null : 'EUR',
@@ -2735,8 +2782,10 @@ async function main(): Promise<void> {
           rateCardId: preisliste.id,
           itemType: 'premiumRate',
           premiumTypeId: art.id,
-          premiumValue:
-            preisliste.rateCardScope === 'customerRateCard' ? satz.kunde : satz.lieferant,
+          // **Ein** Wert: es gibt keine zwei Seiten mehr (1.2). Genommen wird
+          // der Satz, den der Entleiher zahlt — er ist derselbe, den der
+          // Verleiher in Rechnung stellt.
+          premiumValue: satz.kunde,
           createdById: operatorAdminId,
           createdAt: SEED_DATE,
         },
@@ -2744,16 +2793,14 @@ async function main(): Promise<void> {
     }
   }
 
-  // Die Nummernkreise der Belege (3.9) auf null stellen: der Seed setzt den
-  // Bestand zurück, und eine weiterzählende Nummer wäre eine Lücke in einem
-  // Kreis, dessen Belege es nicht mehr gibt.
-  for (const documentType of ['customerInvoice', 'supplierCreditNote', 'supplierInvoice'] as const) {
-    await prisma.billingNumberRange.upsert({
-      where: { documentType },
-      update: { lastNumber: 0 },
-      create: { documentType, lastNumber: 0 },
-    })
-  }
+  // Den Nummernkreis der Aufstellungen (3.9) auf null stellen: der Seed setzt
+  // den Bestand zurück, und eine weiterzählende Nummer wäre eine Lücke in einem
+  // Kreis, dessen Aufstellungen es nicht mehr gibt.
+  await prisma.billingNumberRange.upsert({
+    where: { scope: 'billingStatement' },
+    update: { lastNumber: 0 },
+    create: { scope: 'billingStatement', lastNumber: 0 },
+  })
 
   // Zwei offene Perioden, damit ein Journal anzulegen ist (3.9). Das Schließen
   // steht seit der Abrechnung (4.5.1); es verlangt, dass **jedes** Journal der
@@ -2954,7 +3001,7 @@ async function main(): Promise<void> {
     'Nachweise (3.10)': await prisma.document.count(),
     'Zuschlagsarten (3.8)': await prisma.premiumType.count(),
     'Abrechnungsperioden (3.9)': await prisma.billingPeriod.count(),
-    'Abrechnungsbelege (3.9)': await prisma.billingDocument.count(),
+    'Abrechnungsbelege (3.9)': await prisma.billingStatement.count(),
     'Benachrichtigungen (3.14)': await prisma.notification.count(),
     'Freigabestufen je Kunde (3.1)': await prisma.customerTimesheetApprovalStage.count(),
   }

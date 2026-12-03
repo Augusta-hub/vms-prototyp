@@ -3,7 +3,7 @@
  *
  * Was hier geprüft wird und **nirgends sonst**:
  *
- *  - dass die Belegpositionen aus genehmigten Journalen **entstehen** und keine
+ *  - dass die Aufstellungspositionen aus genehmigten Journalen **entstehen** und keine
  *    Eingabe sind — Menge aus dem Journal, Preis aus der Preisliste **derselben
  *    Seite**, und die Marge zwischen den Seiten bleibt sichtbar,
  *  - dass **beide Seiten dasselbe Journal** abrechnen, dieselbe Seite aber
@@ -19,7 +19,7 @@
  *  - dass eine Sperre **nichts schreibt** (4.0, Regel 5) und jeder Schreibweg
  *    seinen Audit-Eintrag trägt (3.12).
  *
- * Die Übergangsmengen selbst sind in `lib/status/billingDocument.test.ts` und
+ * Die Übergangsmengen selbst sind in `lib/status/billingStatement.test.ts` und
  * `lib/status/billingPeriod.test.ts` ohne Datenbank geprüft, die Bepreisung in
  * `lib/billing/items.test.ts`. Alle Daten sind synthetisch (CLAUDE.md,
  * Regel 3).
@@ -29,14 +29,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { loadIdentity, type LoadedIdentity } from '../../lib/identity/loadSubject'
 import { prisma } from '../../lib/prisma'
 import {
-  cancelBillingDocument,
+  cancelBillingStatement,
   closeBillingPeriod,
-  createBillingDocument,
-  loadBillingDocuments,
+  createBillingStatement,
+  loadBillingStatements,
   loadBillingOptions,
   loadBillingPeriods,
   openBillingPeriod,
-  transitionBillingDocument,
+  transitionBillingStatement,
 } from '../../lib/services/billing'
 import {
   baueWelt,
@@ -115,86 +115,110 @@ async function journal(nummer = 'SZ-1'): Promise<string> {
   })
 }
 
-async function verkaufsbeleg(taxRate = 19): Promise<string> {
+/** Eine Aufstellung über die genehmigten Journale der Periode (4.5.2). */
+async function aufstellung(): Promise<string> {
   ok(
-    await createBillingDocument(
+    await createBillingStatement(
       administrator,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     ),
   )
-  const beleg = await prisma.billingDocument.findFirstOrThrow({
-    where: { direction: 'sales' },
-    orderBy: { documentNumber: 'desc' },
+  const letzte = await prisma.billingStatement.findFirstOrThrow({
+    orderBy: { statementNumber: 'desc' },
   })
-  return beleg.id
+  return letzte.id
 }
 
-describe('Beleg erstellen (4.5.2, — → created)', () => {
+describe('Aufstellung erstellen (4.5.2, — → created)', () => {
   it('leitet Grundleistung und Summen aus dem Journal ab', async () => {
     await journal()
     const meldung = ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'sales',
           customerId: welt.kunde,
-          supplierId: null,
-          taxRate: 19,
+          supplierId: welt.lieferant,
         },
         HEUTE,
       ),
     )
-    expect(meldung).toContain('RE-000001')
-    const beleg = await prisma.billingDocument.findFirstOrThrow({ include: { items: true } })
-    expect(beleg.documentType).toBe('customerInvoice')
+    expect(meldung).toContain('AS-000001')
+    const beleg = await prisma.billingStatement.findFirstOrThrow({ include: { items: true } })
     expect(beleg.status).toBe('created')
-    // 100 Stunden zur Kundenpreisposition (33,90) = 3.390,00 netto.
+    // 100 Stunden zum Satz der Preisanlage (33,90) = 3.390,00 netto.
     expect(Number(beleg.netAmount)).toBeCloseTo(3390, 4)
-    expect(Number(beleg.taxAmount)).toBeCloseTo(644.1, 4)
-    expect(Number(beleg.grossAmount)).toBeCloseTo(4034.1, 4)
+    // Die Gebühr des Betreibers: 3 % der Nettosumme (1.2) — ausgewiesen, nicht
+    // gestellt.
+    expect(Number(beleg.feeRatePercent)).toBeCloseTo(3, 4)
+    expect(Number(beleg.feeBase)).toBeCloseTo(3390, 4)
+    expect(Number(beleg.feeAmount)).toBeCloseTo(101.7, 4)
     expect(beleg.items).toHaveLength(1)
     expect(beleg.items[0]?.premiumTypeId).toBeNull()
     expect(Number(beleg.items[0]?.quantity)).toBeCloseTo(100, 4)
-    // Die Kostenstelle ist auf der Verkaufsseite Pflicht (3.9).
+    // Der Leistungstag entscheidet über die Preisanlage (3.9).
+    expect(beleg.items[0]?.serviceDate).toEqual(tag('2026-10-05'))
+    // Die Kostenstelle ist **immer** Pflicht; verdeckt wird sie in der Ansicht
+    // (3.9, 3.7).
     expect(beleg.items[0]?.costCenterId).toBe(welt.kostenstelle)
+    // Der AÜV, auf dessen Grundlage abgerechnet wird (3.3).
+    expect(beleg.temporaryWorkAgreementId).toBe(welt.ueberlassungsvertrag)
   })
 
-  it('rechnet die Einkaufsseite mit dem **anderen** Satz — die Differenz ist die Marge', async () => {
-    await journal()
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    const beleg = await prisma.billingDocument.findFirstOrThrow({
-      where: { direction: 'purchase' },
-      include: { items: true },
+  it('löst den Satz je Leistungstag auf — eine Preisrunde wirkt mitten in der Periode', async () => {
+    // Der Kern des Umbaus (*Frage 62*): „eine Preisänderung gilt ab dem
+    // vereinbarten Zeitpunkt für alle Einsätze". Vorher stand der Satz am
+    // Einsatz, und der ganze Monat wäre mit dem alten Satz abgerechnet worden.
+    await prisma.rateCard.update({
+      where: { id: welt.preisanlage },
+      data: { validTo: tag('2026-10-14') },
     })
-    expect(beleg.documentType).toBe('supplierCreditNote')
-    // 100 Stunden zur Einkaufsposition (24,50) = 2.450,00 netto.
-    expect(Number(beleg.netAmount)).toBeCloseTo(2450, 4)
-    // Auf der Einkaufsseite trägt die Position **keine** Kostenstelle: für den
-    // Lieferanten ist sie nicht sichtbar ([14], 3.7).
-    expect(beleg.items[0]?.costCenterId).toBeNull()
+    const nachfolge = await prisma.rateCard.create({
+      data: {
+        tenantId: welt.betreiberMandant,
+        rateCardNumber: 'PA-K-2',
+        masterAgreementId: (
+          await prisma.rateCard.findUniqueOrThrow({ where: { id: welt.preisanlage } })
+        ).masterAgreementId,
+        validFrom: tag('2026-10-15'),
+        currency: 'EUR',
+        status: 'active',
+      },
+    })
+    await prisma.rateCardItem.create({
+      data: {
+        rateCardId: nachfolge.id,
+        itemType: 'baseRate',
+        qualificationLevel: 'Fachkraft',
+        hourlyRate: '36.0000',
+      },
+    })
+    await legeGenehmigtesJournalAn(welt, {
+      nummer: 'SZ-RUNDE',
+      einsatz,
+      periode,
+      von: PERIODE_VON,
+      bis: PERIODE_BIS,
+      positionen: [
+        { tag: tag('2026-10-14'), stunden: '8.0000' },
+        { tag: tag('2026-10-15'), stunden: '8.0000' },
+      ],
+    })
+    await aufstellung()
+    const beleg = await prisma.billingStatement.findFirstOrThrow({
+      include: { items: { orderBy: { serviceDate: 'asc' } } },
+    })
+    expect(beleg.items.map((position) => Number(position.unitPrice))).toEqual([33.9, 36])
+    // 8 × 33,90 + 8 × 36,00 = 271,20 + 288,00
+    expect(Number(beleg.netAmount)).toBeCloseTo(559.2, 4)
   })
 
-  it('bepreist einen Zuschlag aus der Preisliste **derselben** Seite (3.3)', async () => {
+  it('bepreist einen Zuschlag aus der Preisanlage des Kunden (3.3)', async () => {
     const art = await legeZuschlagsartAn(welt, {
       code: 'NACHT',
       grundlage: 'timeOfDay',
@@ -202,8 +226,8 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
       vonMinute: 23 * 60,
       bisMinute: 6 * 60,
     })
-    await legeZuschlagssatzAn(welt, { artId: art, seite: 'sales', wert: '25.0000' })
-    await legeZuschlagssatzAn(welt, { artId: art, seite: 'purchase', wert: '20.0000' })
+    // **Ein** Satz, nicht zwei: die Seitentrennung ist entfallen (1.2).
+    await legeZuschlagssatzAn(welt, { artId: art, wert: '25.0000' })
     await legeGenehmigtesJournalAn(welt, {
       nummer: 'SZ-N',
       einsatz,
@@ -215,37 +239,16 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
       ],
     })
 
-    await verkaufsbeleg()
-    const verkauf = await prisma.billingDocument.findFirstOrThrow({
-      where: { direction: 'sales' },
+    await aufstellung()
+    const beleg = await prisma.billingStatement.findFirstOrThrow({
       include: { items: { where: { premiumTypeId: { not: null } } } },
     })
-    // 25 % von 33,90 = 8,475 je Stunde.
-    expect(Number(verkauf.items[0]?.unitPrice)).toBeCloseTo(8.475, 4)
-
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    const einkaufBeleg = await prisma.billingDocument.findFirstOrThrow({
-      where: { direction: 'purchase' },
-      include: { items: { where: { premiumTypeId: { not: null } } } },
-    })
-    // 20 % von 24,50 = 4,90 je Stunde — der Satz der Einkaufsseite.
-    expect(Number(einkaufBeleg.items[0]?.unitPrice)).toBeCloseTo(4.9, 4)
+    // 25 % von 33,90 = 8,475 je Stunde — vom Satz **dieses** Leistungstages.
+    expect(Number(beleg.items[0]?.unitPrice)).toBeCloseTo(8.475, 4)
   })
 
-  it('verweigert den Beleg, wenn die Preisliste der Seite den Zuschlagssatz nicht führt', async () => {
-    // 4.5.2: „Preisposition der jeweiligen Seite vorhanden". Der
+  it('verweigert die Aufstellung, wenn die Preisanlage den Zuschlagssatz nicht führt', async () => {
+    // 4.5.2: „zu jedem Leistungstag ein Satz". Der
     // Vorbelegungswert der Zuschlagsart tritt nicht ein — er ist keine
     // Vereinbarung zwischen den Parteien.
     const art = await legeZuschlagsartAn(welt, { code: 'ERSCH', grundlage: 'manual' })
@@ -259,20 +262,18 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
         { tag: tag('2026-10-05'), stunden: '80.0000', zuschlaege: [{ artId: art, stunden: '4.0000' }] },
       ],
     })
-    const ergebnis = await createBillingDocument(
+    const ergebnis = await createBillingStatement(
       administrator,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: 19,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
     if (!ergebnis.ok) expect(ergebnis.error).toContain('ERSCH')
-    expect(await prisma.billingDocument.count()).toBe(0)
+    expect(await prisma.billingStatement.count()).toBe(0)
   })
 
   it('verweigert ihn ohne genehmigten Journal und schreibt nichts (4.0, Regel 5)', async () => {
@@ -285,27 +286,25 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
       positionen: [{ tag: tag('2026-10-05'), stunden: '10.0000' }],
       status: 'inApproval',
     })
-    const ergebnis = await createBillingDocument(
+    const ergebnis = await createBillingStatement(
       administrator,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: 19,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect(await prisma.billingDocument.count()).toBe(0)
+    expect(await prisma.billingStatement.count()).toBe(0)
     // Der gesperrte Versuch verbraucht **keine** Belegnummer (3.9).
     const kreis = await prisma.billingNumberRange.findUnique({
-      where: { documentType: 'customerInvoice' },
+      where: { scope: 'billingStatement' },
     })
     expect(kreis?.lastNumber ?? 0).toBe(0)
     // Und er steht im Protokoll (3.12).
     expect(
-      await prisma.auditEntry.count({ where: { objectType: 'billingDocument', result: 'denied' } }),
+      await prisma.auditEntry.count({ where: { objectType: 'billingStatement', result: 'denied' } }),
     ).toBeGreaterThan(0)
   })
 
@@ -324,182 +323,188 @@ describe('Beleg erstellen (4.5.2, — → created)', () => {
       bis: tag('2026-09-30'),
       positionen: [{ tag: tag('2026-09-10'), stunden: '20.0000' }],
     })
-    const ergebnis = await createBillingDocument(
+    const ergebnis = await createBillingStatement(
       administrator,
       {
         billingPeriodId: geschlossen,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: 19,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
   })
 
-  it('verweigert ihn ohne Steuersatz und nennt offene Frage 52', async () => {
+  it('verweigert sie ohne Überlassungsvertrag, der den Leistungszeitraum deckt (§ 12 AÜG)', async () => {
+    // Die härteste neue Vorbedingung (*Frage 62*): ohne AÜV wäre die
+    // Aufstellung die Dokumentation einer Überlassung ohne Vertrag.
     await journal()
-    const ergebnis = await createBillingDocument(
+    await prisma.temporaryWorkAgreement.update({
+      where: { id: welt.ueberlassungsvertrag },
+      data: { validFrom: tag('2026-11-01') },
+    })
+    const ergebnis = await createBillingStatement(
       administrator,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: null,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    if (!ergebnis.ok) expect(ergebnis.error).toContain('Frage 52')
+    if (!ergebnis.ok) expect(ergebnis.error).toContain('§ 12 AÜG')
+    expect(await prisma.billingStatement.count()).toBe(0)
   })
 
-  it('verweigert ihn dem Lieferanten — im Gutschriftverfahren legt er keinen Beleg an ([32])', async () => {
+  it('verweigert sie ohne Gebührensatz am Lieferantenvertrag (1.2)', async () => {
     await journal()
-    const ergebnis = await createBillingDocument(
+    await prisma.masterAgreement.updateMany({
+      where: { agreementType: 'supplierAgreement', supplierId: welt.lieferant },
+      data: { feeRatePercent: null },
+    })
+    const ergebnis = await createBillingStatement(
+      administrator,
+      {
+        billingPeriodId: periode,
+        customerId: welt.kunde,
+        supplierId: welt.lieferant,
+      },
+      HEUTE,
+    )
+    expect(ergebnis.ok).toBe(false)
+    if (!ergebnis.ok) expect(ergebnis.error).toContain('Gebührensatz')
+  })
+
+  it('verweigert sie dem Lieferanten — seine Rechnung schreibt er selbst ([32])', async () => {
+    await journal()
+    const ergebnis = await createBillingStatement(
       lieferantDisponent,
       {
         billingPeriodId: periode,
-        direction: 'purchase',
-        customerId: null,
+        customerId: welt.kunde,
         supplierId: welt.lieferant,
-        taxRate: 19,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect(await prisma.billingDocument.count()).toBe(0)
+    expect(await prisma.billingStatement.count()).toBe(0)
   })
 
   it('verweigert ihn der Kundenseite — `KE` trägt nur `L[2] S[31]`', async () => {
     await journal()
-    const ergebnis = await createBillingDocument(
+    const ergebnis = await createBillingStatement(
       einkauf,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: 19,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
   })
 
-  it('vergibt lückenlose Nummern je Nummernkreis (3.9)', async () => {
+  it('vergibt fortlaufende Nummern aus einem Kreis (3.9)', async () => {
+    // **Ein** Kreis: die Belegarten sind entfallen (1.2). Lückenlos muss die
+    // Nummer steuerlich nicht mehr sein — die Aufstellung ist kein Beleg —,
+    // fortlaufend bleibt sie trotzdem. Eine zweite Aufstellung entsteht hier
+    // über den **Storno**: je Periode und Paar gibt es nur eine lebende (3.9).
     await journal('SZ-1')
-    await verkaufsbeleg()
+    const erste = await aufstellung()
     ok(
-      await createBillingDocument(
+      await cancelBillingStatement(
         administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
+        { billingStatementId: erste, cancellationReason: 'Falscher Satz.' },
         HEUTE,
       ),
     )
+    const zweite = await aufstellung()
     const nummern = (
-      await prisma.billingDocument.findMany({ orderBy: { documentNumber: 'asc' } })
-    ).map((beleg) => beleg.documentNumber)
-    // Zwei Kreise, jeder bei eins beginnend (3.9: „Nummernkreise je Belegart").
-    expect(nummern).toEqual(['GS-000001', 'RE-000001'])
+      await prisma.billingStatement.findMany({ orderBy: { statementNumber: 'asc' } })
+    ).map((beleg) => beleg.statementNumber)
+    expect(nummern).toEqual(['AS-000001', 'AS-000002', 'AS-000003'])
+    expect(erste).not.toBe(zweite)
   })
 })
 
-describe('Dasselbe Journal, zwei Seiten (3.9, 3.3)', () => {
-  it('rechnet dasselbe Journal auf beiden Seiten ab, dieselbe Seite aber nicht zweimal', async () => {
+describe('Ein Journal, eine Aufstellung (3.9)', () => {
+  it('rechnet dasselbe Journal nicht zweimal ab', async () => {
+    // Vor dem Umbau (*Frage 62*) wurde dasselbe Journal **zweimal**
+    // abgerechnet: einmal an den Kunden, einmal an den Lieferanten. Das war
+    // das Kettenmodell. Heute gibt es eine Aufstellung, und ohne Journal
+    // entsteht keine zweite (3.9 verlangt mindestens eines).
     await journal()
-    await verkaufsbeleg()
-    // Dieselbe Seite: es bleibt kein Journal übrig, und ohne Journal entsteht
-    // kein Beleg (3.9 verlangt mindestens einen).
-    const zweiter = await createBillingDocument(
+    await aufstellung()
+    const zweiter = await createBillingStatement(
       administrator,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: 19,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(zweiter.ok).toBe(false)
-
-    // Die andere Seite rechnet ihn sehr wohl noch ab.
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    expect(await prisma.billingDocument.count()).toBe(2)
+    expect(await prisma.billingStatement.count()).toBe(1)
   })
 
-  it('zählt in den Optionen, was noch abzurechnen ist', async () => {
+  it('zählt in den Optionen, was noch abzurechnen ist — je Kunde-Lieferant-Paar', async () => {
     await journal()
     const vorher = await loadBillingOptions(administrator)
-    expect(vorher.billable).toHaveLength(2)
-    expect(vorher.billable.every((zeile) => zeile.timesheetCount === 1)).toBe(true)
+    expect(vorher.billable).toHaveLength(1)
+    expect(vorher.billable[0]).toMatchObject({
+      customerId: welt.kunde,
+      supplierId: welt.lieferant,
+      timesheetCount: 1,
+    })
 
-    await verkaufsbeleg()
+    await aufstellung()
     const nachher = await loadBillingOptions(administrator)
-    expect(nachher.billable.map((zeile) => zeile.direction)).toEqual(['purchase'])
+    expect(nachher.billable).toEqual([])
   })
 })
 
 describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
-  it('führt den Beleg von `created` über `inReview` nach `released`', async () => {
+  it('führt die Aufstellung von `created` über `inReview` nach `released`', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
-    const stand = await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })
+    const stand = await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })
     expect(stand.status).toBe('released')
     expect(stand.releasedById).toBe(welt.disponent)
   })
 
   it('verweigert die Freigabe durch den Ersteller — Vier-Augen-Prinzip ([30])', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
-    const ergebnis = await transitionBillingDocument(
+    const ergebnis = await transitionBillingStatement(
       administrator,
-      { billingDocumentId: beleg, transition: 'release' },
+      { billingStatementId: beleg, transition: 'release' },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect((await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })).status).toBe(
+    expect((await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })).status).toBe(
       'inReview',
     )
   })
@@ -508,14 +513,14 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
     // Der Abgleich aus 4.5.2 läuft gegen den **heutigen** Stand der Journale.
     // Ein Beleg, der nur mit sich selbst stimmig ist, ist nicht abgeglichen.
     const journalId = await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     await prisma.timeEntry.updateMany({
       where: { timesheetId: journalId },
       data: { hours: '90.0000' },
     })
-    const ergebnis = await transitionBillingDocument(
+    const ergebnis = await transitionBillingStatement(
       disponent,
-      { billingDocumentId: beleg, transition: 'review' },
+      { billingStatementId: beleg, transition: 'review' },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
@@ -524,72 +529,70 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
   it('der Lieferant bestätigt die Gutschrift ([32]) — der Kunde kann das nicht', async () => {
     await journal()
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
+          customerId: welt.kunde,
           supplierId: welt.lieferant,
-          taxRate: 19,
         },
         HEUTE,
       ),
     )
-    const beleg = (await prisma.billingDocument.findFirstOrThrow()).id
+    const beleg = (await prisma.billingStatement.findFirstOrThrow()).id
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
-    const durchDenKunden = await transitionBillingDocument(
+    const durchDenKunden = await transitionBillingStatement(
       einkauf,
-      { billingDocumentId: beleg, transition: 'confirm' },
+      { billingStatementId: beleg, transition: 'confirm' },
       HEUTE,
     )
     expect(durchDenKunden.ok).toBe(false)
 
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         lieferantDisponent,
-        { billingDocumentId: beleg, transition: 'confirm' },
+        { billingStatementId: beleg, transition: 'confirm' },
         HEUTE,
       ),
     )
-    const stand = await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })
+    const stand = await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })
     expect(stand.status).toBe('confirmed')
     expect(stand.confirmedById).toBe(welt.lieferantDisponent)
   })
 
-  it('verweigert die Bestätigung eines Verkaufsbelegs — die Verkaufsseite kennt sie nicht', async () => {
+  it('verweigert die Bestätigung dem Kunden — [31] gibt `KE` nur die Beanstandung', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
-    const ergebnis = await transitionBillingDocument(
-      lieferantDisponent,
-      { billingDocumentId: beleg, transition: 'confirm' },
+    const ergebnis = await transitionBillingStatement(
+      einkauf,
+      { billingStatementId: beleg, transition: 'confirm' },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
@@ -599,18 +602,18 @@ describe('Prüfen, freigeben, bestätigen (4.5.2)', () => {
 describe('Beanstanden und klären (4.5.2)', () => {
   async function freigegeben(): Promise<string> {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
@@ -620,26 +623,26 @@ describe('Beanstanden und klären (4.5.2)', () => {
   it('die Kundenseite beanstandet mit Grund ([31])', async () => {
     const beleg = await freigegeben()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         einkauf,
         {
-          billingDocumentId: beleg,
-          transition: 'disputeBySales',
+          billingStatementId: beleg,
+          transition: 'dispute',
           disputeReason: 'Die Stunden am 5.10. sind nicht erbracht.',
         },
         HEUTE,
       ),
     )
-    const stand = await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })
+    const stand = await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })
     expect(stand.status).toBe('disputed')
     expect(stand.disputedById).toBe(welt.einkauf)
   })
 
   it('verweigert die Beanstandung ohne Grund (3.9)', async () => {
     const beleg = await freigegeben()
-    const ergebnis = await transitionBillingDocument(
+    const ergebnis = await transitionBillingStatement(
       einkauf,
-      { billingDocumentId: beleg, transition: 'disputeBySales', disputeReason: null },
+      { billingStatementId: beleg, transition: 'dispute', disputeReason: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
@@ -648,13 +651,13 @@ describe('Beanstanden und klären (4.5.2)', () => {
   it('verweigert sie nach Ablauf der Prüffrist — der Beleg bleibt freigegeben (2.4, Regel 1)', async () => {
     const beleg = await freigegeben()
     // 14 Kalendertage ab `released` (4.0); der 20.11. liegt danach.
-    const ergebnis = await transitionBillingDocument(
+    const ergebnis = await transitionBillingStatement(
       einkauf,
-      { billingDocumentId: beleg, transition: 'disputeBySales', disputeReason: 'zu spät' },
+      { billingStatementId: beleg, transition: 'dispute', disputeReason: 'zu spät' },
       tag('2026-11-25'),
     )
     expect(ergebnis.ok).toBe(false)
-    expect((await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })).status).toBe(
+    expect((await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })).status).toBe(
       'released',
     )
   })
@@ -668,58 +671,61 @@ describe('Beanstanden und klären (4.5.2)', () => {
     // Mit 30 Tagen ist der 25.11. noch in der Frist — mit der Vorbelegung
     // von 14 Tagen wäre er es nicht.
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         einkauf,
-        { billingDocumentId: beleg, transition: 'disputeBySales', disputeReason: 'noch in Frist' },
+        { billingStatementId: beleg, transition: 'dispute', disputeReason: 'noch in Frist' },
         tag('2026-11-25'),
       ),
     )
   })
 
-  it('verweigert sie dem Lieferanten — er beanstandet keinen Verkaufsbeleg', async () => {
+  it('lässt auch den Lieferanten beanstanden — beide sehen dieselbe Aufstellung ([32])', async () => {
     const beleg = await freigegeben()
-    const ergebnis = await transitionBillingDocument(
+    const ergebnis = await transitionBillingStatement(
       lieferantDisponent,
-      { billingDocumentId: beleg, transition: 'disputeByPurchase', disputeReason: 'Grund' },
+      { billingStatementId: beleg, transition: 'dispute', disputeReason: 'Nachtzuschlag fehlt.' },
       HEUTE,
     )
-    expect(ergebnis.ok).toBe(false)
+    expect(ergebnis.ok).toBe(true)
+    const stand = await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })
+    expect(stand.status).toBe('disputed')
+    expect(stand.disputedById).toBe(welt.lieferantDisponent)
   })
 
   it('führt die Klärung zurück in die Prüfung und verlangt erneute Freigabe', async () => {
     const beleg = await freigegeben()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         einkauf,
-        { billingDocumentId: beleg, transition: 'disputeBySales', disputeReason: 'Stunden' },
+        { billingStatementId: beleg, transition: 'dispute', disputeReason: 'Stunden' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
         {
-          billingDocumentId: beleg,
+          billingStatementId: beleg,
           transition: 'clarify',
           disputeResolutionNote: 'Stunden geprüft, Journal unverändert.',
         },
         HEUTE,
       ),
     )
-    const stand = await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })
+    const stand = await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })
     expect(stand.status).toBe('inReview')
     expect(stand.disputeResolutionNote).toContain('geprüft')
     // Erneut freigeben darf der Ersteller weiterhin nicht ([30]).
-    const durchDenErsteller = await transitionBillingDocument(
+    const durchDenErsteller = await transitionBillingStatement(
       administrator,
-      { billingDocumentId: beleg, transition: 'release' },
+      { billingStatementId: beleg, transition: 'release' },
       HEUTE,
     )
     expect(durchDenErsteller.ok).toBe(false)
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
@@ -728,15 +734,15 @@ describe('Beanstanden und klären (4.5.2)', () => {
   it('verweigert die Klärung ohne Dokumentation (4.5.2)', async () => {
     const beleg = await freigegeben()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         einkauf,
-        { billingDocumentId: beleg, transition: 'disputeBySales', disputeReason: 'Stunden' },
+        { billingStatementId: beleg, transition: 'dispute', disputeReason: 'Stunden' },
         HEUTE,
       ),
     )
-    const ergebnis = await transitionBillingDocument(
+    const ergebnis = await transitionBillingStatement(
       disponent,
-      { billingDocumentId: beleg, transition: 'clarify', disputeResolutionNote: null },
+      { billingStatementId: beleg, transition: 'clarify', disputeResolutionNote: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
@@ -744,84 +750,85 @@ describe('Beanstanden und klären (4.5.2)', () => {
 })
 
 describe('Stornieren (4.5.2, 3.9)', () => {
-  it('erzeugt einen Stornobeleg mit Gegenbuchung und lückenloser Nummer', async () => {
+  it('erzeugt eine Stornoaufstellung mit Gegenbuchung und fortlaufender Nummer', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     const meldung = ok(
-      await cancelBillingDocument(
+      await cancelBillingStatement(
         administrator,
-        { billingDocumentId: beleg, cancellationReason: 'Falscher Kunde.' },
+        { billingStatementId: beleg, cancellationReason: 'Falscher Kunde.' },
         HEUTE,
       ),
     )
-    expect(meldung).toContain('RE-000002')
+    expect(meldung).toContain('AS-000002')
 
-    const original = await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })
+    const original = await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })
     expect(original.status).toBe('cancelled')
     expect(original.cancellationReason).toBe('Falscher Kunde.')
 
-    const storno = await prisma.billingDocument.findFirstOrThrow({
+    const storno = await prisma.billingStatement.findFirstOrThrow({
       where: { cancellationOfId: beleg },
       include: { items: true },
     })
     expect(storno.status).toBe('cancelled')
     expect(Number(storno.netAmount)).toBeCloseTo(-Number(original.netAmount), 4)
     expect(Number(storno.items[0]?.quantity)).toBeCloseTo(-100, 4)
-    // Die Summe beider Belege ist null — das ist der Zweck des Stornos.
+    // Die Summe beider Aufstellungen ist null — das ist der Zweck des Stornos.
     expect(Number(original.netAmount) + Number(storno.netAmount)).toBeCloseTo(0, 4)
+    // Und die Gebühr ist mitgegengebucht: eine aufgehobene Grundlage trägt
+    // keine Gebühr (1.2).
+    expect(Number(original.feeAmount) + Number(storno.feeAmount)).toBeCloseTo(0, 4)
   })
 
   it('macht die Stundenjournale wieder abrechenbar', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await cancelBillingDocument(
+      await cancelBillingStatement(
         administrator,
-        { billingDocumentId: beleg, cancellationReason: 'Falscher Satz.' },
+        { billingStatementId: beleg, cancellationReason: 'Falscher Satz.' },
         HEUTE,
       ),
     )
     // Der Nachbeleg entsteht als **neuer** Beleg (3.9).
     ok(
-      await createBillingDocument(
+      await createBillingStatement(
         administrator,
         {
           billingPeriodId: periode,
-          direction: 'sales',
           customerId: welt.kunde,
-          supplierId: null,
-          taxRate: 19,
+          supplierId: welt.lieferant,
         },
         HEUTE,
       ),
     )
-    const lebende = await prisma.billingDocument.count({
-      where: { direction: 'sales', status: { not: 'cancelled' } },
+    const lebende = await prisma.billingStatement.count({
+      where: { status: { not: 'cancelled' } },
     })
     expect(lebende).toBe(1)
   })
 
   it('verweigert den Storno ohne Begründung und ändert nichts', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
-    const ergebnis = await cancelBillingDocument(
+    const beleg = await aufstellung()
+    const ergebnis = await cancelBillingStatement(
       administrator,
-      { billingDocumentId: beleg, cancellationReason: null },
+      { billingStatementId: beleg, cancellationReason: null },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect((await prisma.billingDocument.findUniqueOrThrow({ where: { id: beleg } })).status).toBe(
+    expect((await prisma.billingStatement.findUniqueOrThrow({ where: { id: beleg } })).status).toBe(
       'created',
     )
-    expect(await prisma.billingDocument.count()).toBe(1)
+    expect(await prisma.billingStatement.count()).toBe(1)
   })
 
   it('verweigert ihn der Kundenseite — [31] gibt `KE` nur die Beanstandung', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
-    const ergebnis = await cancelBillingDocument(
+    const beleg = await aufstellung()
+    const ergebnis = await cancelBillingStatement(
       einkauf,
-      { billingDocumentId: beleg, cancellationReason: 'Grund' },
+      { billingStatementId: beleg, cancellationReason: 'Grund' },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
@@ -829,122 +836,67 @@ describe('Stornieren (4.5.2, 3.9)', () => {
 })
 
 describe('Sichtbarkeit (2.2, 2.3)', () => {
-  it('der Betreiber sieht beide Seiten', async () => {
+  it('beide Parteien sehen **dieselbe** Aufstellung (3.9, [31], [32])', async () => {
+    // Der Kern des Umbaus: ein Datensatz, zwei Sichten — der Lieferant liest
+    // seine Rechnungsvorschau, der Kunde seine Prüfliste. Vor dem 3.12.2026 gab
+    // es zwei Belege, und jede Seite sah nur ihren.
     await journal()
-    await verkaufsbeleg()
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    expect(await loadBillingDocuments(administrator, HEUTE)).toHaveLength(2)
+    await aufstellung()
+
+    const beimBetreiber = await loadBillingStatements(administrator, HEUTE)
+    expect(beimBetreiber).toHaveLength(1)
+
+    const beimKunden = await loadBillingStatements(einkauf, HEUTE)
+    expect(beimKunden).toHaveLength(1)
+    expect(beimKunden[0]?.crossTenant).toBe(true)
+
+    const beimLieferanten = await loadBillingStatements(lieferantDisponent, HEUTE)
+    expect(beimLieferanten).toHaveLength(1)
+    expect(beimLieferanten[0]?.id).toBe(beimKunden[0]?.id)
   })
 
-  it('der Kunde sieht nur seinen Verkaufsbeleg, nicht die Gutschrift', async () => {
+  it('verdeckt die Kostenstelle in der Lieferantensicht (3.9, 3.7)', async () => {
+    // Eine **Feldeinschränkung**, keine Objektgrenze: der Lieferant sieht die
+    // Aufstellung, aber nicht, welche Kostenstelle des Kunden sie belastet.
     await journal()
-    await verkaufsbeleg()
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    const sichtbar = await loadBillingDocuments(einkauf, HEUTE)
-    expect(sichtbar).toHaveLength(1)
-    expect(sichtbar[0]?.direction).toBe('sales')
-    expect(sichtbar[0]?.crossTenant).toBe(true)
+    await aufstellung()
+
+    const beimKunden = await loadBillingStatements(einkauf, HEUTE)
+    expect(beimKunden[0]?.items[0]?.costCenter).not.toBeNull()
+
+    const beimLieferanten = await loadBillingStatements(lieferantDisponent, HEUTE)
+    expect(beimLieferanten[0]?.items[0]?.costCenter).toBeNull()
   })
 
-  it('der Lieferant sieht nur seine Gutschrift', async () => {
+  it('der Bedarfsträger sieht keine Aufstellung — `KB` fehlt in der Zeile vollständig', async () => {
     await journal()
-    await verkaufsbeleg()
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    const sichtbar = await loadBillingDocuments(lieferantDisponent, HEUTE)
-    expect(sichtbar).toHaveLength(1)
-    expect(sichtbar[0]?.direction).toBe('purchase')
+    await aufstellung()
+    expect(await loadBillingStatements(bedarfstraeger, HEUTE)).toEqual([])
   })
 
-  it('der Bedarfsträger sieht keinen Beleg — `KB` fehlt in der Zeile vollständig', async () => {
+  it('ein anderer Lieferant sieht sie nicht (2.3)', async () => {
     await journal()
-    await verkaufsbeleg()
-    expect(await loadBillingDocuments(bedarfstraeger, HEUTE)).toEqual([])
-  })
-
-  it('ein anderer Lieferant sieht die Gutschrift nicht (2.3)', async () => {
-    await journal()
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    expect(await loadBillingDocuments(zweiterLieferantDisponent, HEUTE)).toEqual([])
+    await aufstellung()
+    expect(await loadBillingStatements(zweiterLieferantDisponent, HEUTE)).toEqual([])
   })
 })
 
-describe('Befunde aus Kapitel 5 am Beleg (4.7, Q38 bis Q40)', () => {
-  it('trägt Q39 und Q40 auf der Verkaufsseite, Q38 nur auf der Einkaufsseite', async () => {
+describe('Befunde aus Kapitel 5 an der Aufstellung (4.7, Q38 bis Q40)', () => {
+  it('trägt alle drei Zeilen — Q38 gilt jetzt immer', async () => {
+    // 4.7 führte Q38 als „→ created (Einkauf)": die Erlaubnis ist die des
+    // Lieferanten, und auf der Verkaufsseite rechnete der Betreiber mit dem
+    // Kunden ab. Es gibt nur eine Aufstellung, und sie betrifft **immer** einen
+    // Lieferanten — die Einschränkung ist mit der Seite entfallen (*Frage 62*).
     await journal()
-    await verkaufsbeleg()
-    const verkauf = (await loadBillingDocuments(administrator, HEUTE))[0]
-    expect(verkauf?.findings.map((befund) => befund.row)).toEqual(['Q39', 'Q40'])
-
-    ok(
-      await createBillingDocument(
-        administrator,
-        {
-          billingPeriodId: periode,
-          direction: 'purchase',
-          customerId: null,
-          supplierId: welt.lieferant,
-          taxRate: 19,
-        },
-        HEUTE,
-      ),
-    )
-    const belege = await loadBillingDocuments(administrator, HEUTE)
-    const einkaufBeleg = belege.find((beleg) => beleg.direction === 'purchase')
-    expect(einkaufBeleg?.findings.map((befund) => befund.row)).toEqual(['Q38', 'Q39', 'Q40'])
+    await aufstellung()
+    const aufgestellt = (await loadBillingStatements(administrator, HEUTE))[0]
+    expect(aufgestellt?.findings.map((befund) => befund.row)).toEqual(['Q38', 'Q39', 'Q40'])
   })
 
-  it('trägt am Beleg **keine** Sperre — die Leistung ist erbracht (5.5.5)', async () => {
+  it('trägt an der Aufstellung **keine** Sperre — die Leistung ist erbracht (5.5.5)', async () => {
     await journal()
-    await verkaufsbeleg()
-    const belege = await loadBillingDocuments(administrator, HEUTE)
+    await aufstellung()
+    const belege = await loadBillingStatements(administrator, HEUTE)
     for (const befund of belege[0]?.findings ?? []) {
       expect(befund.effect).not.toBe('Sperre')
     }
@@ -958,8 +910,8 @@ describe('Befunde aus Kapitel 5 am Beleg (4.7, Q38 bis Q40)', () => {
     await journal()
     // Die Erstellung gelingt — anders als am Journal (Q36) ist P4 hier nur eine
     // Warnung.
-    await verkaufsbeleg()
-    const belege = await loadBillingDocuments(administrator, HEUTE)
+    await aufstellung()
+    const belege = await loadBillingStatements(administrator, HEUTE)
     const q39 = belege[0]?.findings.find((befund) => befund.row === 'Q39')
     expect(q39?.satisfied).toBe(false)
     expect(q39?.effect).toBe('Warnung')
@@ -1082,25 +1034,25 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
 
   it('verweigert ihn bei einem nicht abgegebenen Beleg (4.5.1)', async () => {
     await journal()
-    await verkaufsbeleg()
+    await aufstellung()
     const ergebnis = await closeBillingPeriod(administrator, { billingPeriodId: periode }, HEUTE)
     expect(ergebnis.ok).toBe(false)
   })
 
   it('lässt ihn zu, sobald der Beleg freigegeben ist', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
@@ -1109,11 +1061,11 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
 
   it('lässt ihn auch bei einem **stornierten** Beleg zu (4.5.1)', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await cancelBillingDocument(
+      await cancelBillingStatement(
         administrator,
-        { billingDocumentId: beleg, cancellationReason: 'Grund' },
+        { billingStatementId: beleg, cancellationReason: 'Grund' },
         HEUTE,
       ),
     )
@@ -1128,11 +1080,11 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
 
   it('nennt in der Übersicht, was dem Schluss entgegensteht', async () => {
     await journal()
-    await verkaufsbeleg()
+    await aufstellung()
     const perioden = await loadBillingPeriods(administrator)
     const stand = perioden.find((zeile) => zeile.id === periode)
     expect(stand?.mayClose).toBe(false)
-    expect(stand?.unfinishedDocuments).toBe(1)
+    expect(stand?.unfinishedStatements).toBe(1)
     expect(stand?.closeObstacle).not.toBeNull()
   })
 
@@ -1167,23 +1119,23 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
 describe('Protokoll (3.12)', () => {
   it('trägt jeden Schreibweg mit Statuswechsel ein', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'review' },
+        { billingStatementId: beleg, transition: 'review' },
         HEUTE,
       ),
     )
     ok(
-      await transitionBillingDocument(
+      await transitionBillingStatement(
         disponent,
-        { billingDocumentId: beleg, transition: 'release' },
+        { billingStatementId: beleg, transition: 'release' },
         HEUTE,
       ),
     )
     const eintraege = await prisma.auditEntry.findMany({
-      where: { objectType: 'billingDocument' },
+      where: { objectType: 'billingStatement' },
       orderBy: { entryNumber: 'asc' },
     })
     expect(eintraege.map((eintrag) => eintrag.statusTo)).toEqual([
@@ -1197,16 +1149,16 @@ describe('Protokoll (3.12)', () => {
 
   it('trägt den Storno und den **neuen** Stornobeleg ein', async () => {
     await journal()
-    const beleg = await verkaufsbeleg()
+    const beleg = await aufstellung()
     ok(
-      await cancelBillingDocument(
+      await cancelBillingStatement(
         administrator,
-        { billingDocumentId: beleg, cancellationReason: 'Grund' },
+        { billingStatementId: beleg, cancellationReason: 'Grund' },
         HEUTE,
       ),
     )
     const eintraege = await prisma.auditEntry.findMany({
-      where: { objectType: 'billingDocument' },
+      where: { objectType: 'billingStatement' },
       orderBy: { entryNumber: 'asc' },
     })
     // Anlage, Storno des alten, Anlage des Stornobelegs.
@@ -1217,21 +1169,19 @@ describe('Protokoll (3.12)', () => {
 
   it('trägt einen abgelehnten Zugriff ein, ohne etwas zu schreiben (3.12)', async () => {
     await journal()
-    const ergebnis = await createBillingDocument(
+    const ergebnis = await createBillingStatement(
       einkauf,
       {
         billingPeriodId: periode,
-        direction: 'sales',
         customerId: welt.kunde,
-        supplierId: null,
-        taxRate: 19,
+        supplierId: welt.lieferant,
       },
       HEUTE,
     )
     expect(ergebnis.ok).toBe(false)
-    expect(await prisma.billingDocument.count()).toBe(0)
+    expect(await prisma.billingStatement.count()).toBe(0)
     const eintrag = await prisma.auditEntry.findFirstOrThrow({
-      where: { objectType: 'billingDocument' },
+      where: { objectType: 'billingStatement' },
     })
     expect(eintrag.result).toBe('denied')
   })

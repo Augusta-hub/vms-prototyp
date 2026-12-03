@@ -58,16 +58,16 @@ export interface Welt {
   readonly kandidat: string
   readonly kandidatZweiterLieferant: string
   readonly personenidentitaet: string
-  readonly einkaufsposition: string
-  /** Preisposition zum **eigenen** Rahmenvertrag des zweiten Lieferanten (K1). */
-  readonly zweiteEinkaufsposition: string
+  /** Die Grundleistungsposition der Preisanlage des Kunden (3.3). */
+  readonly preisposition: string
   /** Die Urkunde zur AÜG-Erlaubnis des ersten Lieferanten (3.2, 3.10). */
   readonly erlaubnisurkunde: string
-  readonly verkaufsposition: string
-  /** Die Einkaufspreisliste des ersten Lieferanten (3.3) — Zuschlagssätze. */
-  readonly einkaufsliste: string
-  /** Die Kundenpreisliste (3.3) — die andere Seite derselben Zuschlagsart. */
-  readonly verkaufsliste: string
+  /** Die **eine** Preisanlage des Kunden (3.3) — Grund- und Zuschlagssätze. */
+  readonly preisanlage: string
+  /** Der Überlassungsvertrag mit dem ersten Lieferanten (3.3) — K1. */
+  readonly ueberlassungsvertrag: string
+  /** Der eigene Überlassungsvertrag des zweiten Lieferanten (K1). */
+  readonly zweiterUeberlassungsvertrag: string
 }
 
 /**
@@ -330,26 +330,30 @@ export async function baueWelt(): Promise<Welt> {
       agreementType: 'supplierAgreement',
       supplierId: lieferant.id,
       validFrom: tag('2025-01-01'),
+      // Die Gebühr des Betreibers (1.2) — ohne sie ist keine Aufstellung
+      // berechenbar (3.9).
+      feeRatePercent: '3.0000',
       status: 'active',
     },
   })
-  const einkaufsliste = await prisma.rateCard.create({
+  // Der **Kundenvertrag** — an ihm hängt die Preisanlage (3.3). Der
+  // Organisationsvertrag des Lieferanten oben trägt dafür den Gebührensatz
+  // (1.2); eine Anlage an ihm wäre die entfallene Einkaufspreisliste.
+  const kundenvertrag = await prisma.masterAgreement.create({
     data: {
       tenantId: betreiber.id,
-      rateCardNumber: 'PL-EK-1',
-      masterAgreementId: rahmenvertrag.id,
-      rateCardScope: 'supplierRateCard',
+      agreementNumber: 'RV-K-1',
+      agreementType: 'customerAgreement',
+      customerId: kunde.id,
       validFrom: tag('2025-01-01'),
-      currency: 'EUR',
       status: 'active',
     },
   })
-  const verkaufsliste = await prisma.rateCard.create({
+  const preisanlage = await prisma.rateCard.create({
     data: {
       tenantId: betreiber.id,
-      rateCardNumber: 'PL-VK-1',
-      masterAgreementId: rahmenvertrag.id,
-      rateCardScope: 'customerRateCard',
+      rateCardNumber: 'PA-K-1',
+      masterAgreementId: kundenvertrag.id,
       validFrom: tag('2025-01-01'),
       currency: 'EUR',
       status: 'active',
@@ -358,17 +362,11 @@ export async function baueWelt(): Promise<Welt> {
   // Eine Preisposition vom Typ `baseRate` braucht nach 3.3 Qualifikationsstufe
   // **und** Verrechnungssatz (geprüft in lib/masterdata/invariants.ts). Eine
   // Position ohne beides wäre keine Kondition, sondern eine leere Zeile.
-  const einkaufsposition = await prisma.rateCardItem.create({
+  // **Ein** Satz je Qualifikation (3.3): der Verleiher stellt ihn in Rechnung,
+  // der Entleiher zahlt ihn, beide sehen ihn ([48]).
+  const preisposition = await prisma.rateCardItem.create({
     data: {
-      rateCardId: einkaufsliste.id,
-      itemType: 'baseRate',
-      qualificationLevel: 'Fachkraft',
-      hourlyRate: '24.5000',
-    },
-  })
-  const verkaufsposition = await prisma.rateCardItem.create({
-    data: {
-      rateCardId: verkaufsliste.id,
+      rateCardId: preisanlage.id,
       itemType: 'baseRate',
       qualificationLevel: 'Fachkraft',
       hourlyRate: '33.9000',
@@ -381,6 +379,7 @@ export async function baueWelt(): Promise<Welt> {
   // ohne das ist nach 3.2 ein Datenfehler — und keine Grundlage, sondern der
   // Fall, den P9 verhindert.
   const erlaubnisurkunden = new Map<string, string>()
+  const erlaubnissaetze = new Map<string, string>()
   for (const [nummer, lieferantId, mandantId] of [
     ['AZ-TEST-1', lieferant.id, lieferantMandant.id],
     ['AZ-TEST-2', zweiterLieferant.id, zweiterLieferantMandant.id],
@@ -406,7 +405,7 @@ export async function baueWelt(): Promise<Welt> {
       },
     })
     erlaubnisurkunden.set(lieferantId, urkunde.id)
-    await prisma.supplierPermit.create({
+    const erlaubnis = await prisma.supplierPermit.create({
       data: {
         tenantId: mandantId,
         supplierId: lieferantId,
@@ -421,14 +420,15 @@ export async function baueWelt(): Promise<Welt> {
         verifiedById: administrator.id,
       },
     })
+    erlaubnissaetze.set(lieferantId, erlaubnis.id)
   }
 
-  // Ein **eigener** Rahmenvertrag des zweiten Lieferanten mit eigener
-  // Preisposition. SPEC 5.3.3, Grenzfall „Lieferantenwechsel": der neue Einsatz
-  // braucht einen aktiven Rahmenvertrag des **neuen** Lieferanten; die Übernahme
-  // der Angaben aus dem alten Einsatz ist eine Änderung, keine Fortschreibung.
-  // Eine Welt, in der ein Einsatz über „Elbe Zeitarbeit" auf den Rahmenvertrag
-  // von „Rheinpersonal" verweist, ist nicht gekennzeichnet (K1) — das ist ein
+  // Ein **eigener** Organisationsvertrag des zweiten Lieferanten. SPEC 5.3.3,
+  // Grenzfall „Lieferantenwechsel": der neue Einsatz braucht einen aktiven
+  // **Überlassungsvertrag** des neuen Lieferanten (unten); die Übernahme der
+  // Angaben aus dem alten Einsatz ist eine Änderung, keine Fortschreibung. Eine
+  // Welt, in der ein Einsatz über „Elbe Zeitarbeit" auf den Vertrag von
+  // „Rheinpersonal" verweist, ist nicht gekennzeichnet (K1) — das ist ein
   // Datenfehler und keine Grundlage.
   const zweiterRahmenvertrag = await prisma.masterAgreement.create({
     data: {
@@ -437,28 +437,41 @@ export async function baueWelt(): Promise<Welt> {
       agreementType: 'supplierAgreement',
       supplierId: zweiterLieferant.id,
       validFrom: tag('2025-01-01'),
+      feeRatePercent: '3.0000',
       status: 'active',
     },
   })
-  const zweiteEinkaufsliste = await prisma.rateCard.create({
-    data: {
-      tenantId: betreiber.id,
-      rateCardNumber: 'PL-EK-2',
-      masterAgreementId: zweiterRahmenvertrag.id,
-      rateCardScope: 'supplierRateCard',
-      validFrom: tag('2025-01-01'),
-      currency: 'EUR',
-      status: 'active',
-    },
-  })
-  const zweiteEinkaufsposition = await prisma.rateCardItem.create({
-    data: {
-      rateCardId: zweiteEinkaufsliste.id,
-      itemType: 'baseRate',
-      qualificationLevel: 'Fachkraft',
-      hourlyRate: '25.1000',
-    },
-  })
+  // Die Überlassungsverträge (3.3) — je Kunde-Lieferant-Paar einer. Sie tragen
+  // die Kennzeichnung nach § 1 Abs. 1 Satz 5 AÜG und damit K1 (5.3.3).
+  const legeUeberlassungsvertragAn = async (
+    nummer: string,
+    supplierId: string,
+    permitId: string,
+  ) =>
+    prisma.temporaryWorkAgreement.create({
+      data: {
+        tenantId: betreiber.id,
+        agreementNumber: nummer,
+        customerId: kunde.id,
+        supplierId,
+        validFrom: tag('2025-01-01'),
+        designatedAsTemporaryWork: true,
+        permitDeclaredId: permitId,
+        requiredQualification: 'Fachkraft',
+        status: 'active',
+      },
+    })
+
+  const ueberlassungsvertrag = await legeUeberlassungsvertragAn(
+    'AUEV-1',
+    lieferant.id,
+    erlaubnissaetze.get(lieferant.id) ?? '',
+  )
+  const zweiterUeberlassungsvertrag = await legeUeberlassungsvertragAn(
+    'AUEV-2',
+    zweiterLieferant.id,
+    erlaubnissaetze.get(zweiterLieferant.id) ?? '',
+  )
 
   // Die Tarifzuordnung der **Verleiherseite**. Sie ist nach SPEC 3.2 ab Status
   // `active` Pflicht, und 5.2.2 liest aus ihr die Equal-Pay-Frist. Ohne sie
@@ -569,12 +582,11 @@ export async function baueWelt(): Promise<Welt> {
     kandidat: kandidat.id,
     kandidatZweiterLieferant: kandidatZweiterLieferant.id,
     personenidentitaet: personenidentitaet.id,
-    einkaufsposition: einkaufsposition.id,
-    zweiteEinkaufsposition: zweiteEinkaufsposition.id,
+    preisposition: preisposition.id,
     erlaubnisurkunde: erlaubnisurkunden.get(lieferant.id) ?? '',
-    verkaufsposition: verkaufsposition.id,
-    einkaufsliste: einkaufsliste.id,
-    verkaufsliste: verkaufsliste.id,
+    preisanlage: preisanlage.id,
+    ueberlassungsvertrag: ueberlassungsvertrag.id,
+    zweiterUeberlassungsvertrag: zweiterUeberlassungsvertrag.id,
   }
 }
 
@@ -610,7 +622,7 @@ export async function legeEinsatzAn(
      * Rahmenvertrag des ersten Lieferanten; bei einem anderen Lieferanten ist
      * **dessen** Position zu nennen, sonst trägt die Kennzeichnung nicht (K1).
      */
-    readonly einkaufsposition?: string
+    readonly ueberlassungsvertrag?: string
     /**
      * Unterweisung am Standort (`safetyBriefing`, 3.10). Ohne Angabe wird sie
      * angelegt: der Standort des Fixtures verlangt sie (`safetyBriefingRequired`,
@@ -643,8 +655,8 @@ export async function legeEinsatzAn(
       weeklyHours: '35.00',
       comparableWage: eigenes.vergleichsentgelt ?? null,
       comparableWageCurrency: eigenes.vergleichsentgelt === undefined ? null : 'EUR',
-      agreedRateCardItemId: eigenes.einkaufsposition ?? welt.einkaufsposition,
-      customerRateCardItemId: welt.verkaufsposition,
+      temporaryWorkAgreementId: eigenes.ueberlassungsvertrag ?? welt.ueberlassungsvertrag,
+      qualificationLevel: 'Fachkraft',
       status: eigenes.status,
     },
   })
@@ -957,20 +969,18 @@ export async function legeZuschlagssatzAn(
   welt: Welt,
   eigenes: {
     readonly artId: string
-    readonly seite: 'sales' | 'purchase'
     readonly wert: string
-    readonly gueltigVon?: Date | null
-    readonly gueltigBis?: Date | null
   },
 ): Promise<string> {
+  // **Eine** Anlage, **ein** Satz je Zuschlagsart (3.3). Die Seite ist
+  // entfallen (1.2), und die positionsbezogene Laufzeit auch: eine abweichend
+  // befristete Kondition ist eine eigene Anlage (*Frage 62*).
   const position = await prisma.rateCardItem.create({
     data: {
-      rateCardId: eigenes.seite === 'sales' ? welt.verkaufsliste : welt.einkaufsliste,
+      rateCardId: welt.preisanlage,
       itemType: 'premiumRate',
       premiumTypeId: eigenes.artId,
       premiumValue: eigenes.wert,
-      validFrom: eigenes.gueltigVon ?? null,
-      validTo: eigenes.gueltigBis ?? null,
     },
   })
   return position.id

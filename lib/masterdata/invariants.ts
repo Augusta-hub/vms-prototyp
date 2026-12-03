@@ -377,6 +377,8 @@ export function pruefeRahmenvertrag(felder: {
   readonly agreementType: string
   readonly customerId: string | null
   readonly supplierId: string | null
+  /** Pflicht bei `supplierAgreement` (1.2, 3.3) — Grundlage der Gebühr. */
+  readonly feeRatePercent?: unknown
 }): readonly Verletzung[] {
   const erwartet = felder.agreementType === 'customerAgreement' ? 'customerId' : 'supplierId'
   const andere = erwartet === 'customerId' ? 'supplierId' : 'customerId'
@@ -394,12 +396,114 @@ export function pruefeRahmenvertrag(felder: {
     verletzungen.push({
       feld: andere,
       grund:
-        '3.3 lässt **genau eine** Gegenpartei zu. Ein Vertrag mit Kunde **und** Lieferant wäre ' +
-        'der Direktvertrag, den 3.3 ausdrücklich nicht vorsieht.',
+        '3.3 lässt **genau eine** Gegenpartei zu: der Organisationsvertrag läuft zwischen dem ' +
+        'Betreiber und **einem** anderen Mandanten. Der Vertrag zwischen Kunde und Lieferant ' +
+        'ist ein eigenes Objekt — der Überlassungsvertrag (3.3, 1.2).',
       specReference: 'SPEC 3.3, Abgrenzung',
     })
   }
+  if (
+    felder.agreementType === 'supplierAgreement' &&
+    (felder.feeRatePercent === null || felder.feeRatePercent === undefined)
+  ) {
+    verletzungen.push({
+      feld: 'feeRatePercent',
+      grund:
+        'Der Gebührensatz ist beim Lieferantenvertrag Pflicht (1.2, 3.3) — ohne ihn ist die ' +
+        'Gebührenbemessung an der Abrechnungsaufstellung nicht berechenbar (3.9).',
+      specReference: 'SPEC 3.3, Organisationsvertrag',
+    })
+  }
   return verletzungen
+}
+
+/**
+ * Überlassungsvertrag (SPEC 3.3) — der AÜV zwischen Entleiher und Verleiher.
+ *
+ * Geprüft wird, was **zwei** Spalten betrifft und Prisma deshalb nicht
+ * erzwingt. Die Kennzeichnung nach § 1 Abs. 1 Satz 5 AÜG und die
+ * Erlaubniserklärung nach § 12 Abs. 1 Satz 3 AÜG sind erst zur **Freigabe**
+ * Pflicht (4.8.2) und nicht schon im Entwurf: ein Entwurf ist ein Entwurf, und
+ * ein Vertrag, den man nicht als unfertig erfassen kann, wird außerhalb des
+ * Systems geschrieben.
+ */
+export function pruefeUeberlassungsvertrag(felder: {
+  readonly status: string
+  readonly customerId: string | null
+  readonly supplierId: string | null
+  readonly designatedAsTemporaryWork: boolean
+  readonly permitDeclaredId: string | null
+  readonly requiredQualification: string | null
+}): readonly Verletzung[] {
+  const verletzungen: Verletzung[] = []
+  if (felder.customerId === null) {
+    verletzungen.push({
+      feld: 'customerId',
+      grund: 'Der Entleiher ist Pflicht (3.3) — er ist eine der beiden Vertragsparteien.',
+      specReference: 'SPEC 3.3, Überlassungsvertrag',
+    })
+  }
+  if (felder.supplierId === null) {
+    verletzungen.push({
+      feld: 'supplierId',
+      grund: 'Der Verleiher ist Pflicht (3.3) — er ist die andere Vertragspartei.',
+      specReference: 'SPEC 3.3, Überlassungsvertrag',
+    })
+  }
+  const wirksam = felder.status === 'inRelease' || felder.status === 'active'
+  if (wirksam && !felder.designatedAsTemporaryWork) {
+    verletzungen.push({
+      feld: 'designatedAsTemporaryWork',
+      grund:
+        'Ohne die ausdrückliche Bezeichnung als Arbeitnehmerüberlassung (§ 1 Abs. 1 Satz 5 ' +
+        'AÜG) ist Kriterium K1 in 5.3.3 nicht erfüllt — und die Rechtsfolge des § 9 Abs. 1 ' +
+        'Nr. 1a AÜG eröffnet.',
+      specReference: 'SPEC 4.8.2; 5.3.3, K1',
+    })
+  }
+  if (wirksam && felder.permitDeclaredId === null) {
+    verletzungen.push({
+      feld: 'permitDeclaredId',
+      grund:
+        'Die Erlaubniserklärung des Verleihers (§ 12 Abs. 1 Satz 3 AÜG) verweist auf den ' +
+        'geführten Erlaubnissatz (3.3) — als Freitext wäre sie eine Behauptung, die P9 nicht ' +
+        'prüfen kann.',
+      specReference: 'SPEC 3.3, Überlassungsvertrag; 5.4',
+    })
+  }
+  if (wirksam && (felder.requiredQualification ?? '').trim() === '') {
+    verletzungen.push({
+      feld: 'requiredQualification',
+      grund:
+        'Die erforderliche Qualifikation ist eine Pflichtangabe des Entleihers ' +
+        '(§ 12 Abs. 1 Satz 4 AÜG) und bestimmt, welche Preisposition gilt (3.3).',
+      specReference: 'SPEC 3.3, Überlassungsvertrag',
+    })
+  }
+  return verletzungen
+}
+
+/**
+ * Preisanlage (SPEC 3.3) — die „Anlage 1" hängt an einem **Kundenvertrag**.
+ *
+ * Eine Preisanlage zu einem Lieferantenvertrag wäre die alte
+ * Einkaufspreisliste, und die ist mit der Seitentrennung entfallen (1.2): der
+ * Verrechnungssatz gilt für alle Lieferanten eines Kunden gleich (*Frage 37*).
+ */
+export function pruefePreisanlage(felder: {
+  readonly agreementType: string | null
+}): readonly Verletzung[] {
+  if (felder.agreementType === 'customerAgreement') return []
+  return [
+    {
+      feld: 'masterAgreementRef',
+      grund:
+        'Die Preisanlage gehört zu einem **Kundenvertrag** (3.3). Eine Anlage am ' +
+        'Lieferantenvertrag wäre eine Einkaufspreisliste — die Seitentrennung ist entfallen ' +
+        '(1.2), es gibt einen Satz je Qualifikation für alle Lieferanten des Kunden.',
+      specReference: 'SPEC 3.3, Preisanlage',
+    },
+  ]
 }
 
 /**
@@ -451,74 +555,57 @@ export function pruefePreisposition(felder: {
 }
 
 /**
- * Abrechnungsbeleg (SPEC 3.9): drei Bedingungen, die Prisma nicht erzwingen
- * kann, weil jede **zwei** Spalten betrifft.
+ * Abrechnungsaufstellung (SPEC 3.9): die Bedingungen, die Prisma nicht
+ * erzwingen kann.
  *
- *  - Die **Seite folgt der Belegart**: `customerInvoice` ist Verkauf,
- *    `supplierCreditNote` und `supplierInvoice` sind Einkauf. Ein
- *    Verkaufsbeleg mit einer Lieferantenbelegart wäre ein Beleg, dessen
- *    Gegenseite nicht feststeht — und daran hängen die Sichtbarkeit (2.3) und
- *    die Fußnoten [31] und [32].
- *  - **Kunde bei `sales`, Lieferant bei `purchase`** — und jeweils **nicht**
- *    die andere Seite: ein Beleg hat genau eine Gegenpartei.
- *  - Der **Steuersatz** ist Pflicht (*offene Frage 52*): er ist eine Angabe am
- *    Beleg, weil kein Kapitel sagt, woher er kommt.
+ * **Beide Parteien und der Vertrag sind Pflicht.** Vor dem Umbau (*Frage 62*)
+ * stand hier das Gegenteil: „ein Beleg hat genau eine Gegenpartei", Kunde bei
+ * `sales`, Lieferant bei `purchase`. Das folgte der Seitentrennung und ist mit
+ * ihr entfallen — eine Aufstellung gilt je Periode, Kunde **und** Lieferant,
+ * und sie nennt den AÜV, auf dessen Grundlage abgerechnet wird.
+ *
+ * **Der Gebührensatz ist Pflicht**, der Steuersatz nicht mehr: die Aufstellung
+ * ist netto (3.9), die Umsatzsteuer gehört auf die Rechnung des Verleihers.
+ * Damit ist *Frage 52* gegenstandslos.
  */
-export function pruefeAbrechnungsbeleg(felder: {
-  readonly documentType: string
-  readonly direction: string
+export function pruefeAbrechnungsaufstellung(felder: {
   readonly customerId: string | null
   readonly supplierId: string | null
-  readonly taxRate: unknown
+  readonly temporaryWorkAgreementId: string | null
+  readonly feeRatePercent: unknown
 }): readonly Verletzung[] {
   const verletzungen: Verletzung[] = []
-  const erwartet = felder.documentType === 'customerInvoice' ? 'sales' : 'purchase'
-  if (felder.direction !== erwartet) {
+  if (felder.customerId === null) {
     verletzungen.push({
-      feld: 'direction',
-      grund: `Die Seite folgt der Belegart (3.9): \`${felder.documentType}\` ist \`${erwartet}\`.`,
-      specReference: 'SPEC 3.9, Beleg',
+      feld: 'customerId',
+      grund: 'Der Kunde ist Pflicht (3.9) — die Aufstellung gilt je Periode, Kunde und Lieferant.',
+      specReference: 'SPEC 3.9, Aufstellung',
     })
   }
-  if (felder.direction === 'sales') {
-    if (felder.customerId === null) {
-      verletzungen.push({
-        feld: 'customerId',
-        grund: 'Der Kunde ist bei `sales` Pflicht (3.9).',
-        specReference: 'SPEC 3.9, Beleg',
-      })
-    }
-    if (felder.supplierId !== null) {
-      verletzungen.push({
-        feld: 'supplierId',
-        grund: 'Ein Verkaufsbeleg nennt keinen Lieferanten — ein Beleg hat eine Gegenpartei (3.9).',
-        specReference: 'SPEC 3.9, Beleg',
-      })
-    }
-  }
-  if (felder.direction === 'purchase') {
-    if (felder.supplierId === null) {
-      verletzungen.push({
-        feld: 'supplierId',
-        grund: 'Der Lieferant ist bei `purchase` Pflicht (3.9).',
-        specReference: 'SPEC 3.9, Beleg',
-      })
-    }
-    if (felder.customerId !== null) {
-      verletzungen.push({
-        feld: 'customerId',
-        grund: 'Ein Einkaufsbeleg nennt keinen Kunden — ein Beleg hat eine Gegenpartei (3.9).',
-        specReference: 'SPEC 3.9, Beleg',
-      })
-    }
-  }
-  if (felder.taxRate === null || felder.taxRate === undefined) {
+  if (felder.supplierId === null) {
     verletzungen.push({
-      feld: 'taxRate',
+      feld: 'supplierId',
+      grund: 'Der Lieferant ist Pflicht (3.9) — er stellt auf dieser Grundlage seine Rechnung.',
+      specReference: 'SPEC 3.9, Aufstellung',
+    })
+  }
+  if (felder.temporaryWorkAgreementId === null) {
+    verletzungen.push({
+      feld: 'temporaryWorkAgreementId',
       grund:
-        'Der Steuersatz ist Pflicht (3.9); woher er kommt, ist offene Frage 52 — ein Festwert ' +
-        'im Programm wäre eine Zahl ohne Fundstelle.',
-      specReference: 'SPEC 3.9, Beleg',
+        'Der Überlassungsvertrag ist Pflicht (3.9) — ohne AÜV fehlt der Überlassung die ' +
+        'vertragliche Grundlage (§ 12 AÜG).',
+      specReference: 'SPEC 3.9, Aufstellung; 4.5.2',
+    })
+  }
+  if (felder.feeRatePercent === null || felder.feeRatePercent === undefined) {
+    verletzungen.push({
+      feld: 'feeRatePercent',
+      grund:
+        'Der Gebührensatz ist Pflicht (3.9). Er wird aus dem Lieferantenvertrag **zum ' +
+        'Aufstellungsdatum** übernommen und nicht zur Laufzeit gelesen: eine Satzänderung ' +
+        'darf abgeschlossene Perioden nicht rückwirkend verschieben (1.2).',
+      specReference: 'SPEC 3.9, Aufstellung',
     })
   }
   return verletzungen

@@ -447,8 +447,7 @@ describe('P7 und P8: dieselbe Feststellung, andere Wirkung (SPEC 5.5.1 a)', () =
   /** Die Grundlage der Feature-Datei zu 5.3, gekürzt auf P7 und P8. */
   const GRUNDLAGE_53: readonly string[] = [
     'der Entleiher "Nordwerk Metall GmbH" führt den Standort "Werk Süd"',
-    'zwischen Betreiber und "Rheinpersonal GmbH" besteht der Rahmenvertrag "RV-L-2026-004" im Status "active" mit Laufzeit vom 01.01.2026 bis 31.12.2027',
-    'zu diesem Rahmenvertrag ist die Preisposition "PP-14" vereinbart',
+    'zwischen dem Entleiher "Nordwerk Metall GmbH" und dem Verleiher "Rheinpersonal GmbH" besteht der Überlassungsvertrag "AUEV-2026-004" im Status "active" mit Laufzeit vom 01.01.2026 bis 31.12.2027, der die Überlassung ausdrücklich als Arbeitnehmerüberlassung bezeichnet',
     'der Kandidat "Miriam Falk" bei "Rheinpersonal GmbH" ist beschäftigt seit dem 01.08.2026',
   ]
 

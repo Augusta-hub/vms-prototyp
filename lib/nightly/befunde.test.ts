@@ -114,7 +114,7 @@ function journal(overrides: Partial<Journallage> = {}): Journallage {
 function beleg(overrides: Partial<Beleglage> = {}): Beleglage {
   return {
     id: 'beleg-1',
-    documentNumber: 'RE-000001',
+    statementNumber: 'AS-000001',
     tenantId: OPERATOR_TENANT,
     customerTenantId: CUSTOMER_TENANT,
     supplierTenantId: null,

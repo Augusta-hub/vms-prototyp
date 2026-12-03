@@ -58,7 +58,7 @@ export type Anlass =
   | 'interruptionThreshold'
   | 'timesheetNotSubmitted'
   | 'timesheetNotApproved'
-  | 'billingDocumentDisputed'
+  | 'billingStatementDisputed'
   | 'nightlyRunMissed'
   | 'demandApprovalOverdue'
   | 'tenderNoOffer'
@@ -599,7 +599,7 @@ export function befundeJournalNichtGenehmigt(
 
 export interface Beleglage {
   readonly id: string
-  readonly documentNumber: string
+  readonly statementNumber: string
   readonly tenantId: string
   readonly customerTenantId: string | null
   readonly supplierTenantId: string | null
@@ -634,12 +634,12 @@ export function befundeBelegBeanstandet(
     const tageOffen = Math.abs(restTage(stichtag, lage.disputedAt))
     befunde.push({
       zeile: '2.4',
-      anlass: 'billingDocumentDisputed',
+      anlass: 'billingStatementDisputed',
       art: 'warning',
       pruefung: null,
-      objectType: 'billingDocument',
+      objectType: 'billingStatement',
       objectRef: lage.id,
-      bezeichnung: `Abrechnungsbeleg ${lage.documentNumber}`,
+      bezeichnung: `Abrechnungsaufstellung ${lage.statementNumber}`,
       tenantId: lage.tenantId,
       adressaten: stufenkreis(STUFEN_BELEG_BEANSTANDET, tageOffen, lage.disputeEscalationStepDays),
       mandantJeRolle: mandantJeRolle({
@@ -648,7 +648,8 @@ export function befundeBelegBeanstandet(
         supplier: lage.supplierTenantId,
       }),
       meldung:
-        `Der Abrechnungsbeleg ${lage.documentNumber} ist seit ${tageOffen} Tag(en) beanstandet ` +
+        `Die Abrechnungsaufstellung ${lage.statementNumber} ist seit ${tageOffen} Tag(en) ` +
+        `beanstandet ` +
         'und nicht geklärt (SPEC 2.4, 4.5.2). Die Klärung führt zurück in die Prüfung; der ' +
         'Beleg hält den Schluss der Abrechnungsperiode auf (4.5.1).',
     })

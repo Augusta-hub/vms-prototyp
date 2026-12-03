@@ -283,24 +283,35 @@ export function masterAgreementRef(agreement: {
   }
 }
 
+/**
+ * Die Preisanlage (3.3) — sichtbar für **beide** Parteien ([48]).
+ *
+ * Offengelegt wird an den Kundenmandanten und an die Mandanten der Lieferanten
+ * mit **aktivem Überlassungsvertrag** bei diesem Kunden. Diese Liste kommt vom
+ * Dienst: welche Lieferanten einen Vertrag haben, weiß er, nicht die
+ * Rechteschicht.
+ *
+ * Vor dem Umbau (*Frage 62*) trug diese Funktion `rateCardScope` und trennte
+ * Einkaufs- von Kundenpreisliste ([41], [42]). Es gibt keine zwei Seiten mehr
+ * und damit keine Marge, die zu verbergen wäre (1.2).
+ */
 export function rateCardRef(rateCard: {
   readonly tenantId: string
   readonly status: string
-  readonly rateCardScope: 'supplierRateCard' | 'customerRateCard'
   readonly customerTenant: string | null
-  readonly supplierTenant: string | null
+  /** Mandanten der Lieferanten mit aktivem AÜV bei diesem Kunden ([48]). */
+  readonly disclosedSupplierTenants?: readonly string[]
 }): ResourceRef {
-  const disclosed = [rateCard.customerTenant, rateCard.supplierTenant].filter(
-    (tenantId): tenantId is string => tenantId !== null,
-  )
+  const disclosed = [
+    rateCard.customerTenant,
+    ...(rateCard.disclosedSupplierTenants ?? []),
+  ].filter((tenantId): tenantId is string => tenantId !== null)
   return {
     type: 'rateCard',
     tenantId: rateCard.tenantId,
     tenantType: 'operator',
     status: rateCard.status,
-    rateCardScope: rateCard.rateCardScope,
     ...(rateCard.customerTenant !== null ? { customerTenantId: rateCard.customerTenant } : {}),
-    ...(rateCard.supplierTenant !== null ? { supplierTenantId: rateCard.supplierTenant } : {}),
     disclosedToTenantIds: disclosed,
   }
 }
@@ -746,30 +757,33 @@ export function billingPeriodRef(period: {
  * Ob eine kostenstellenbezogene Zuständigkeit einen Beleg teilweise sichtbar
  * machen soll, ist Teil von *offener Frage 14* und hier nicht entschieden.
  */
-export function billingDocumentRef(document: {
+export function billingStatementRef(statement: {
   readonly tenantId: string
-  readonly direction: 'sales' | 'purchase'
-  readonly customerTenantId: string | null
-  readonly supplierTenantId: string | null
+  readonly customerTenantId: string
+  readonly supplierTenantId: string
   readonly status: string
   readonly createdById: string
 }): ResourceRef {
-  const gegenseite =
-    document.direction === 'sales' ? document.customerTenantId : document.supplierTenantId
   return {
-    type: 'billingDocument',
-    tenantId: document.tenantId,
+    type: 'billingStatement',
+    tenantId: statement.tenantId,
     tenantType: 'operator',
-    ...(document.direction === 'sales' && document.customerTenantId !== null
-      ? { customerTenantId: document.customerTenantId }
-      : {}),
-    ...(document.direction === 'purchase' && document.supplierTenantId !== null
-      ? { supplierTenantId: document.supplierTenantId }
-      : {}),
-    status: document.status,
+    customerTenantId: statement.customerTenantId,
+    supplierTenantId: statement.supplierTenantId,
+    status: statement.status,
     // Grundlage des Vier-Augen-Prinzips in [30] (2.4, Regel 5).
-    createdById: document.createdById,
-    disclosedToTenantIds: gegenseite === null ? [] : [gegenseite],
+    createdById: statement.createdById,
+    // **Beide** Parteien sehen dieselbe Aufstellung (3.9): der Lieferant als
+    // Rechnungsvorschau, der Kunde in seiner Prüfliste. Vor dem Umbau
+    // (*Frage 62*) stand hier **eine** Gegenseite, weil es zwei Belege gab —
+    // einen für den Kunden, einen für den Lieferanten. Die Seitentrennung ist
+    // entfallen, und mit ihr der Grund, eine der beiden zu verbergen: es gibt
+    // keine Marge mehr, die zu verbergen wäre (1.2).
+    //
+    // Was der Lieferant trotzdem nicht sieht, ist die **Kostenstelle** an der
+    // Position (3.9, 3.7) — sie ist eine Feldeinschränkung und keine
+    // Objektgrenze; sie steht in der Ansicht, nicht hier.
+    disclosedToTenantIds: [statement.customerTenantId, statement.supplierTenantId],
   }
 }
 

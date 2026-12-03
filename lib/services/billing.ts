@@ -1,6 +1,13 @@
 /**
  * Fachdienst Abrechnung — SPEC **3.9** (Objekte) und **4.5** (Statusmodelle der
- * Abrechnungsperiode und des Abrechnungsbelegs).
+ * Abrechnungsperiode und der Abrechnungsaufstellung).
+ *
+ * **Was dieser Dienst erzeugt, ist keine Forderung** (1.2). Der Betreiber ist
+ * nicht Teil der Überlassungskette: der Verleiher rechnet selbst mit dem
+ * Entleiher ab, und dieser Dienst erzeugt dafür die Grundlage — **eine**
+ * Aufstellung je Periode, Kunde und Lieferant, die der Lieferant als
+ * Rechnungsvorschau und der Kunde in seiner Prüfliste sieht. Dazu weist sie die
+ * Bemessungsgrundlage der Gebühr aus, ohne sie zu stellen.
  *
  * Hier laufen die drei Querschnittszeilen zusammen, die 4.7 dem Beleg
  * zuordnet: **Q38** (P9, Erlaubnis im ganzen Leistungszeitraum), **Q39** (P4,
@@ -17,19 +24,27 @@
  * zugrunde liegenden Journal". Ein Beleg über den Oktober wird im November
  * erstellt, und geprüft wird der Oktober.
  *
- * **Die Mengen kommen aus den Journalen, die Preise aus den Preislisten.** Keine
+ * **Die Mengen kommen aus den Journalen, die Preise aus der Preisanlage.** Keine
  * Menge dieses Dienstes ist eine Eingabe: die Grundleistung ist die Summe der
- * Zeitpositionen, die Zuschlagsstunden sind die Summen je Zuschlagsart (3.8),
- * und der Satz steht am Einsatz (Grundsatz) bzw. in der Preisliste derselben
- * Seite (Zuschlagssatz). Gerechnet wird in `lib/billing/items.ts`, ohne
+ * Zeitpositionen **je Kalendertag**, die Zuschlagsstunden sind die Summen je
+ * Zuschlagsart und Tag (3.8). Gerechnet wird in `lib/billing/items.ts`, ohne
  * Datenbank.
  *
- * **Ein Journal wird nicht zweimal abgerechnet.** Die Auswahl der Journale
- * schließt die aus, die schon auf einem nicht stornierten Beleg **derselben
- * Seite** stehen. Das sagt 3.9 nicht ausdrücklich, aber es folgt zwingend aus
- * ihm: dieselben Stunden zweimal zu berechnen wäre keine zweite Abrechnung,
- * sondern eine falsche. Ein **Storno** gibt die Journale wieder frei — genau
- * dafür ist er da (4.5.2).
+ * **Der Satz wird je Leistungstag aufgelöst** (*Frage 62*, 3.3). Bis zum
+ * 3. Dezember 2026 stand er am Einsatz — zwei Preispositionen, eine je Seite.
+ * Das setzte voraus, dass der Betreiber einkauft und verkauft, und es machte
+ * eine Preisrunde unmöglich: ein am Einsatz konservierter Preis widerspricht
+ * der Abrede, dass eine Preisänderung „ab dem vereinbarten Zeitpunkt für alle
+ * Einsätze" gilt. Heute nennt der Einsatz seine Qualifikationsstufe, der Tag
+ * die Preisanlage des Kunden, und aus beiden folgt der Satz. Deshalb lädt
+ * dieser Dienst die **Zeitpositionen** und nicht nur die Journalsummen.
+ *
+ * **Ein Journal wird nicht zweimal abgerechnet.** Die Auswahl schließt die
+ * Journale aus, die schon auf einer nicht stornierten Aufstellung stehen. Das
+ * sagt 3.9 nicht ausdrücklich, aber es folgt zwingend aus ihm: dieselben
+ * Stunden zweimal zu berechnen wäre keine zweite Abrechnung, sondern eine
+ * falsche. Ein **Storno** gibt die Journale wieder frei — genau dafür ist er da
+ * (4.5.2).
  */
 import { entgeltstand, erlaubnisstand, zuschlagsstand } from '../aueg/anbindung'
 import { schreibEintrag } from '../audit/entry'
@@ -38,16 +53,17 @@ import { ablehnungsEintrag, uebergangsEintrag } from '../audit/transitions'
 import { checkPermission } from '../authz/check'
 import type { RoleCode } from '../authz/roles'
 import {
-  belegpositionen,
-  belegsummen,
+  aufstellungspositionen,
+  aufstellungssummen,
   summenStimmen,
   type Abrechnungszeile,
-  type Belegposition,
+  type Aufstellungsposition,
+  type Preisanlage,
   type Preisposition,
   type Zuschlagsart,
 } from '../billing/items'
 import type { LoadedIdentity } from '../identity/loadSubject'
-import { pruefeAbrechnungsbeleg } from '../masterdata/invariants'
+import { pruefeAbrechnungsaufstellung } from '../masterdata/invariants'
 import type { Rollenkuerzel } from '../aueg/typen'
 import { warnungsbefunde } from '../notifications/uebergaenge'
 import { prozessfristTage } from '../process/fristen'
@@ -58,13 +74,12 @@ import {
   rolleDesHandelnden,
 } from './notifications'
 import {
-  BILLING_DOCUMENT_MODEL,
-  BILLING_DOCUMENT_STATE_LABELS,
-  type BillingDirection,
-  type BillingDocumentFacts,
-  type BillingDocumentState,
-  type BillingDocumentTransitionName,
-} from '../status/billingDocument'
+  BILLING_STATEMENT_MODEL,
+  BILLING_STATEMENT_STATE_LABELS,
+  type BillingStatementFacts,
+  type BillingStatementState,
+  type BillingStatementTransitionName,
+} from '../status/billingStatement'
 import {
   BILLING_PERIOD_MODEL,
   BILLING_PERIOD_STATE_LABELS,
@@ -74,7 +89,7 @@ import {
 import { attemptTransition } from '../status/machine'
 import {
   asFailure,
-  billingDocumentRef,
+  billingStatementRef,
   billingPeriodRef,
   failure,
   protokollbezug,
@@ -88,30 +103,27 @@ import {
 /* ------------------------------------------------------------------ */
 
 /**
- * Belegart je Seite (3.9). Im Prototyp **eine** je Seite: das
- * Gutschriftverfahren (Entscheidung zu *Frage 6*). `supplierInvoice` bleibt im
- * Katalog und ist hier bewusst nicht erreichbar — 4.5.2 führt die Variante B
- * als dokumentiert, nicht umgesetzt.
+ * Der Nummernkreis der Aufstellungen (3.9).
+ *
+ * **Einer**, weil es nur eine Gattung gibt: die Belegarten sind mit dem Umbau
+ * entfallen (*Frage 62*). Das Kürzel steht hier und nicht in der Datenbank,
+ * weil es eine Benennung ist und keine Konfiguration — ein Kunde vereinbart
+ * keine Belegnummernkürzel.
  */
-const DOCUMENT_TYPE_BY_DIRECTION = {
-  sales: 'customerInvoice',
-  purchase: 'supplierCreditNote',
-} as const
+const NUMBER_SCOPE = 'billingStatement'
+const NUMBER_PREFIX = 'AS'
 
-/** Nummernkreis je Belegart (3.9: „Nummernkreise je Belegart"). */
-const NUMBER_PREFIX = {
-  customerInvoice: 'RE',
-  supplierCreditNote: 'GS',
-  supplierInvoice: 'ER',
-} as const
 
 /* ------------------------------------------------------------------ */
 /* Laden                                                              */
 /* ------------------------------------------------------------------ */
 
-const DOCUMENT_INCLUDE = {
+const STATEMENT_INCLUDE = {
   customer: { select: { id: true, tenantId: true, legalName: true, processDeadlineConfig: true } },
   supplier: { select: { id: true, tenantId: true, legalName: true } },
+  temporaryWorkAgreement: {
+    select: { id: true, agreementNumber: true, validFrom: true, validTo: true, status: true },
+  },
   billingPeriod: true,
   createdBy: { select: { givenName: true, familyName: true } },
   items: {
@@ -121,17 +133,22 @@ const DOCUMENT_INCLUDE = {
       timesheet: { select: { timesheetNumber: true, status: true } },
       costCenter: { select: { costCenterNumber: true } },
     },
-    orderBy: { timesheetId: 'asc' },
+    // Nach Leistungstag, weil die Aufstellung tageweise gegliedert ist (3.9) —
+    // der Empfänger liest sie als Rechnungsvorschau und rechnet sie Tag für Tag
+    // nach.
+    orderBy: { serviceDate: 'asc' },
   },
   basedOnTimesheets: {
     select: { id: true, timesheetNumber: true, status: true, correction: { select: { status: true } } },
   },
-  cancellationOf: { select: { documentNumber: true } },
-  cancellation: { select: { documentNumber: true } },
+  /// Wer beanstandet hat — die Klärung geht an **diese** Partei (4.5.2).
+  disputedBy: { select: { tenantId: true } },
+  cancellationOf: { select: { statementNumber: true } },
+  cancellation: { select: { statementNumber: true } },
 } as const
 
-type LoadedDocument = Awaited<
-  ReturnType<typeof prisma.billingDocument.findMany<{ include: typeof DOCUMENT_INCLUDE }>>
+type LoadedStatement = Awaited<
+  ReturnType<typeof prisma.billingStatement.findMany<{ include: typeof STATEMENT_INCLUDE }>>
 >[number]
 
 /** Ein Befund aus Kapitel 5 zu diesem Beleg, in Worten (4.7). */
@@ -152,30 +169,41 @@ export interface BillingFinding {
 export interface BillingItemView {
   readonly timesheetNumber: string
   readonly assignmentNumber: string
+  /** Der Leistungstag (3.9) — er entscheidet, welche Preisanlage gilt. */
+  readonly serviceDate: string
   readonly premium: string | null
   readonly quantity: number
   readonly unitPrice: number
   readonly amount: number
+  /**
+   * Für **Lieferantenrollen leer** (3.9, wie am Einsatz in 3.7). Die
+   * Aufstellung ist ein Datensatz mit zwei Sichten; die Kostenstelle gehört nur
+   * in die Kundensicht.
+   */
   readonly costCenter: string | null
-  /** Der Einzelpreis kommt aus einer Preisposition — oder aus einem abweichenden Satz. */
+  /** Der Einzelpreis kommt aus der Preisanlage — oder aus einem abweichenden Satz. */
   readonly fromRateCard: boolean
 }
 
-export interface BillingDocumentView {
+export interface BillingStatementView {
   readonly id: string
-  readonly documentNumber: string
-  readonly documentType: string
-  readonly direction: BillingDirection
-  readonly status: BillingDocumentState
+  readonly statementNumber: string
+  readonly status: BillingStatementState
   readonly statusLabel: string
-  readonly counterparty: string
+  /** Beide Parteien, weil die Aufstellung beiden gehört (3.9). */
+  readonly customer: string
+  readonly supplier: string
+  /** Der AÜV, auf dessen Grundlage abgerechnet wird (3.3). */
+  readonly agreementNumber: string
   readonly periodNumber: string
   readonly periodStatus: BillingPeriodState
   readonly issueDate: string
+  /** **Netto** — die Aufstellung führt keine Umsatzsteuer (3.9, 1.2). */
   readonly netAmount: number
-  readonly taxAmount: number
-  readonly grossAmount: number
-  readonly taxRate: number
+  /** Die Gebührenbemessung: ausgewiesen, nicht gestellt (1.2). */
+  readonly feeRatePercent: number
+  readonly feeBase: number
+  readonly feeAmount: number
   readonly currency: string
   readonly createdBy: string
   readonly releasedAt: string | null
@@ -191,7 +219,7 @@ export interface BillingDocumentView {
   readonly items: readonly BillingItemView[]
   readonly findings: readonly BillingFinding[]
   readonly availableTransitions: readonly {
-    readonly name: BillingDocumentTransitionName
+    readonly name: BillingStatementTransitionName
     readonly label: string
   }[]
   readonly crossTenant: boolean
@@ -206,34 +234,34 @@ export interface BillingPeriodView {
   readonly status: BillingPeriodState
   readonly statusLabel: string
   readonly undecidedTimesheets: number
-  readonly unfinishedDocuments: number
+  readonly unfinishedStatements: number
   readonly mayClose: boolean
   readonly closeObstacle: string | null
 }
 
 /**
- * Die Belege in der sichtbaren Fassung.
+ * Die Aufstellungen in der sichtbaren Fassung.
  *
  * Geladen werden alle und danach einzeln geprüft — dieselbe Begründung wie bei
- * Nachweisen (3.10) und Journalen (3.8): die Grenze hängt an Mandant,
- * Belegseite und Betreuungszuordnung, und das steht in der Prüffunktion, nicht
- * in einer `where`-Klausel.
+ * Nachweisen (3.10) und Journalen (3.8): die Grenze hängt an Mandant und
+ * Betreuungszuordnung, und das steht in der Prüffunktion, nicht in einer
+ * `where`-Klausel.
  */
-export async function loadBillingDocuments(
+export async function loadBillingStatements(
   identity: LoadedIdentity,
   evaluationDate: Date = new Date(),
-): Promise<readonly BillingDocumentView[]> {
-  const rows = await prisma.billingDocument.findMany({
-    include: DOCUMENT_INCLUDE,
-    orderBy: { documentNumber: 'asc' },
+): Promise<readonly BillingStatementView[]> {
+  const rows = await prisma.billingStatement.findMany({
+    include: STATEMENT_INCLUDE,
+    orderBy: { statementNumber: 'asc' },
   })
-  const views: BillingDocumentView[] = []
+  const views: BillingStatementView[] = []
   for (const row of rows) {
     const decision = checkPermission(identity.subject, 'read', refFor(row))
     if (!decision.allowed) continue
-    // Die Befunde der Zeile, die der Beleg schon hinter sich hat: 4.7 ordnet
-    // alle drei der **Anlage** zu, und sie bleiben am Beleg sichtbar, solange
-    // er lebt (5.5.2 Nr. 1: jedes Ergebnis wird vermerkt).
+    // Die Befunde der Zeile, die die Aufstellung schon hinter sich hat: 4.7
+    // ordnet alle drei der **Anlage** zu, und sie bleiben sichtbar, solange sie
+    // lebt (5.5.2 Nr. 1: jedes Ergebnis wird vermerkt).
     const findings = await befunde(belegbezug(row))
     views.push(asView(row, identity, decision.crossTenant, findings, evaluationDate))
   }
@@ -272,7 +300,7 @@ export async function loadBillingPeriods(
       status: row.status,
       statusLabel: BILLING_PERIOD_STATE_LABELS[row.status],
       undecidedTimesheets: stand.undecidedTimesheets,
-      unfinishedDocuments: stand.unfinishedDocuments,
+      unfinishedStatements: stand.unfinishedStatements,
       mayClose: outcome.applied,
       closeObstacle: outcome.applied ? null : outcome.rejection.reason,
     })
@@ -280,48 +308,63 @@ export async function loadBillingPeriods(
   return views
 }
 
-function refFor(row: LoadedDocument) {
-  return billingDocumentRef({
+function refFor(row: LoadedStatement) {
+  return billingStatementRef({
     tenantId: row.tenantId,
-    direction: row.direction,
-    customerTenantId: row.customer?.tenantId ?? null,
-    supplierTenantId: row.supplier?.tenantId ?? null,
+    customerTenantId: row.customer.tenantId,
+    supplierTenantId: row.supplier.tenantId,
     status: row.status,
     createdById: row.createdById,
   })
 }
 
+/**
+ * Sieht diese Rolle die **Kostenstelle** (3.9, 3.7)?
+ *
+ * Eine Feldeinschränkung, keine Objektgrenze: der Lieferant sieht die
+ * Aufstellung, aber nicht, welche Kostenstelle des Kunden sie belastet. Vor dem
+ * Umbau trug das die Belegseite — es gab einen Beleg, den er nie sah. Jetzt ist
+ * es dieselbe Aufstellung, und die Einschränkung muss am Feld hängen.
+ */
+function sichtAufKostenstelle(identity: LoadedIdentity): boolean {
+  return !identity.subject.grants.every(
+    (zuweisung) =>
+      zuweisung.roleCode === 'supplierCoordinator' || zuweisung.roleCode === 'supplierAdmin',
+  )
+}
+
 function asView(
-  row: LoadedDocument,
+  row: LoadedStatement,
   identity: LoadedIdentity,
   crossTenant: boolean,
   findings: readonly BillingFinding[],
   evaluationDate: Date,
-): BillingDocumentView {
+): BillingStatementView {
   const frist = pruefFrist(row)
+  const kostenstellenSicht = sichtAufKostenstelle(identity)
   return {
     id: row.id,
-    documentNumber: row.documentNumber,
-    documentType: row.documentType,
-    direction: row.direction,
+    statementNumber: row.statementNumber,
     status: row.status,
-    statusLabel: BILLING_DOCUMENT_STATE_LABELS[row.status],
-    counterparty: row.customer?.legalName ?? row.supplier?.legalName ?? '(ohne Gegenseite)',
+    statusLabel: BILLING_STATEMENT_STATE_LABELS[row.status],
+    customer: row.customer.legalName,
+    supplier: row.supplier.legalName,
+    agreementNumber: row.temporaryWorkAgreement.agreementNumber,
     periodNumber: row.billingPeriod.periodNumber,
     periodStatus: row.billingPeriod.status,
     issueDate: tag(row.issueDate),
     netAmount: Number(row.netAmount),
-    taxAmount: Number(row.taxAmount),
-    grossAmount: Number(row.grossAmount),
-    taxRate: Number(row.taxRate),
+    feeRatePercent: Number(row.feeRatePercent),
+    feeBase: Number(row.feeBase),
+    feeAmount: Number(row.feeAmount),
     currency: row.currency,
     createdBy: `${row.createdBy.givenName} ${row.createdBy.familyName}`,
     releasedAt: row.releasedAt === null ? null : tag(row.releasedAt),
     disputeReason: row.disputeReason,
     disputeResolutionNote: row.disputeResolutionNote,
     cancellationReason: row.cancellationReason,
-    cancellationOf: row.cancellationOf?.documentNumber ?? null,
-    cancelledBy: row.cancellation?.documentNumber ?? null,
+    cancellationOf: row.cancellationOf?.statementNumber ?? null,
+    cancelledBy: row.cancellation?.statementNumber ?? null,
     reviewDeadline: frist === null ? null : tag(frist),
     withinReviewDeadline: frist === null || frist >= evaluationDate,
     timesheetNumbers: row.basedOnTimesheets.map((journal) => journal.timesheetNumber),
@@ -331,11 +374,12 @@ function asView(
     items: row.items.map((item) => ({
       timesheetNumber: item.timesheet.timesheetNumber,
       assignmentNumber: item.assignment.assignmentNumber,
+      serviceDate: tag(item.serviceDate),
       premium: item.premiumType?.code ?? null,
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
       amount: Number(item.amount),
-      costCenter: item.costCenter?.costCenterNumber ?? null,
+      costCenter: kostenstellenSicht ? item.costCenter.costCenterNumber : null,
       fromRateCard: item.rateCardItemId !== null,
     })),
     findings,
@@ -351,27 +395,29 @@ function asView(
  * Vorbedingungen: eine fehlende Vorbedingung ist behebbar, und die Seite soll
  * sagen, was fehlt, statt den Weg zu verstecken (5.4.6).
  *
- * **Zwei Dinge filtern trotzdem mit**, weil keine Eingabe sie heilt — dieselbe
- * Überlegung wie am Lieferantenstatus (4.6) und am Stundenjournal (4.4): die
- * **Belegseite** (eine Kundenseite beanstandet keinen Einkaufsbeleg) und das
- * **Vier-Augen-Prinzip** der Freigabe. Für `MD` prüft das Letztere schon
- * Fußnote [30]; `MA` trägt in 2.2 keine Fußnote, und dort hinge der Filter
- * sonst allein an der Vorbedingung — die Seite würde dem Ersteller einen Knopf
- * anbieten, der nie trägt.
+ * **Eines filtert trotzdem mit**, weil keine Eingabe es heilt — dieselbe
+ * Überlegung wie am Lieferantenstatus (4.6) und am Stundenjournal (4.4): das
+ * **Vier-Augen-Prinzip** der Freigabe. Für `MD` prüft es schon Fußnote [30];
+ * `MA` trägt in 2.2 keine Fußnote, und dort hinge der Filter sonst allein an
+ * der Vorbedingung — die Seite würde dem Ersteller einen Knopf anbieten, der
+ * nie trägt.
+ *
+ * Der Filter auf die **Belegseite** ist entfallen (*Frage 62*): es gibt keine
+ * Seiten mehr, und beide Parteien dürfen dieselbe Aufstellung beanstanden.
  */
 function offeneUebergaenge(
-  row: LoadedDocument,
+  row: LoadedStatement,
   identity: LoadedIdentity,
-): readonly { readonly name: BillingDocumentTransitionName; readonly label: string }[] {
+): readonly { readonly name: BillingStatementTransitionName; readonly label: string }[] {
   const ref = refFor(row)
-  const angeboten: { name: BillingDocumentTransitionName; label: string }[] = []
+  const angeboten: { name: BillingStatementTransitionName; label: string }[] = []
 
-  for (const [name, definition] of Object.entries(BILLING_DOCUMENT_MODEL.transitions) as readonly (readonly [
-    BillingDocumentTransitionName,
-    (typeof BILLING_DOCUMENT_MODEL.transitions)[BillingDocumentTransitionName],
+  for (const [name, definition] of Object.entries(BILLING_STATEMENT_MODEL.transitions) as readonly (readonly [
+    BillingStatementTransitionName,
+    (typeof BILLING_STATEMENT_MODEL.transitions)[BillingStatementTransitionName],
   ])[]) {
     // Keine Prüfung auf Systemübergänge: 4.5.2 führt keinen — jeder Übergang
-    // am Beleg ist eine Handlung mit auslösender Rolle. Das ist der
+    // an der Aufstellung ist eine Handlung mit auslösender Rolle. Das ist der
     // Unterschied zu 4.4, wo das Eröffnen der Freigabe und die Ersetzung durch
     // eine Korrekturfassung Folgen sind und keine Handlungen (4.0, Regel 10).
     const ausZustaenden: readonly string[] = definition.from
@@ -381,10 +427,6 @@ function offeneUebergaenge(
         (definition.roles as readonly RoleCode[]).includes(zuweisung.roleCode),
       )
     ) {
-      continue
-    }
-    if (name === 'disputeBySales' && row.direction !== 'sales') continue
-    if ((name === 'disputeByPurchase' || name === 'confirm') && row.direction !== 'purchase') {
       continue
     }
     if (name === 'release' && identity.user.id === row.createdById) continue
@@ -403,20 +445,21 @@ function tag(wert: Date): string {
 }
 
 /**
- * Die Prüffrist des Belegs: `releasedAt` plus `billingReviewDeadlineDays`
+ * Die Prüffrist der Aufstellung: `releasedAt` plus `billingReviewDeadlineDays`
  * (4.0). Ohne Freigabe gibt es keine Frist — sie beginnt mit ihr (4.5.2).
  *
  * Der Wert kommt aus `processDeadlineConfig` des Kunden (3.1), sonst aus der
- * Vorbelegung. Auf der **Einkaufsseite** gibt es keinen Kunden; dort gilt die
- * Vorbelegung, weil die Frist zwischen Betreiber und Lieferant läuft und 3.1
- * für den Lieferanten keinen Konfigurationssatz führt.
+ * Vorbelegung. **Eine Frist für beide:** die Aufstellung ist ein Datensatz, und
+ * eine zweite Frist für den Lieferanten würde einen zweiten Zustand brauchen.
+ * Dass der Wert vom Kunden kommt, ist dabei kein Zufall — er ist derjenige, für
+ * den 3.1 einen Konfigurationssatz führt.
  */
 function pruefFrist(row: {
   readonly releasedAt: Date | null
-  readonly customer: { readonly processDeadlineConfig: unknown } | null
+  readonly customer: { readonly processDeadlineConfig: unknown }
 }): Date | null {
   if (row.releasedAt === null) return null
-  const tage = prozessfrist(row.customer?.processDeadlineConfig)
+  const tage = prozessfrist(row.customer.processDeadlineConfig)
   const ende = new Date(row.releasedAt)
   ende.setUTCDate(ende.getUTCDate() + tage)
   return ende
@@ -445,32 +488,32 @@ function prozessfrist(config: unknown): number {
  * dem geladenen Beleg.
  */
 interface Belegbezug {
-  readonly direction: BillingDirection
-  readonly supplier: { readonly id: string; readonly legalName: string } | null
+  readonly supplier: { readonly id: string; readonly legalName: string }
   /** Die zugrunde liegenden Stundenjournale — sie geben den Leistungszeitraum. */
   readonly timesheetIds: readonly string[]
-  /** Die abgerechneten Einsätze (3.9, über die Belegpositionen). */
+  /** Die abgerechneten Einsätze (3.9, über die Aufstellungspositionen). */
   readonly assignmentIds: readonly string[]
 }
 
 /**
- * Die Prüfungen, die 4.7 der Belegerstellung zuordnet.
+ * Die Prüfungen, die 4.7 der Anlage der Aufstellung zuordnet.
  *
- * **Q38 nur auf der Einkaufsseite** — so steht es in 4.7 („→ `created`
- * (Einkauf)"): die Erlaubnis ist die des Lieferanten, und auf der
- * Verkaufsseite rechnet der Betreiber mit dem Kunden ab. Q39 und Q40 gelten
- * beiden Seiten.
+ * **Q38 gilt jetzt immer.** 4.7 führte die Zeile als „→ `created` (Einkauf)":
+ * die Erlaubnis ist die des Lieferanten, und auf der Verkaufsseite rechnete der
+ * Betreiber mit dem Kunden ab. Seit dem Umbau (*Frage 62*) gibt es nur eine
+ * Aufstellung, und sie betrifft **immer** einen Lieferanten — die Einschränkung
+ * ist mit der Seite entfallen, nicht gelockert worden.
  *
- * Der **Prüfzeitraum** ist der Leistungszeitraum des Belegs: frühester
- * `periodFrom` bis spätester `periodTo` der zugrunde liegenden Journale (5.0).
+ * Der **Prüfzeitraum** ist der Leistungszeitraum: frühester `periodFrom` bis
+ * spätester `periodTo` der zugrunde liegenden Journale (5.0).
  */
 async function befunde(bezug: Belegbezug): Promise<readonly BillingFinding[]> {
   const liste: BillingFinding[] = []
   const zeitraum = await leistungszeitraum(bezug.timesheetIds)
   if (zeitraum === null) return liste
 
-  // ── Q38: P9, Erlaubnis im ganzen Leistungszeitraum (Einkaufsseite) ──────
-  if (bezug.direction === 'purchase' && bezug.supplier !== null) {
+  // ── Q38: P9, Erlaubnis im ganzen Leistungszeitraum ──────────────────────
+  {
     const erlaubnisse = await prisma.supplierPermit.findMany({
       where: { supplierId: bezug.supplier.id },
     })
@@ -599,10 +642,9 @@ async function befunde(bezug: Belegbezug): Promise<readonly BillingFinding[]> {
   return liste
 }
 
-/** Der Bezug eines **gespeicherten** Belegs (für die Ansicht). */
-function belegbezug(row: LoadedDocument): Belegbezug {
+/** Der Bezug einer **gespeicherten** Aufstellung (für die Ansicht). */
+function belegbezug(row: LoadedStatement): Belegbezug {
   return {
-    direction: row.direction,
     supplier: row.supplier,
     timesheetIds: row.basedOnTimesheets.map((journal) => journal.id),
     assignmentIds: [...new Set(row.items.map((position) => position.assignmentId))],
@@ -748,7 +790,7 @@ export async function openBillingPeriod(
       rangeOrdered: input.periodTo >= input.periodFrom,
       noOverlappingOpenPeriod: ueberlappend === 0,
       undecidedTimesheets: 0,
-      unfinishedDocuments: 0,
+      unfinishedStatements: 0,
       evaluationDate,
     },
   })
@@ -822,19 +864,19 @@ export async function openBillingPeriod(
 /** Der Stand einer Periode, soweit ihr Schluss ihn braucht (4.5.1). */
 async function periodenstand(billingPeriodId: string): Promise<{
   readonly undecidedTimesheets: number
-  readonly unfinishedDocuments: number
+  readonly unfinishedStatements: number
 }> {
   const undecidedTimesheets = await prisma.timesheet.count({
     where: { billingPeriodId, status: { in: ['recorded', 'submitted', 'inApproval'] } },
   })
-  const unfinishedDocuments = await prisma.billingDocument.count({
+  const unfinishedStatements = await prisma.billingStatement.count({
     where: { billingPeriodId, status: { in: ['created', 'inReview', 'disputed'] } },
   })
-  return { undecidedTimesheets, unfinishedDocuments }
+  return { undecidedTimesheets, unfinishedStatements }
 }
 
 function periodenTatsachen(
-  stand: { readonly undecidedTimesheets: number; readonly unfinishedDocuments: number },
+  stand: { readonly undecidedTimesheets: number; readonly unfinishedStatements: number },
   evaluationDate: Date,
 ): BillingPeriodFacts {
   return {
@@ -842,7 +884,7 @@ function periodenTatsachen(
     rangeOrdered: true,
     noOverlappingOpenPeriod: true,
     undecidedTimesheets: stand.undecidedTimesheets,
-    unfinishedDocuments: stand.unfinishedDocuments,
+    unfinishedStatements: stand.unfinishedStatements,
     evaluationDate,
   }
 }
@@ -943,81 +985,113 @@ export async function closeBillingPeriod(
 /* Beleg erstellen (4.5.2, — → created)                                */
 /* ------------------------------------------------------------------ */
 
-export interface NewBillingDocumentInput {
+export interface NewBillingStatementInput {
   readonly billingPeriodId: string
-  readonly direction: BillingDirection
-  /** Pflicht bei `sales` (3.9). */
-  readonly customerId: string | null
-  /** Pflicht bei `purchase` (3.9). */
-  readonly supplierId: string | null
-  /** Steuersatz in Prozent — eine Angabe am Beleg (*offene Frage 52*). */
-  readonly taxRate: number | null
+  /** Beide Parteien sind Pflicht: die Aufstellung gilt je Paar (3.9). */
+  readonly customerId: string
+  readonly supplierId: string
 }
 
 /**
- * Erstellt einen Abrechnungsbeleg aus den genehmigten Journalen der Periode
- * (4.5.2, `— → created`).
+ * Erstellt eine Abrechnungsaufstellung aus den genehmigten Journalen der
+ * Periode (4.5.2, `— → created`).
  *
- * Die Reihenfolge ist die von 4.5.2: erst die Journale sammeln, dann die
- * Positionen **ableiten**, dann den Übergang prüfen, dann schreiben. Die
- * Positionen entstehen vor der Prüfung, weil zwei Vorbedingungen sie brauchen
- * — „Preisposition der jeweiligen Seite vorhanden" und „mindestens eine
- * Position": eine Vorbedingung über ein Ergebnis, das noch nicht gerechnet
- * ist, wäre nicht prüfbar.
+ * Die Reihenfolge ist die von 4.5.2: erst den **Vertrag** feststellen, dann die
+ * Journale sammeln, dann die Positionen **ableiten**, dann den Übergang prüfen,
+ * dann schreiben. Die Positionen entstehen vor der Prüfung, weil zwei
+ * Vorbedingungen sie brauchen — „zu jedem Leistungstag ein Satz" und
+ * „mindestens eine Position": eine Vorbedingung über ein Ergebnis, das noch
+ * nicht gerechnet ist, wäre nicht prüfbar.
+ *
+ * **Der Vertrag kommt zuerst**, und das ist neu (*Frage 62*). Ohne im
+ * Leistungszeitraum gültigen AÜV entsteht keine Aufstellung: ohne ihn fehlt der
+ * Überlassung die vertragliche Grundlage (§ 12 AÜG), und eine
+ * Abrechnungsgrundlage dafür zu erzeugen hieße, eine Überlassung ohne Vertrag
+ * zu dokumentieren. Er bestimmt außerdem die Rundung der Stunden (3.3,
+ * *Frage 48*).
  */
-export async function createBillingDocument(
+export async function createBillingStatement(
   identity: LoadedIdentity,
-  input: NewBillingDocumentInput,
+  input: NewBillingStatementInput,
   evaluationDate: Date = new Date(),
 ): Promise<ActionResult> {
   const periode = await prisma.billingPeriod.findUnique({
     where: { id: input.billingPeriodId },
   })
   if (periode === null) return failure('Unbekannte Abrechnungsperiode.')
-  const taxRate = input.taxRate
-  if (taxRate === null || taxRate < 0) {
-    return failure(
-      'Der Steuersatz ist Pflicht (3.9). Woher er kommt, ist offene Frage 52 — bis zur Antwort ' +
-        'ist er eine Angabe am Beleg und kein Festwert im Programm.',
-      'SPEC 3.9',
-    )
-  }
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
   if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
 
-  const kunde =
-    input.direction === 'sales' && input.customerId !== null
-      ? await prisma.customer.findUnique({ where: { id: input.customerId } })
-      : null
-  const lieferant =
-    input.direction === 'purchase' && input.supplierId !== null
-      ? await prisma.supplier.findUnique({ where: { id: input.supplierId } })
-      : null
-  if (input.direction === 'sales' && kunde === null) {
-    return failure('Ein Verkaufsbeleg nennt seinen Kunden (3.9).')
-  }
-  if (input.direction === 'purchase' && lieferant === null) {
-    return failure('Ein Einkaufsbeleg nennt seinen Lieferanten (3.9).')
+  const kunde = await prisma.customer.findUnique({ where: { id: input.customerId } })
+  const lieferant = await prisma.supplier.findUnique({ where: { id: input.supplierId } })
+  if (kunde === null) return failure('Unbekannter Kunde (3.1).')
+  if (lieferant === null) return failure('Unbekannter Lieferant (3.2).')
+
+  // ── Der Überlassungsvertrag (3.3) ──────────────────────────────────────
+  //
+  // Gesucht wird der Vertrag dieses Paares, der den **Leistungszeitraum der
+  // Periode** deckt — nicht der heute gültige: eine Aufstellung über den
+  // Oktober wird im November erstellt, und abgerechnet wird der Oktober (5.0).
+  // Ein abgelaufener Vertrag taugt dafür, ein erst später beginnender nicht.
+  const vertraege = await prisma.temporaryWorkAgreement.findMany({
+    where: {
+      customerId: kunde.id,
+      supplierId: lieferant.id,
+      status: { in: ['active', 'expired', 'terminated'] },
+    },
+    orderBy: { validFrom: 'desc' },
+  })
+  const vertrag =
+    vertraege.find(
+      (eintrag) =>
+        eintrag.validFrom <= periode.periodFrom &&
+        (eintrag.validTo === null || eintrag.validTo >= periode.periodTo),
+    ) ?? null
+  if (vertrag === null) {
+    return failure(
+      `Zwischen ${kunde.legalName} und ${lieferant.legalName} deckt kein Überlassungsvertrag ` +
+        `den Leistungszeitraum ${tag(periode.periodFrom)} bis ${tag(periode.periodTo)} (3.3). ` +
+        'Ohne AÜV fehlt der Überlassung die vertragliche Grundlage (§ 12 AÜG) — eine ' +
+        'Abrechnungsgrundlage dafür wäre die Dokumentation einer Überlassung ohne Vertrag.',
+      'SPEC 4.5.2, — → created; 3.3',
+    )
   }
 
-  const documentType = DOCUMENT_TYPE_BY_DIRECTION[input.direction]
-  // Die Invarianten aus 3.9, die **zwei** Spalten betreffen und die Prisma
-  // deshalb nicht erzwingt: Seite zur Belegart, genau eine Gegenpartei,
-  // Steuersatz vorhanden.
-  const verletzungen = pruefeAbrechnungsbeleg({
-    documentType,
-    direction: input.direction,
-    customerId: kunde?.id ?? null,
-    supplierId: lieferant?.id ?? null,
-    taxRate,
+  // ── Der Gebührensatz (1.2, 3.3) ────────────────────────────────────────
+  //
+  // Aus dem **Lieferantenvertrag** und **zum Aufstellungsdatum**: eine
+  // Satzänderung darf abgeschlossene Perioden nicht rückwirkend verschieben.
+  // Deshalb wird er in die Aufstellung geschrieben und nicht bei jeder Ansicht
+  // neu gelesen.
+  const lieferantenvertrag = await prisma.masterAgreement.findFirst({
+    where: { agreementType: 'supplierAgreement', supplierId: lieferant.id, status: 'active' },
+    orderBy: { validFrom: 'desc' },
+  })
+  const feeRatePercent =
+    lieferantenvertrag?.feeRatePercent === null || lieferantenvertrag === null
+      ? null
+      : Number(lieferantenvertrag.feeRatePercent)
+  if (feeRatePercent === null) {
+    return failure(
+      `Der Organisationsvertrag mit ${lieferant.legalName} nennt keinen Gebührensatz (1.2, ` +
+        '3.3) — ohne ihn ist die Gebührenbemessung nicht berechenbar.',
+      'SPEC 3.9, Aufstellung',
+    )
+  }
+
+  const verletzungen = pruefeAbrechnungsaufstellung({
+    customerId: kunde.id,
+    supplierId: lieferant.id,
+    temporaryWorkAgreementId: vertrag.id,
+    feeRatePercent,
   })
   const erste = verletzungen[0]
   if (erste !== undefined) return failure(`${erste.feld}: ${erste.grund}`, erste.specReference)
-  const ref = billingDocumentRef({
+
+  const ref = billingStatementRef({
     tenantId: operatorTenant.id,
-    direction: input.direction,
-    customerTenantId: kunde?.tenantId ?? null,
-    supplierTenantId: lieferant?.tenantId ?? null,
+    customerTenantId: kunde.tenantId,
+    supplierTenantId: lieferant.tenantId,
     status: 'created',
     createdById: identity.user.id,
   })
@@ -1031,48 +1105,57 @@ export async function createBillingDocument(
       identity,
       decision,
       'create',
-      'billingDocument',
-      `${NUMBER_PREFIX[documentType]} (neu)`,
+      'billingStatement',
+      `${NUMBER_PREFIX} (neu)`,
       operatorTenant.id,
     )
   }
 
   const auswahl = await abrechenbareJournale({
     billingPeriodId: periode.id,
-    direction: input.direction,
-    customerId: kunde?.id ?? null,
-    supplierId: lieferant?.id ?? null,
+    customerId: kunde.id,
+    supplierId: lieferant.id,
   })
-  const ableitung = belegpositionen({
+  const ableitung = aufstellungspositionen({
     zeilen: auswahl.zeilen,
+    preisanlagen: auswahl.preisanlagen,
     preispositionen: auswahl.preispositionen,
     zuschlagsarten: auswahl.zuschlagsarten,
-    stichtag: evaluationDate,
   })
-  const summen = belegsummen(ableitung.positionen, taxRate)
-  // Die Prüfungen aus 4.7 laufen auf der **Ableitung**, nicht auf dem
-  // gespeicherten Beleg: Q38 bis Q40 gehören dem Übergang „— → `created`",
-  // und zu diesem Zeitpunkt gibt es den Beleg noch nicht.
+  const summen = aufstellungssummen(ableitung.positionen, feeRatePercent)
+  // Die Prüfungen aus 4.7 laufen auf der **Ableitung**, nicht auf der
+  // gespeicherten Aufstellung: Q38 bis Q40 gehören dem Übergang „— →
+  // `created`", und zu diesem Zeitpunkt gibt es sie noch nicht.
   const pruefungen = await befunde({
-    direction: input.direction,
     supplier: lieferant,
     timesheetIds: auswahl.zeilen.map((zeile) => zeile.timesheetId),
     assignmentIds: [...new Set(ableitung.positionen.map((position) => position.assignmentId))],
   })
 
-  const outcome = attemptTransition(BILLING_DOCUMENT_MODEL, 'create', {
+  // Je Periode, Kunde und Lieferant höchstens **eine** lebende Aufstellung
+  // (3.9) — zwei wären zwei Rechnungsgrundlagen für dieselben Stunden.
+  const doppelte = await prisma.billingStatement.count({
+    where: {
+      billingPeriodId: periode.id,
+      customerId: kunde.id,
+      supplierId: lieferant.id,
+      status: { not: 'cancelled' },
+    },
+  })
+
+  const outcome = attemptTransition(BILLING_STATEMENT_MODEL, 'create', {
     currentStatus: null,
     subject: identity.subject,
     resource: ref,
     facts: {
-      ...LEERE_BELEGTATSACHEN,
-      direction: input.direction,
-      typeMatchesDirection: true,
+      ...LEERE_AUFSTELLUNGSTATSACHEN,
       timesheetCount: auswahl.zeilen.length,
       allTimesheetsApproved: auswahl.alleGenehmigt,
       billingPeriodStatus: periode.status,
+      agreementCoversPeriod: true,
       ratesPresent: ableitung.maengel.length === 0,
       itemCount: ableitung.positionen.length,
+      noLivingDuplicate: doppelte === 0,
       actingUserId: identity.user.id,
       createdById: identity.user.id,
       evaluationDate,
@@ -1082,11 +1165,7 @@ export async function createBillingDocument(
     await protokolliereGetrennt(
       ablehnungsEintrag({
         rejection: outcome.rejection,
-        bezug: protokollbezug(
-          'billingDocument',
-          `${NUMBER_PREFIX[documentType]} (neu)`,
-          operatorTenant.id,
-        ),
+        bezug: protokollbezug('billingStatement', `${NUMBER_PREFIX} (neu)`, operatorTenant.id),
         userId: identity.user.id,
         occurredAt: evaluationDate,
         statusTo: 'created',
@@ -1102,22 +1181,21 @@ export async function createBillingDocument(
   let nummer = ''
   try {
     await prisma.$transaction(async (tx) => {
-      nummer = await naechsteBelegnummer(tx, documentType)
-      const beleg = await tx.billingDocument.create({
+      nummer = await naechsteAufstellungsnummer(tx)
+      const aufstellung = await tx.billingStatement.create({
         data: {
           tenantId: operatorTenant.id,
-          documentNumber: nummer,
-          documentType,
-          direction: input.direction,
-          customerId: kunde?.id ?? null,
-          supplierId: lieferant?.id ?? null,
+          statementNumber: nummer,
+          customerId: kunde.id,
+          supplierId: lieferant.id,
+          temporaryWorkAgreementId: vertrag.id,
           billingPeriodId: periode.id,
           issueDate: evaluationDate,
           netAmount: summen.netAmount,
-          taxAmount: summen.taxAmount,
-          grossAmount: summen.grossAmount,
-          taxRate,
           currency: auswahl.currency,
+          feeRatePercent,
+          feeBase: summen.feeBase,
+          feeAmount: summen.feeAmount,
           createdById: identity.user.id,
           status: 'created',
           basedOnTimesheets: {
@@ -1126,20 +1204,22 @@ export async function createBillingDocument(
         },
       })
       for (const position of ableitung.positionen) {
-        await tx.billingDocumentItem.create({
+        await tx.billingStatementItem.create({
           data: {
-            billingDocumentId: beleg.id,
+            billingStatementId: aufstellung.id,
             assignmentId: position.assignmentId,
             timesheetId: position.timesheetId,
+            serviceDate: position.serviceDate,
             premiumTypeId: position.premiumTypeId,
             quantity: position.quantity,
             unit: 'hour',
             unitPrice: position.unitPrice,
             amount: position.amount,
             rateCardItemId: position.rateCardItemId,
-            // Pflicht bei `sales` (3.9); auf der Einkaufsseite ist die
-            // Kostenstelle für den Lieferanten nicht sichtbar ([14], 3.7).
-            costCenterId: input.direction === 'sales' ? position.costCenterId : null,
+            // **Immer** gesetzt (3.9): die Kostenstelle gehört zur Position.
+            // Dass der Lieferant sie nicht sieht, ist eine Feldeinschränkung
+            // der Ansicht und keine Frage der Speicherung (3.7).
+            costCenterId: position.costCenterId,
             createdById: identity.user.id,
           },
         })
@@ -1148,21 +1228,21 @@ export async function createBillingDocument(
         tx,
         uebergangsEintrag({
           outcome,
-          bezug: protokollbezug('billingDocument', beleg.id, beleg.tenantId),
+          bezug: protokollbezug('billingStatement', aufstellung.id, aufstellung.tenantId),
           userId: identity.user.id,
           occurredAt: evaluationDate,
         }),
       )
       // 4.7, Q38 und Q39: die Erstellung trägt zwei **Warnungen** — die
-      // Erlaubnis im Leistungszeitraum (Einkaufsseite) und das
-      // Vergleichsentgelt. Jede erzeugt ihre eigene Benachrichtigung (3.14).
-      // Q40 ist eine Information und erzeugt keine (5.5.2).
+      // Erlaubnis im Leistungszeitraum und das Vergleichsentgelt. Jede erzeugt
+      // ihre eigene Benachrichtigung (3.14). Q40 ist eine Information und
+      // erzeugt keine (5.5.2).
       for (const befund of warnungsbefunde(pruefungen)) {
         await benachrichtigeWarnung(tx, {
-          objectType: 'billingDocument',
-          objectRef: beleg.id,
-          bezeichnung: `Abrechnungsbeleg ${beleg.documentNumber}`,
-          tenantId: beleg.tenantId,
+          objectType: 'billingStatement',
+          objectRef: aufstellung.id,
+          bezeichnung: `Abrechnungsaufstellung ${aufstellung.statementNumber}`,
+          tenantId: aufstellung.tenantId,
           statusFrom: outcome.from,
           statusTo: outcome.to,
           ruleRef: befund.check,
@@ -1170,47 +1250,56 @@ export async function createBillingDocument(
           adressaten: befund.adressaten,
           lage: {
             operator: operatorTenant.id,
-            customer: kunde?.tenantId ?? null,
-            supplier: lieferant?.tenantId ?? null,
-            richtung: input.direction,
+            customer: kunde.tenantId,
+            supplier: lieferant.tenantId,
           },
           raisedAt: evaluationDate,
         })
       }
     })
   } catch (error) {
-    return asFailure(error, 'Der Abrechnungsbeleg konnte nicht erstellt werden')
+    return asFailure(error, 'Die Abrechnungsaufstellung konnte nicht erstellt werden')
   }
 
   return success(
     `${outcome.label}: ${nummer} über ${summen.netAmount.toFixed(2)} ${auswahl.currency} netto ` +
-      `aus ${auswahl.zeilen.length} Stundenjournal(n), ${ableitung.positionen.length} Position(en) ` +
-      `(${outcome.specReference}). Die Prüfungen P9, P4 und P5 stehen am Beleg (4.7, Q38 bis Q40).`,
+      `aus ${auswahl.zeilen.length} Stundenjournal(n), ${ableitung.positionen.length} Position(en); ` +
+      `Gebühr ${summen.feeAmount.toFixed(2)} ${auswahl.currency} (${feeRatePercent} %, 1.2). ` +
+      `Die Prüfungen P9, P4 und P5 stehen an der Aufstellung (4.7, Q38 bis Q40).`,
   )
 }
 
-function maengelText(maengel: readonly { readonly premiumCode: string | null; readonly timesheetNumber: string; readonly reason: string }[]): string {
+function maengelText(
+  maengel: readonly {
+    readonly premiumCode: string | null
+    readonly timesheetNumber: string
+    readonly serviceDate: Date
+    readonly reason: string
+  }[],
+): string {
   if (maengel.length === 0) return ''
   return (
     ' Fehlende Sätze: ' +
     maengel
       .map(
         (mangel) =>
-          `${mangel.timesheetNumber}${mangel.premiumCode === null ? ' (Grundleistung)' : ` (${mangel.premiumCode})`}: ${mangel.reason}`,
+          `${mangel.timesheetNumber}, ${tag(mangel.serviceDate)}` +
+          `${mangel.premiumCode === null ? ' (Grundleistung)' : ` (${mangel.premiumCode})`}: ` +
+          `${mangel.reason}`,
       )
       .join(' ')
   )
 }
 
 /** Leere Tatsachen — damit jede Aufrufstelle nur setzt, was sie kennt. */
-const LEERE_BELEGTATSACHEN: BillingDocumentFacts = {
-  direction: 'sales',
-  typeMatchesDirection: true,
+const LEERE_AUFSTELLUNGSTATSACHEN: BillingStatementFacts = {
   timesheetCount: 0,
   allTimesheetsApproved: true,
   billingPeriodStatus: 'open',
+  agreementCoversPeriod: true,
   ratesPresent: true,
   itemCount: 0,
+  noLivingDuplicate: true,
   amountsMatchTimesheets: true,
   actingUserId: '',
   createdById: '',
@@ -1225,60 +1314,66 @@ const LEERE_BELEGTATSACHEN: BillingDocumentFacts = {
 }
 
 /**
- * Die nächste Belegnummer aus dem Nummernkreis der Belegart (3.9).
+ * Die nächste Aufstellungsnummer aus dem Nummernkreis (3.9).
  *
- * Dieselbe Mechanik wie bei der Protokollnummer (3.12) und aus demselben
- * Grund: eine Datenbanksequenz zählt bei einem Rollback weiter und reißt eine
- * Lücke, die sich nicht mehr schließen lässt. Die Zeile wird gesperrt, bis die
- * Transaktion endet — gleichzeitige Belege warten aufeinander.
+ * Dieselbe Mechanik wie bei der Protokollnummer (3.12): die Zeile wird
+ * gesperrt, bis die Transaktion endet — gleichzeitige Aufstellungen warten
+ * aufeinander. Eine Datenbanksequenz zählt bei einem Rollback weiter.
+ *
+ * **Die Lückenlosigkeit ist nicht mehr steuerlich geboten** (3.9): die
+ * Aufstellung ist kein Beleg, die Rechnung schreibt der Verleiher. Eindeutig
+ * muss die Nummer sein, lückenlos nicht. Die gesperrte Zeile bleibt trotzdem —
+ * eine fortlaufende Nummer ohne Löcher ist in einem Prüfgespräch leichter zu
+ * verfolgen, und sie kostet nichts.
  */
-async function naechsteBelegnummer(
-  tx: Transaktion,
-  documentType: keyof typeof NUMBER_PREFIX,
-): Promise<string> {
+async function naechsteAufstellungsnummer(tx: Transaktion): Promise<string> {
   await tx.$executeRawUnsafe(
-    `INSERT INTO "BillingNumberRange" ("documentType", "lastNumber")
-     VALUES ($1::"BillingDocumentType", 0) ON CONFLICT ("documentType") DO NOTHING`,
-    documentType,
+    `INSERT INTO "BillingNumberRange" ("scope", "lastNumber")
+     VALUES ($1, 0) ON CONFLICT ("scope") DO NOTHING`,
+    NUMBER_SCOPE,
   )
   const zeilen = await tx.$queryRawUnsafe<{ lastNumber: number }[]>(
-    `SELECT "lastNumber" FROM "BillingNumberRange"
-     WHERE "documentType" = $1::"BillingDocumentType" FOR UPDATE`,
-    documentType,
+    `SELECT "lastNumber" FROM "BillingNumberRange" WHERE "scope" = $1 FOR UPDATE`,
+    NUMBER_SCOPE,
   )
   const stand = zeilen[0]
   if (stand === undefined) {
-    throw new Error(`SPEC 3.9: Der Nummernkreis ${documentType} fehlt.`)
+    throw new Error(`SPEC 3.9: Der Nummernkreis ${NUMBER_SCOPE} fehlt.`)
   }
   const naechste = stand.lastNumber + 1
   await tx.$executeRawUnsafe(
-    `UPDATE "BillingNumberRange" SET "lastNumber" = $2
-     WHERE "documentType" = $1::"BillingDocumentType"`,
-    documentType,
+    `UPDATE "BillingNumberRange" SET "lastNumber" = $2 WHERE "scope" = $1`,
+    NUMBER_SCOPE,
     naechste,
   )
-  return `${NUMBER_PREFIX[documentType]}-${String(naechste).padStart(6, '0')}`
+  return `${NUMBER_PREFIX}-${String(naechste).padStart(6, '0')}`
 }
 
 /**
- * Die Journale, die auf diesen Beleg gehören — und die Sätze, mit denen sie
- * bepreist werden.
+ * Die Journale, die auf diese Aufstellung gehören — und die Sätze, mit denen
+ * sie bepreist werden.
  *
- * **Genehmigt, zur Periode, zur Gegenseite, noch nicht abgerechnet.** Die
- * ersten drei stehen in 3.9 und 4.5.2. Die vierte folgt aus ihnen: ein Journal,
- * der schon auf einem nicht stornierten Beleg **derselben Seite** steht, ist
- * abgerechnet; ihn erneut zu berechnen wäre keine zweite Abrechnung, sondern
- * eine falsche. Die andere Seite rechnet dasselbe Journal sehr wohl noch
- * einmal ab — Kundenrechnung und Lieferantengutschrift beruhen auf denselben
- * Stunden zu verschiedenen Preisen (3.3).
+ * **Genehmigt, zur Periode, zum Paar, noch nicht abgerechnet.** Die ersten drei
+ * stehen in 3.9 und 4.5.2. Die vierte folgt aus ihnen: ein Journal, das schon
+ * auf einer nicht stornierten Aufstellung steht, ist abgerechnet; es erneut zu
+ * berechnen wäre keine zweite Abrechnung, sondern eine falsche. Vor dem Umbau
+ * (*Frage 62*) stand hier „derselben Seite", weil dasselbe Journal zweimal
+ * abgerechnet wurde — einmal an den Kunden, einmal an den Lieferanten. Das war
+ * das Kettenmodell; heute wird jedes Journal **einmal** abgerechnet.
+ *
+ * **Geladen werden die Zeitpositionen, nicht die Journalsummen.** Der Satz
+ * hängt am Leistungstag (3.3), und die Tage stehen in den Zeitpositionen (3.8).
+ * Mehrere Positionen desselben Tages werden zusammengefasst — die Gliederung
+ * der Aufstellung ist der **Kalendertag** und nicht der Erfassungsabschnitt
+ * (3.9); dieselbe Ebene, auf der nach *Frage 48* gerundet wird.
  */
 async function abrechenbareJournale(eingabe: {
   readonly billingPeriodId: string
-  readonly direction: BillingDirection
-  readonly customerId: string | null
-  readonly supplierId: string | null
+  readonly customerId: string
+  readonly supplierId: string
 }): Promise<{
   readonly zeilen: readonly Abrechnungszeile[]
+  readonly preisanlagen: readonly Preisanlage[]
   readonly preispositionen: readonly Preisposition[]
   readonly zuschlagsarten: readonly Zuschlagsart[]
   readonly alleGenehmigt: boolean
@@ -1288,20 +1383,19 @@ async function abrechenbareJournale(eingabe: {
     where: {
       billingPeriodId: eingabe.billingPeriodId,
       status: 'approved',
-      assignment:
-        eingabe.direction === 'sales'
-          ? { customerId: eingabe.customerId ?? undefined }
-          : { supplierId: eingabe.supplierId ?? undefined },
-      // Noch nicht auf einem lebenden Beleg derselben Seite.
-      billingDocuments: {
-        none: { direction: eingabe.direction, status: { not: 'cancelled' } },
-      },
+      assignment: { customerId: eingabe.customerId, supplierId: eingabe.supplierId },
+      // Noch nicht auf einer lebenden Aufstellung.
+      billingStatements: { none: { status: { not: 'cancelled' } } },
     },
     include: {
       assignment: {
-        include: {
-          agreedRateCardItem: { include: { rateCard: { select: { id: true, currency: true } } } },
-          customerRateCardItem: { include: { rateCard: { select: { id: true, currency: true } } } },
+        select: {
+          id: true,
+          assignmentNumber: true,
+          costCenterId: true,
+          siteId: true,
+          qualificationLevel: true,
+          agreedHourlyRate: true,
         },
       },
       entries: { include: { premiums: true } },
@@ -1310,33 +1404,23 @@ async function abrechenbareJournale(eingabe: {
   })
 
   const zeilen: Abrechnungszeile[] = []
-  const preislistenIds = new Set<string>()
-  let currency = 'EUR'
-
   for (const zeile of journal) {
     const einsatz = zeile.assignment
-    // Die Seite entscheidet, welcher Satz gilt — und ein abweichender Satz am
-    // Einsatz geht der Preisposition vor (3.7, *offene Frage 17*). Er gilt nur
-    // auf der **Einkaufsseite**: 3.7 führt `agreedHourlyRate` dort und für die
-    // Kundenseite kein Gegenstück.
-    const position =
-      eingabe.direction === 'sales' ? einsatz.customerRateCardItem : einsatz.agreedRateCardItem
-    const abweichend =
-      eingabe.direction === 'purchase' && einsatz.agreedHourlyRate !== null
-        ? Number(einsatz.agreedHourlyRate)
-        : null
-    const satz = abweichend ?? (position.hourlyRate === null ? null : Number(position.hourlyRate))
-    preislistenIds.add(position.rateCard.id)
-    currency = position.rateCard.currency
-
-    const zuschlagsstunden = new Map<string, number>()
-    let grundstunden = 0
+    // Je Kalendertag eine Zeile: Grundstunden summiert, Zuschlagsstunden je
+    // Art summiert (3.8, 3.9).
+    const tage = new Map<number, { serviceDate: Date; baseHours: number; premiums: Map<string, number> }>()
     for (const eintrag of zeile.entries) {
-      grundstunden += Number(eintrag.hours)
+      const schluessel = tagesschluessel(eintrag.workDate)
+      let eintragstag = tage.get(schluessel)
+      if (eintragstag === undefined) {
+        eintragstag = { serviceDate: eintrag.workDate, baseHours: 0, premiums: new Map() }
+        tage.set(schluessel, eintragstag)
+      }
+      eintragstag.baseHours += Number(eintrag.hours)
       for (const zuschlag of eintrag.premiums) {
-        zuschlagsstunden.set(
+        eintragstag.premiums.set(
           zuschlag.premiumTypeId,
-          (zuschlagsstunden.get(zuschlag.premiumTypeId) ?? 0) + Number(zuschlag.hours),
+          (eintragstag.premiums.get(zuschlag.premiumTypeId) ?? 0) + Number(zuschlag.hours),
         )
       }
     }
@@ -1347,36 +1431,56 @@ async function abrechenbareJournale(eingabe: {
       assignmentId: einsatz.id,
       assignmentNumber: einsatz.assignmentNumber,
       costCenterId: einsatz.costCenterId,
-      baseHours: grundstunden,
-      premiumHours: [...zuschlagsstunden.entries()].map(([premiumTypeId, hours]) => ({
-        premiumTypeId,
-        hours,
-      })),
-      basePrice: satz,
-      // Bei einem abweichenden Satz nennt die Position keine Preisposition:
-      // der Betrag kommt dann nicht aus der Preisliste (3.9).
-      basePriceItemId: abweichend === null ? position.id : null,
-      rateCardId: position.rateCard.id,
+      qualificationLevel: einsatz.qualificationLevel,
+      siteId: einsatz.siteId,
+      agreedHourlyRate:
+        einsatz.agreedHourlyRate === null ? null : Number(einsatz.agreedHourlyRate),
+      tage: [...tage.values()]
+        .sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime())
+        .map((eintragstag) => ({
+          serviceDate: eintragstag.serviceDate,
+          baseHours: eintragstag.baseHours,
+          premiumHours: [...eintragstag.premiums.entries()].map(([premiumTypeId, hours]) => ({
+            premiumTypeId,
+            hours,
+          })),
+        })),
     })
   }
 
-  const preispositionen = await prisma.rateCardItem.findMany({
-    where: { rateCardId: { in: [...preislistenIds] }, deactivatedAt: null },
+  // Die Preisanlagen **dieses Kunden** — alle vereinbarten, weil der
+  // Leistungstag entscheidet, welche gilt (3.3). Ein Entwurf trägt keinen
+  // Preis (4.8.3) und wird deshalb nicht geladen.
+  const anlagen = await prisma.rateCard.findMany({
+    where: {
+      status: { in: ['active', 'expired'] },
+      masterAgreement: { agreementType: 'customerAgreement', customerId: eingabe.customerId },
+      deactivatedAt: null,
+    },
+    include: { items: { where: { deactivatedAt: null } } },
   })
   const arten = await prisma.premiumType.findMany({ where: { deactivatedAt: null } })
 
   return {
     zeilen,
-    preispositionen: preispositionen.map((eintrag) => ({
-      id: eintrag.id,
-      rateCardId: eintrag.rateCardId,
-      itemType: eintrag.itemType,
-      premiumTypeId: eintrag.premiumTypeId,
-      hourlyRate: eintrag.hourlyRate === null ? null : Number(eintrag.hourlyRate),
-      premiumValue: eintrag.premiumValue === null ? null : Number(eintrag.premiumValue),
-      validFrom: eintrag.validFrom,
-      validTo: eintrag.validTo,
+    preisanlagen: anlagen.map((anlage) => ({
+      id: anlage.id,
+      validFrom: anlage.validFrom,
+      validTo: anlage.validTo,
+      currency: anlage.currency,
     })),
+    preispositionen: anlagen.flatMap((anlage) =>
+      anlage.items.map((eintrag) => ({
+        id: eintrag.id,
+        rateCardId: eintrag.rateCardId,
+        itemType: eintrag.itemType,
+        qualificationLevel: eintrag.qualificationLevel,
+        siteId: eintrag.siteId,
+        premiumTypeId: eintrag.premiumTypeId,
+        hourlyRate: eintrag.hourlyRate === null ? null : Number(eintrag.hourlyRate),
+        premiumValue: eintrag.premiumValue === null ? null : Number(eintrag.premiumValue),
+      })),
+    ),
     zuschlagsarten: arten.map((art) => ({
       id: art.id,
       code: art.code,
@@ -1386,8 +1490,16 @@ async function abrechenbareJournale(eingabe: {
     // den Tatsachen, weil die Vorbedingung aus 4.5.2 sie nennt und eine
     // spätere Änderung der Auswahl sie nicht stillschweigend aufheben soll.
     alleGenehmigt: journal.every((zeile) => zeile.status === 'approved'),
-    currency,
+    // Die Währung der jüngsten Anlage; im Prototyp überall `EUR` (3.3).
+    currency:
+      [...anlagen].sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime())[0]?.currency ??
+      'EUR',
   }
+}
+
+/** Kalendertag als Zahl — die Gliederung der Aufstellung ist der Tag (3.9). */
+function tagesschluessel(wert: Date): number {
+  return Date.UTC(wert.getUTCFullYear(), wert.getUTCMonth(), wert.getUTCDate())
 }
 
 /* ------------------------------------------------------------------ */
@@ -1395,8 +1507,8 @@ async function abrechenbareJournale(eingabe: {
 /* ------------------------------------------------------------------ */
 
 export interface BillingTransitionInput {
-  readonly billingDocumentId: string
-  readonly transition: BillingDocumentTransitionName
+  readonly billingStatementId: string
+  readonly transition: BillingStatementTransitionName
   /** Pflicht bei der Beanstandung (3.9). */
   readonly disputeReason?: string | null
   /** Pflicht bei der Klärung (4.5.2). */
@@ -1415,46 +1527,69 @@ export interface BillingTransitionInput {
  * jeweilige Übergang setzt (3.9).
  *
  * Der **Storno** ist die Ausnahme: er erzeugt zusätzlich einen neuen Beleg
- * (3.9) und steht deshalb in `cancelBillingDocument`.
+ * (3.9) und steht deshalb in `cancelBillingStatement`.
  */
 /**
- * Die Mandantenlage eines Belegs (3.14).
+ * Die Mandantenlage einer Aufstellung (3.14).
  *
- * Die **Seite** bestimmt die Gegenseite: 4.5.2 adressiert bei der Freigabe
- * „`KE` bzw. `LD`" und beim Storno „die Gegenseite" — `KE` auf der Verkaufs-,
- * `LD` auf der Einkaufsseite. Die **beanstandende** Seite ist dieselbe Rolle:
- * 4.5.2 gibt die Beanstandung im Verkauf `KE` ([31]) und im Einkauf `LD`
- * ([32]), eine dritte Möglichkeit führt die Tabelle nicht.
+ * **Beide Parteien, immer** (3.9, 4.5.2): die Freigabe geht an `KE` **und**
+ * `LD`, weil beide dieselbe Aufstellung sehen — der Lieferant als
+ * Rechnungsvorschau, der Kunde in seiner Prüfliste. Vor dem Umbau
+ * (*Frage 62*) bestimmte die Belegseite **eine** Gegenseite; mit den Seiten ist
+ * diese Unterscheidung entfallen.
+ *
+ * Die **beanstandende** Seite steht nicht mehr fest: beide dürfen beanstanden
+ * ([31], [32]). Sie kommt deshalb aus dem Vorgang und nicht aus dem Datensatz.
  */
-function beleglage(row: {
-  readonly direction: BillingDirection
-  readonly customer: { readonly tenantId: string } | null
-  readonly supplier: { readonly tenantId: string } | null
-  readonly tenantId: string
-}) {
+function beleglage(
+  row: {
+    readonly customer: { readonly tenantId: string }
+    readonly supplier: { readonly tenantId: string }
+    readonly tenantId: string
+  },
+  beanstandendeSeite?: 'KE' | 'LD',
+) {
   return {
     operator: row.tenantId,
-    customer: row.customer?.tenantId ?? null,
-    supplier: row.supplier?.tenantId ?? null,
-    richtung: row.direction,
-    beanstandendeSeite: row.direction === 'sales' ? ('KE' as const) : ('LD' as const),
+    customer: row.customer.tenantId,
+    supplier: row.supplier.tenantId,
+    ...(beanstandendeSeite === undefined ? {} : { beanstandendeSeite }),
   }
 }
 
-export async function transitionBillingDocument(
+/**
+ * Wer beanstandet hat (3.14) — die Partei, an die die Klärung geht (4.5.2).
+ *
+ * Abgelesen wird der **Mandant** des beanstandenden Benutzers, nicht die Rolle
+ * des gerade Handelnden: die Klärung vollzieht der Betreiber, und er ist nicht
+ * die beanstandende Seite. Vor dem Umbau stand die Seite am Beleg; jetzt steht
+ * sie in `disputedBy`.
+ */
+function beanstandendeSeiteDerAufstellung(row: {
+  readonly customer: { readonly tenantId: string }
+  readonly supplier: { readonly tenantId: string }
+  readonly disputedBy: { readonly tenantId: string } | null
+}): 'KE' | 'LD' | undefined {
+  if (row.disputedBy === null) return undefined
+  if (row.disputedBy.tenantId === row.customer.tenantId) return 'KE'
+  if (row.disputedBy.tenantId === row.supplier.tenantId) return 'LD'
+  return undefined
+}
+
+export async function transitionBillingStatement(
   identity: LoadedIdentity,
   input: BillingTransitionInput,
   evaluationDate: Date = new Date(),
 ): Promise<ActionResult> {
-  const row = await prisma.billingDocument.findUnique({
-    where: { id: input.billingDocumentId },
-    include: DOCUMENT_INCLUDE,
+  const row = await prisma.billingStatement.findUnique({
+    where: { id: input.billingStatementId },
+    include: STATEMENT_INCLUDE,
   })
-  if (row === null) return failure('Unbekannter Abrechnungsbeleg.')
+  if (row === null) return failure('Unbekannte Abrechnungsaufstellung.')
 
   const facts = await belegTatsachen(row, identity, input, evaluationDate)
-  const definition = BILLING_DOCUMENT_MODEL.transitions[input.transition]
-  const outcome = attemptTransition(BILLING_DOCUMENT_MODEL, input.transition, {
+  const definition = BILLING_STATEMENT_MODEL.transitions[input.transition]
+  const outcome = attemptTransition(BILLING_STATEMENT_MODEL, input.transition, {
     currentStatus: row.status,
     subject: identity.subject,
     resource: refFor(row),
@@ -1464,7 +1599,7 @@ export async function transitionBillingDocument(
     await protokolliereGetrennt(
       ablehnungsEintrag({
         rejection: outcome.rejection,
-        bezug: protokollbezug('billingDocument', row.id, row.tenantId),
+        bezug: protokollbezug('billingStatement', row.id, row.tenantId),
         userId: identity.user.id,
         occurredAt: evaluationDate,
         statusFrom: row.status,
@@ -1476,7 +1611,7 @@ export async function transitionBillingDocument(
 
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.billingDocument.update({
+      await tx.billingStatement.update({
         where: { id: row.id },
         data: {
           status: outcome.to,
@@ -1484,7 +1619,7 @@ export async function transitionBillingDocument(
           ...(input.transition === 'release'
             ? { releasedAt: evaluationDate, releasedById: identity.user.id }
             : {}),
-          ...(input.transition === 'disputeBySales' || input.transition === 'disputeByPurchase'
+          ...(input.transition === 'dispute'
             ? {
                 disputeReason: input.disputeReason ?? null,
                 disputedAt: evaluationDate,
@@ -1506,7 +1641,7 @@ export async function transitionBillingDocument(
         tx,
         uebergangsEintrag({
           outcome,
-          bezug: protokollbezug('billingDocument', row.id, row.tenantId),
+          bezug: protokollbezug('billingStatement', row.id, row.tenantId),
           userId: identity.user.id,
           occurredAt: evaluationDate,
           reason: input.disputeReason ?? input.disputeResolutionNote ?? null,
@@ -1516,62 +1651,75 @@ export async function transitionBillingDocument(
       // Beanstandung an `MD`, Klärung an die beanstandende Seite. Prüfung und
       // Bestätigung nennen keine Nachricht (3.14).
       await benachrichtigeUebergang(tx, {
-        objectType: 'billingDocument',
+        objectType: 'billingStatement',
         objectRef: row.id,
         tenantId: row.tenantId,
         uebergang: input.transition,
         statusFrom: outcome.from,
         statusTo: outcome.to,
-        bezeichnung: `Abrechnungsbeleg ${row.documentNumber}`,
-        lage: beleglage(row),
+        bezeichnung: `Abrechnungsaufstellung ${row.statementNumber}`,
+        lage: beleglage(
+          row,
+          input.transition === 'dispute'
+            ? beanstandendeSeiteDerAufstellung({
+                ...row,
+                disputedBy: { tenantId: identity.subject.tenantId },
+              })
+            : beanstandendeSeiteDerAufstellung(row),
+        ),
         raisedAt: evaluationDate,
       })
     })
   } catch (error) {
-    return asFailure(error, 'Der Übergang am Abrechnungsbeleg konnte nicht gespeichert werden')
+    return asFailure(
+      error,
+      'Der Übergang an der Abrechnungsaufstellung konnte nicht gespeichert werden',
+    )
   }
 
   return success(
-    `${outcome.label}: ${row.documentNumber} steht jetzt auf ` +
-      `„${BILLING_DOCUMENT_STATE_LABELS[outcome.to]}" (${outcome.specReference}).` +
+    `${outcome.label}: ${row.statementNumber} steht jetzt auf ` +
+      `„${BILLING_STATEMENT_STATE_LABELS[outcome.to]}" (${outcome.specReference}).` +
       (input.transition === 'release'
-        ? ` Die Prüffrist läuft ${prozessfrist(row.customer?.processDeadlineConfig)} Kalendertage (4.0).`
+        ? ` Die Prüffrist läuft ${prozessfrist(row.customer.processDeadlineConfig)} Kalendertage (4.0).`
         : ''),
   )
 }
 
 /**
- * Storniert einen Beleg und erzeugt den **Stornobeleg** (4.5.2, 3.9).
+ * Storniert eine Aufstellung und erzeugt die **Stornoaufstellung** (4.5.2,
+ * 3.9).
  *
- * „Der Storno erzeugt einen **neuen** Beleg mit `cancellationOf`; der alte
- * bleibt erhalten — Belegnummern bleiben lückenlos" (3.9, 4.5.2). Der
- * Stornobeleg trägt dieselben Positionen mit **negativen** Mengen: so bleibt
- * jede Zeile bis zur Zeitposition nachvollziehbar (3.9), und die Summe beider
- * Belege ist null.
+ * „Der Storno erzeugt eine **neue** Aufstellung mit `cancellationOf`; die alte
+ * bleibt" (3.9, 4.5.2). Die Stornoaufstellung trägt dieselben Positionen mit
+ * **negativen** Mengen — je Leistungstag, wie das Original: so bleibt jede
+ * Zeile bis zur Zeitposition nachvollziehbar (3.9), und die Summe beider ist
+ * null. Die **Gebührenbemessung** wird mitgegengebucht, weil die Gebühr auf der
+ * Nettosumme beruht und eine aufgehobene Grundlage keine Gebühr trägt (1.2).
  *
- * Er entsteht unmittelbar als `cancelled` — ein Stornobeleg wird nicht
- * geprüft, freigegeben oder beanstandet: er stellt nichts in Rechnung, er hebt
- * auf. Dass 4.5.2 für ihn keinen Lebenslauf führt, ist deshalb kein Mangel der
+ * Sie entsteht unmittelbar als `cancelled` — eine Stornoaufstellung wird nicht
+ * geprüft, freigegeben oder beanstandet: sie ist Grundlage für nichts, sie hebt
+ * auf. Dass 4.5.2 für sie keinen Lebenslauf führt, ist deshalb kein Mangel der
  * Spezifikation.
  */
-export async function cancelBillingDocument(
+export async function cancelBillingStatement(
   identity: LoadedIdentity,
-  input: { readonly billingDocumentId: string; readonly cancellationReason: string | null },
+  input: { readonly billingStatementId: string; readonly cancellationReason: string | null },
   evaluationDate: Date = new Date(),
 ): Promise<ActionResult> {
-  const row = await prisma.billingDocument.findUnique({
-    where: { id: input.billingDocumentId },
-    include: DOCUMENT_INCLUDE,
+  const row = await prisma.billingStatement.findUnique({
+    where: { id: input.billingStatementId },
+    include: STATEMENT_INCLUDE,
   })
-  if (row === null) return failure('Unbekannter Abrechnungsbeleg.')
+  if (row === null) return failure('Unbekannte Abrechnungsaufstellung.')
 
   const facts = await belegTatsachen(
     row,
     identity,
-    { billingDocumentId: row.id, transition: 'cancel', cancellationReason: input.cancellationReason },
+    { billingStatementId: row.id, transition: 'cancel', cancellationReason: input.cancellationReason },
     evaluationDate,
   )
-  const outcome = attemptTransition(BILLING_DOCUMENT_MODEL, 'cancel', {
+  const outcome = attemptTransition(BILLING_STATEMENT_MODEL, 'cancel', {
     currentStatus: row.status,
     subject: identity.subject,
     resource: refFor(row),
@@ -1581,7 +1729,7 @@ export async function cancelBillingDocument(
     await protokolliereGetrennt(
       ablehnungsEintrag({
         rejection: outcome.rejection,
-        bezug: protokollbezug('billingDocument', row.id, row.tenantId),
+        bezug: protokollbezug('billingStatement', row.id, row.tenantId),
         userId: identity.user.id,
         occurredAt: evaluationDate,
         statusFrom: row.status,
@@ -1594,7 +1742,7 @@ export async function cancelBillingDocument(
   let stornonummer = ''
   try {
     await prisma.$transaction(async (tx) => {
-      await tx.billingDocument.update({
+      await tx.billingStatement.update({
         where: { id: row.id },
         data: {
           status: 'cancelled',
@@ -1604,22 +1752,24 @@ export async function cancelBillingDocument(
           updatedById: identity.user.id,
         },
       })
-      stornonummer = await naechsteBelegnummer(tx, row.documentType)
-      const storno = await tx.billingDocument.create({
+      stornonummer = await naechsteAufstellungsnummer(tx)
+      const storno = await tx.billingStatement.create({
         data: {
           tenantId: row.tenantId,
-          documentNumber: stornonummer,
-          documentType: row.documentType,
-          direction: row.direction,
+          statementNumber: stornonummer,
           customerId: row.customerId,
           supplierId: row.supplierId,
+          temporaryWorkAgreementId: row.temporaryWorkAgreementId,
           billingPeriodId: row.billingPeriodId,
           issueDate: evaluationDate,
           netAmount: -Number(row.netAmount),
-          taxAmount: -Number(row.taxAmount),
-          grossAmount: -Number(row.grossAmount),
-          taxRate: row.taxRate,
           currency: row.currency,
+          // Derselbe Satz wie im Original — eine Gegenbuchung mit einem
+          // anderen Gebührensatz würde die Gebühr nicht aufheben, sondern
+          // verschieben.
+          feeRatePercent: row.feeRatePercent,
+          feeBase: -Number(row.feeBase),
+          feeAmount: -Number(row.feeAmount),
           createdById: identity.user.id,
           status: 'cancelled',
           cancelledAt: evaluationDate,
@@ -1632,11 +1782,12 @@ export async function cancelBillingDocument(
         },
       })
       for (const position of row.items) {
-        await tx.billingDocumentItem.create({
+        await tx.billingStatementItem.create({
           data: {
-            billingDocumentId: storno.id,
+            billingStatementId: storno.id,
             assignmentId: position.assignmentId,
             timesheetId: position.timesheetId,
+            serviceDate: position.serviceDate,
             premiumTypeId: position.premiumTypeId,
             quantity: -Number(position.quantity),
             unit: position.unit,
@@ -1652,7 +1803,7 @@ export async function cancelBillingDocument(
         tx,
         uebergangsEintrag({
           outcome,
-          bezug: protokollbezug('billingDocument', row.id, row.tenantId),
+          bezug: protokollbezug('billingStatement', row.id, row.tenantId),
           userId: identity.user.id,
           occurredAt: evaluationDate,
           reason: input.cancellationReason,
@@ -1663,36 +1814,36 @@ export async function cancelBillingDocument(
         schreibEintrag({
           decision: outcome.decision,
           operation: 'create',
-          bezug: protokollbezug('billingDocument', storno.id, storno.tenantId),
+          bezug: protokollbezug('billingStatement', storno.id, storno.tenantId),
           userId: identity.user.id,
           occurredAt: evaluationDate,
           reason: input.cancellationReason,
         }),
       )
-      // 4.5.2: „Benachrichtigung an die Gegenseite" (3.14). Sie nennt den
-      // stornierten Beleg, nicht den Storno: der Vorgang, von dem die
-      // Gegenseite weiß, ist der, den sie bekommen hat. Die Spalte verlangt
+      // 4.5.2: „Benachrichtigung an beide Parteien" (3.14). Sie nennt die
+      // stornierte Aufstellung, nicht den Storno: der Vorgang, von dem die
+      // Parteien wissen, ist der, den sie bekommen haben. Die Spalte verlangt
       // beim Storno **keine** Begründung in der Nachricht.
       await benachrichtigeUebergang(tx, {
-        objectType: 'billingDocument',
+        objectType: 'billingStatement',
         objectRef: row.id,
         tenantId: row.tenantId,
         uebergang: 'cancel',
         statusFrom: outcome.from,
         statusTo: outcome.to,
-        bezeichnung: `Abrechnungsbeleg ${row.documentNumber}`,
+        bezeichnung: `Abrechnungsaufstellung ${row.statementNumber}`,
         lage: beleglage(row),
         raisedAt: evaluationDate,
       })
     })
   } catch (error) {
-    return asFailure(error, 'Der Beleg konnte nicht storniert werden')
+    return asFailure(error, 'Die Aufstellung konnte nicht storniert werden')
   }
 
   return success(
-    `${outcome.label}: ${row.documentNumber} ist storniert, der Stornobeleg ${stornonummer} ` +
-      `trägt die Gegenbuchung (${outcome.specReference}). Die Stundenjournale sind damit wieder ` +
-      'abrechenbar — ein Nachbeleg entsteht als neuer Beleg (3.9).',
+    `${outcome.label}: ${row.statementNumber} ist storniert, die Stornoaufstellung ` +
+      `${stornonummer} trägt die Gegenbuchung (${outcome.specReference}). Die Stundenjournale ` +
+      'sind damit wieder abrechenbar — eine Nachaufstellung entsteht als neue Aufstellung (3.9).',
   )
 }
 
@@ -1707,11 +1858,11 @@ export async function cancelBillingDocument(
  * der Erstellung entstanden ist.
  */
 async function belegTatsachen(
-  row: LoadedDocument,
+  row: LoadedStatement,
   identity: LoadedIdentity,
   input: BillingTransitionInput,
   evaluationDate: Date,
-): Promise<BillingDocumentFacts> {
+): Promise<BillingStatementFacts> {
   const journalIds = row.basedOnTimesheets.map((journal) => journal.id)
   const stand = await prisma.timesheet.findMany({
     where: { id: { in: journalIds } },
@@ -1721,15 +1872,27 @@ async function belegTatsachen(
       assignment: { select: { assignmentNumber: true } },
     },
   })
+  // Der Abgleich läuft **je Leistungstag**, weil die Positionen es tun (3.9).
+  // Die Preismerkmale bleiben leer: `summenStimmen` vergleicht Mengen und
+  // Summen, nicht Sätze — welcher Satz richtig war, hat die Anlage entschieden
+  // und steht in der Position.
   const zeilen: Abrechnungszeile[] = stand.map((journal) => {
-    const zuschlagsstunden = new Map<string, number>()
-    let grundstunden = 0
+    const tage = new Map<
+      number,
+      { serviceDate: Date; baseHours: number; premiums: Map<string, number> }
+    >()
     for (const eintrag of journal.entries) {
-      grundstunden += Number(eintrag.hours)
+      const schluessel = tagesschluessel(eintrag.workDate)
+      let eintragstag = tage.get(schluessel)
+      if (eintragstag === undefined) {
+        eintragstag = { serviceDate: eintrag.workDate, baseHours: 0, premiums: new Map() }
+        tage.set(schluessel, eintragstag)
+      }
+      eintragstag.baseHours += Number(eintrag.hours)
       for (const zuschlag of eintrag.premiums) {
-        zuschlagsstunden.set(
+        eintragstag.premiums.set(
           zuschlag.premiumTypeId,
-          (zuschlagsstunden.get(zuschlag.premiumTypeId) ?? 0) + Number(zuschlag.hours),
+          (eintragstag.premiums.get(zuschlag.premiumTypeId) ?? 0) + Number(zuschlag.hours),
         )
       }
     }
@@ -1738,21 +1901,27 @@ async function belegTatsachen(
       timesheetNumber: journal.timesheetNumber,
       assignmentId: journal.assignmentId,
       assignmentNumber: journal.assignment.assignmentNumber,
-      costCenterId: null,
-      baseHours: grundstunden,
-      premiumHours: [...zuschlagsstunden.entries()].map(([premiumTypeId, hours]) => ({
-        premiumTypeId,
-        hours,
-      })),
-      basePrice: null,
-      basePriceItemId: null,
-      rateCardId: null,
+      costCenterId: '',
+      qualificationLevel: '',
+      siteId: '',
+      agreedHourlyRate: null,
+      tage: [...tage.values()]
+        .sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime())
+        .map((eintragstag) => ({
+          serviceDate: eintragstag.serviceDate,
+          baseHours: eintragstag.baseHours,
+          premiumHours: [...eintragstag.premiums.entries()].map(([premiumTypeId, hours]) => ({
+            premiumTypeId,
+            hours,
+          })),
+        })),
     }
   })
 
-  const positionen: Belegposition[] = row.items.map((item) => ({
+  const positionen: Aufstellungsposition[] = row.items.map((item) => ({
     timesheetId: item.timesheetId,
     assignmentId: item.assignmentId,
+    serviceDate: item.serviceDate,
     premiumTypeId: item.premiumTypeId,
     quantity: Number(item.quantity),
     unitPrice: Number(item.unitPrice),
@@ -1763,23 +1932,28 @@ async function belegTatsachen(
 
   const geaendert = stand.filter((journal) => journal.status !== 'approved')
   const frist = pruefFrist(row)
+  const vertrag = row.temporaryWorkAgreement
 
   return {
-    direction: row.direction,
-    typeMatchesDirection:
-      DOCUMENT_TYPE_BY_DIRECTION[row.direction] === row.documentType ||
-      row.documentType === 'supplierInvoice',
     timesheetCount: journalIds.length,
     allTimesheetsApproved: geaendert.length === 0,
     billingPeriodStatus: row.billingPeriod.status,
+    // Die Vertragslage wird erneut geprüft und nicht aus der Anlage
+    // übernommen: der Vertrag kann zwischen Anlage und Freigabe gekündigt
+    // worden sein, und eine Aufstellung über eine Überlassung ohne Vertrag
+    // soll nicht freigegeben werden (4.5.2).
+    agreementCoversPeriod:
+      vertrag.validFrom <= row.billingPeriod.periodFrom &&
+      (vertrag.validTo === null || vertrag.validTo >= row.billingPeriod.periodTo),
     ratesPresent: true,
     itemCount: row.items.length,
+    noLivingDuplicate: true,
     amountsMatchTimesheets: summenStimmen({
       positionen,
       netAmount: Number(row.netAmount),
-      taxAmount: Number(row.taxAmount),
-      grossAmount: Number(row.grossAmount),
-      taxRate: Number(row.taxRate),
+      feeBase: Number(row.feeBase),
+      feeAmount: Number(row.feeAmount),
+      feeRatePercent: Number(row.feeRatePercent),
       zeilen,
     }),
     actingUserId: identity.user.id,
@@ -1805,12 +1979,17 @@ export interface BillingOptions {
   readonly suppliers: readonly { readonly id: string; readonly label: string }[]
   readonly mayCreate: boolean
   readonly mayOpenPeriod: boolean
-  /** Was in der gewählten Periode überhaupt abzurechnen wäre (3.9). */
+  /**
+   * Was in der gewählten Periode überhaupt abzurechnen wäre (3.9) — je
+   * **Kunde-Lieferant-Paar**, weil die Aufstellung je Paar gilt.
+   */
   readonly billable: readonly {
     readonly periodNumber: string
-    readonly direction: BillingDirection
-    readonly counterparty: string
-    readonly counterpartyId: string
+    readonly periodId: string
+    readonly customer: string
+    readonly customerId: string
+    readonly supplier: string
+    readonly supplierId: string
     readonly timesheetCount: number
   }[]
 }
@@ -1824,15 +2003,17 @@ export async function loadBillingOptions(identity: LoadedIdentity): Promise<Bill
   const kunden = await prisma.customer.findMany({ orderBy: { customerNumber: 'asc' } })
   const lieferanten = await prisma.supplier.findMany({ orderBy: { supplierNumber: 'asc' } })
 
+  // Geprüft wird gegen ein **Beispielpaar**: das Recht hängt an Rolle,
+  // Mandant und Zuständigkeit, nicht am einzelnen Kunden. Fehlt eine der
+  // beiden Seiten ganz, gibt es nichts anzulegen.
   const anlegen =
-    operatorTenant === null
+    operatorTenant === null || kunden[0] === undefined || lieferanten[0] === undefined
       ? false
       : checkPermission(identity.subject, 'create', {
-          ...billingDocumentRef({
+          ...billingStatementRef({
             tenantId: operatorTenant.id,
-            direction: 'sales',
-            customerTenantId: kunden[0]?.tenantId ?? null,
-            supplierTenantId: null,
+            customerTenantId: kunden[0].tenantId,
+            supplierTenantId: lieferanten[0].tenantId,
             status: 'created',
             createdById: identity.user.id,
           }),
@@ -1850,37 +2031,58 @@ export async function loadBillingOptions(identity: LoadedIdentity): Promise<Bill
           targetStatus: 'open',
         }).allowed
 
-  // Was abzurechnen ist: je offener Periode und Gegenseite die Zahl der
-  // genehmigten, noch nicht abgerechneten Journal. Das ist die Antwort auf die
+  // Was abzurechnen ist: je offener Periode und **Paar** die Zahl der
+  // genehmigten, noch nicht abgerechneten Journale. Das ist die Antwort auf die
   // Frage, die am Anfang jeder Abrechnung steht — und sie wird gezählt, nicht
   // geschätzt.
+  //
+  // Aufgezählt werden nicht alle Paare, sondern die, zu denen es überhaupt
+  // Journale gibt: ein Kunde mit zwanzig Lieferanten und ein Dutzend Perioden
+  // ergäben sonst Hunderte leere Abfragen.
   const offen: {
     periodNumber: string
-    direction: BillingDirection
-    counterparty: string
-    counterpartyId: string
+    periodId: string
+    customer: string
+    customerId: string
+    supplier: string
+    supplierId: string
     timesheetCount: number
   }[] = []
   if (anlegen) {
+    const kundeNachId = new Map(kunden.map((kunde) => [kunde.id, kunde]))
+    const lieferantNachId = new Map(lieferanten.map((lieferant) => [lieferant.id, lieferant]))
     for (const periode of perioden) {
-      for (const richtung of ['sales', 'purchase'] as const) {
-        const gegenseiten = richtung === 'sales' ? kunden : lieferanten
-        for (const gegenseite of gegenseiten) {
-          const auswahl = await abrechenbareJournale({
-            billingPeriodId: periode.id,
-            direction: richtung,
-            customerId: richtung === 'sales' ? gegenseite.id : null,
-            supplierId: richtung === 'purchase' ? gegenseite.id : null,
-          })
-          if (auswahl.zeilen.length === 0) continue
-          offen.push({
-            periodNumber: periode.periodNumber,
-            direction: richtung,
-            counterparty: gegenseite.legalName,
-            counterpartyId: gegenseite.id,
-            timesheetCount: auswahl.zeilen.length,
-          })
-        }
+      const paare = await prisma.timesheet.findMany({
+        where: {
+          billingPeriodId: periode.id,
+          status: 'approved',
+          billingStatements: { none: { status: { not: 'cancelled' } } },
+        },
+        select: { assignment: { select: { customerId: true, supplierId: true } } },
+      })
+      const gesehen = new Set<string>()
+      for (const eintrag of paare) {
+        const schluessel = `${eintrag.assignment.customerId}|${eintrag.assignment.supplierId}`
+        if (gesehen.has(schluessel)) continue
+        gesehen.add(schluessel)
+        const kunde = kundeNachId.get(eintrag.assignment.customerId)
+        const lieferant = lieferantNachId.get(eintrag.assignment.supplierId)
+        if (kunde === undefined || lieferant === undefined) continue
+        const auswahl = await abrechenbareJournale({
+          billingPeriodId: periode.id,
+          customerId: kunde.id,
+          supplierId: lieferant.id,
+        })
+        if (auswahl.zeilen.length === 0) continue
+        offen.push({
+          periodNumber: periode.periodNumber,
+          periodId: periode.id,
+          customer: kunde.legalName,
+          customerId: kunde.id,
+          supplier: lieferant.legalName,
+          supplierId: lieferant.id,
+          timesheetCount: auswahl.zeilen.length,
+        })
       }
     }
   }

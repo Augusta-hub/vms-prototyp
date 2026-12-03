@@ -23,6 +23,7 @@ export type ResourceType =
   | 'supplierPermit'
   // 3.3 Vertragsrahmen und Konditionen
   | 'masterAgreement'
+  | 'temporaryWorkAgreement'
   | 'rateCard'
   | 'collectiveAgreementAssignment'
   | 'comparableWageEntry'
@@ -41,7 +42,7 @@ export type ResourceType =
   | 'timeEntry'
   | 'premiumType'
   // 3.9 Abrechnung
-  | 'billingDocument'
+  | 'billingStatement'
   | 'billingPeriod'
   // 3.10 Nachweise
   | 'document'
@@ -60,8 +61,9 @@ export const RESOURCE_LABELS: { readonly [T in ResourceType]: string } = {
   costCenter: 'Kostenstelle (3.1)',
   supplier: 'Lieferant / Verleiher (3.2)',
   supplierPermit: 'AÜG-Erlaubnis (3.2)',
-  masterAgreement: 'Rahmenvertrag (3.3)',
-  rateCard: 'Preisliste, Preisposition (3.3)',
+  masterAgreement: 'Organisationsvertrag (3.3)',
+  temporaryWorkAgreement: 'Überlassungsvertrag (3.3)',
+  rateCard: 'Preisanlage, Preisposition (3.3)',
   collectiveAgreementAssignment: 'Tarifzuordnung (3.3)',
   comparableWageEntry: 'Vergleichsentgelt (3.3)',
   demandRequest: 'Bedarfsanfrage (3.4)',
@@ -73,7 +75,7 @@ export const RESOURCE_LABELS: { readonly [T in ResourceType]: string } = {
   timesheet: 'Stundenjournal, Freigabeschritt (3.8)',
   timeEntry: 'Zeitposition (3.8)',
   premiumType: 'Zuschlagsart (Katalog, 3.8)',
-  billingDocument: 'Abrechnungsbeleg, Belegposition (3.9)',
+  billingStatement: 'Abrechnungsaufstellung, Aufstellungsposition (3.9)',
   billingPeriod: 'Abrechnungsperiode (3.9)',
   document: 'Dokument / Nachweis (3.10)',
   userAndRoleAssignment:
@@ -122,6 +124,7 @@ export const MATRIX_ROW_BY_OBJECT = {
   supplier: 'supplier',
   supplierPermit: 'supplierPermit',
   masterAgreement: 'masterAgreement',
+  temporaryWorkAgreement: 'temporaryWorkAgreement',
   rateCard: 'rateCard',
   rateCardItem: 'rateCard',
   collectiveAgreementAssignment: 'collectiveAgreementAssignment',
@@ -162,10 +165,10 @@ export const MATRIX_ROW_BY_OBJECT = {
   // Stammsatzes — wie der Ansprechpartner und `processDeadlineConfig`. 2.2
   // führt dafür keine Zeile; sie folgt der des Kunden.
   customerTimesheetApprovalStage: 'customer',
-  // 3.9: die **Belegposition** teilt die Zeile des Belegs — 4.5 sagt es
-  // ausdrücklich („Die Belegposition teilt die Matrixzeile des Belegs").
-  billingDocument: 'billingDocument',
-  billingDocumentItem: 'billingDocument',
+  // 3.9: die **Aufstellungsposition** teilt die Zeile des Belegs — 4.5 sagt es
+  // ausdrücklich („Die Aufstellungsposition teilt die Matrixzeile des Belegs").
+  billingStatement: 'billingStatement',
+  billingStatementItem: 'billingStatement',
   billingPeriod: 'billingPeriod',
   // 3.14: die Benachrichtigung hat ihre eigene Zeile.
   notification: 'notification',

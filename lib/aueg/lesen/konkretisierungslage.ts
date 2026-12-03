@@ -39,7 +39,7 @@ import {
 import type {
   Konkretisierungslage,
   Pruefstufe,
-  Rahmenvertrag,
+  Ueberlassungsvertrag,
 } from '../regeln/p8Konkretisierung'
 import type { Ausloeser, Sachverhalt } from '../typen'
 import {
@@ -82,8 +82,8 @@ export function leseKonkretisierungslage(
   const vorgang = leseVorgangslage(sachverhalte, ausloeser)
 
   // Lesart 1: die Grundlage trägt die Vorbesetzung, das Szenario die Abweichung.
-  let vertrag: Rahmenvertrag | null = null
-  let preisposition: string | null = null
+  let vertrag: Ueberlassungsvertrag | null = null
+  let vertragRef: string | null | undefined = undefined
   let kandidat: string | null = null
   let person: string | null = null
   let lieferant: string | null = null
@@ -109,11 +109,11 @@ export function leseKonkretisierungslage(
     const gelesenerLieferant = lieferantAusSatz(satz)
     if (gelesenerLieferant !== null) lieferant = gelesenerLieferant
 
-    const gelesenerVertrag = leseRahmenvertrag(satz, vertrag)
+    const gelesenerVertrag = leseUeberlassungsvertrag(satz, vertrag)
     if (gelesenerVertrag !== undefined) vertrag = gelesenerVertrag
 
-    const gelesenePosition = lesePreisposition(satz)
-    if (gelesenePosition !== undefined) preisposition = gelesenePosition
+    const gelesenerBezug = leseVertragsbezug(satz)
+    if (gelesenerBezug !== undefined) vertragRef = gelesenerBezug
 
     // `candidateRef` ausdrücklich nicht gesetzt (K2).
     if (/kein Kandidat gesetzt/.test(satz)) kandidat = null
@@ -182,9 +182,15 @@ export function leseKonkretisierungslage(
     stufe,
     person,
     lage: {
-      preisposition,
-      rahmenvertrag: vertrag,
+      // Nennt kein Satz den Bezug ausdrücklich, trägt ihn der gelesene Vertrag:
+      // ein Szenario, das einen Überlassungsvertrag beschreibt, beschreibt den
+      // Vertrag **dieses** Einsatzes (Lesart 1). Ein Szenario ohne jeden
+      // Vertrag lässt den Bezug offen — und K1 ist dann nicht prüfbar.
+      ueberlassungsvertragRef:
+        vertragRef === undefined ? (vertrag === null ? null : vertrag.bezeichnung) : vertragRef,
+      ueberlassungsvertrag: vertrag,
       lieferant,
+      kunde: null,
       kandidat,
       taetigkeit,
       titelDerAnfrage: titel,
@@ -227,63 +233,82 @@ function bestimmeStufe(
 }
 
 /**
- * Der Rahmenvertrag der Lieferantenseite (K1). `undefined` heißt: der Satz sagt
- * nichts. Ein Satz, der nur den Status oder nur das Ende nennt, **ändert** den
- * bereits gelesenen Vertrag — er ersetzt ihn nicht (Lesart 1).
+ * Der **Überlassungsvertrag** zwischen Entleiher und Verleiher (K1).
+ * `undefined` heißt: der Satz sagt nichts. Ein Satz, der nur den Status oder
+ * nur das Ende nennt, **ändert** den bereits gelesenen Vertrag — er ersetzt ihn
+ * nicht (Lesart 1).
+ *
+ * **Berichtigt am 03.12.2026** (*Frage 62*): gelesen wurde hier der
+ * Rahmenvertrag der Lieferantenseite, also der Vertrag zwischen Betreiber und
+ * Lieferant. Die Kennzeichnung nach § 1 Abs. 1 Satz 5 AÜG gehört in den Vertrag
+ * zwischen Verleiher und Entleiher.
  */
-function leseRahmenvertrag(
+function leseUeberlassungsvertrag(
   satz: string,
-  bisher: Rahmenvertrag | null,
-): Rahmenvertrag | undefined {
-  if (!/Rahmenvertrag/.test(satz)) return undefined
+  bisher: Ueberlassungsvertrag | null,
+): Ueberlassungsvertrag | undefined {
+  if (!/Überlassungsvertrag/.test(satz)) return undefined
 
-  const bezeichnung = /Rahmenvertrag "([^"]+)"/.exec(satz)?.[1] ?? bisher?.bezeichnung ?? null
+  const bezeichnung =
+    /Überlassungsvertrag "([^"]+)"/.exec(satz)?.[1] ?? bisher?.bezeichnung ?? null
   const laufzeit = neuerZeitraum(
     satz,
     new RegExp(`Laufzeit vom ${DATUM} bis (?:zum )?${DATUM}`),
   )
   const endet = einTag(satz, new RegExp(`endet am ${DATUM}`))
   // „steht nicht mehr im Status »active«" und „steht im Status »terminated«"
-  // sagen dasselbe auf zwei Weisen. Der zweite nennt den Wert, der erste
-  // verneint ihn — beides nimmt K1 die Grundlage.
-  // „besteht der Rahmenvertrag … im Status »active«" und „steht im Status
-  // »terminated«" nennen beide den Status; nur das Verb wechselt. Das Muster
-  // greift deshalb am „im Status", nicht am Verb.
+  // sagen dasselbe auf zwei Weisen. Das Muster greift am „im Status", nicht am
+  // Verb.
   const genannterStatus = /im Status "([^"]+)"/.exec(satz)?.[1]
   const verneint = /nicht mehr im Status/.test(satz)
   const status =
     genannterStatus === undefined
       ? /gekündigt/.test(satz)
         ? 'terminated'
-        : /aktiven Rahmenvertrag/.test(satz)
+        : /aktiven Überlassungsvertrag/.test(satz)
           ? 'active'
           : (bisher?.status ?? null)
       : verneint
         ? 'terminated'
         : genannterStatus
 
-  // „zwischen Betreiber und »X«" nennt die Gegenpartei der Lieferantenseite.
-  const gegenpartei = lieferantAusSatz(satz) ?? bisher?.gegenpartei ?? null
+  // Die Bezeichnung als Arbeitnehmerüberlassung (§ 1 Abs. 1 Satz 5 AÜG) — der
+  // Kern von K1. Ein Szenario, das einen **aktiven** Vertrag beschreibt, ohne
+  // sie zu verneinen, beschreibt einen wirksamen Vertrag: 4.8.2 lässt `active`
+  // ohne sie nicht zu.
+  const bezeichnetVerneint =
+    /nicht (?:ausdrücklich )?als Arbeitnehmerüberlassung|ohne die ausdrückliche Bezeichnung|bezeichnet die Überlassung nicht/.test(
+      satz,
+    )
+  const bezeichnetGenannt = /als Arbeitnehmerüberlassung bezeichnet|Bezeichnung als Arbeitnehmerüberlassung/.test(
+    satz,
+  )
+  const bezeichnet = bezeichnetVerneint
+    ? false
+    : bezeichnetGenannt
+      ? true
+      : (bisher?.bezeichnetAlsUeberlassung ?? (status === 'active' ? true : null))
 
   return {
     bezeichnung,
-    // 3.3: ein Rahmenvertrag „zwischen Betreiber und einem Lieferanten" ist ein
-    // `supplierAgreement`. Die Szenarien schreiben „der Lieferantenseite".
-    art: /Lieferantenseite|zwischen Betreiber und/.test(satz)
-      ? 'supplierAgreement'
-      : (bisher?.art ?? null),
     status,
-    gegenpartei,
+    bezeichnetAlsUeberlassung: bezeichnet,
+    entleiher: /Entleiher "([^"]+)"/.exec(satz)?.[1] ?? bisher?.entleiher ?? null,
+    verleiher:
+      /Verleiher "([^"]+)"/.exec(satz)?.[1] ??
+      lieferantAusSatz(satz) ??
+      bisher?.verleiher ??
+      null,
     laufzeitVon: laufzeit?.von ?? bisher?.laufzeitVon ?? null,
     laufzeitBis: endet ?? laufzeit?.bis ?? bisher?.laufzeitBis ?? null,
   }
 }
 
-/** `agreedRateCardItemRef` (3.7). `null` heißt: ausdrücklich nicht gesetzt. */
-function lesePreisposition(satz: string): string | null | undefined {
-  if (!/Preisposition/.test(satz)) return undefined
-  if (/keine vereinbarte Preisposition|keine Preisposition/.test(satz)) return null
-  return /Preisposition "([^"]+)"/.exec(satz)?.[1] ?? undefined
+/** `temporaryWorkAgreementRef` (3.7). `null` heißt: ausdrücklich nicht gesetzt. */
+function leseVertragsbezug(satz: string): string | null | undefined {
+  if (/kein Überlassungsvertrag gesetzt|ohne Überlassungsvertrag/.test(satz)) return null
+  if (!/verweist auf/.test(satz)) return undefined
+  return /Überlassungsvertrag "([^"]+)"/.exec(satz)?.[1] ?? undefined
 }
 
 /** `siteRef` (3.7). `null` heißt: ausdrücklich nicht gesetzt. */

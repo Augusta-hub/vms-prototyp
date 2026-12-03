@@ -5,6 +5,126 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Der Code auf Frage 62 umgebaut
+
+### Gemacht
+
+Die Spezifikation vom Vormittag ist im Code angekommen: Datenmodell,
+Statusmodelle, Preisauflösung, Abrechnung, K1 und die Berechtigungsmatrix.
+**47 Dateien**, rund 3 700 Zeilen hinzugekommen, 2 700 entfallen. Alle drei
+Testläufe grün:
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` (ohne Datenbank) | 1 247 Prüfungen, 51 Dateien |
+| `npm run test:services` (eigene Testdatenbank) | 359 Prüfungen, 12 Dateien |
+| `npm run test:aueg` (Gherkin) | 267 Szenarien, **kein** Fehlschlag |
+| `npx tsc --noEmit` | sauber |
+
+Der Dienst-Lauf legt seine Datenbank selbst an und wendet `prisma migrate
+deploy` an — die neue Migration ist damit **vollständig durchgespielt**, von
+leer bis zum Prüflauf.
+
+### Die vier Umbauten
+
+**1. Der Überlassungsvertrag ist ein Objekt.** `TemporaryWorkAgreement` mit dem
+Feldsatz des § 12 AÜG, Statusmodell in
+[lib/status/temporaryWorkAgreement.ts](lib/status/temporaryWorkAgreement.ts):
+`draft` → `inRelease` → `active`. Die Freigabe ist **ein** Vorgang, den jede
+Partei einmal ausführt; den Statuswechsel löst die **zweite** aus. Einen Zustand
+„halb freigegeben" gibt es nicht — die Reihenfolge der Freigaben hat keine
+fachliche Bedeutung, ein Zustand je Reihenfolge hätte eine behauptet. Dazu
+[lib/status/masterAgreement.ts](lib/status/masterAgreement.ts) für
+Organisationsvertrag und Preisanlage (4.8.1, 4.8.3).
+
+**2. Der Einsatz speichert keinen Preis mehr.** Die beiden Preispositionen sind
+weg; geblieben sind `temporaryWorkAgreementId` und `qualificationLevel`. Der
+Satz wird **je Leistungstag** aus der Preisanlage des Kunden aufgelöst
+([lib/billing/items.ts](lib/billing/items.ts)). Dafür lädt die Abrechnung jetzt
+die **Zeitpositionen** und nicht die Journalsummen: die Gliederung der
+Aufstellung ist der Kalendertag. Der Test, der das trägt, ist die Preisrunde
+mitten in der Periode — 8 Stunden am 14. Oktober zu 33,90, 8 Stunden am 15. zu
+36,00. Vorher wäre der ganze Monat mit dem alten Satz abgerechnet worden.
+
+**3. Aus dem Beleg wird die Aufstellung.** `BillingStatement`: eine je Periode,
+Kunde und Lieferant, netto, mit `feeRatePercent`, `feeBase` und `feeAmount`. Das
+**Statusmodell ist fast unverändert** — weggefallen ist die Belegseite, und aus
+den zwei Beanstandungsübergängen ist **einer mit zwei Rollen** geworden. Das war
+der aufschlussreichste Teil des Umbaus: zu prüfen, freizugeben, zu beanstanden
+und zu stornieren ist an einer Abrechnungsgrundlage dasselbe wie an einem Beleg.
+
+**4. K1 prüft jetzt das richtige Dokument.** Die Kennzeichnung nach § 1 Abs. 1
+Satz 5 AÜG hing am Rahmenvertrag zwischen **Betreiber und Lieferant** — ein
+Vertrag, der sie nicht tragen kann, weil der Betreiber nicht überlässt. Der Weg
+führt jetzt über `assignment.temporaryWorkAgreementRef`, und K1 prüft zusätzlich
+`designatedAsTemporaryWork`: ein aktiver Vertrag ohne die ausdrückliche
+Bezeichnung kennzeichnet nichts, und genau daran knüpft § 9 Abs. 1 Nr. 1a AÜG
+die Unwirksamkeit.
+
+### Entscheidungen im Umbau
+
+| Was | Entscheidung | Warum |
+|---|---|---|
+| Sichtbarkeit der Preisanlage | **beide** Parteien, Fußnote [48] statt [41]/[42] | Es gibt einen Satz je Qualifikation: der Verleiher stellt ihn in Rechnung, der Entleiher zahlt ihn — keiner darf ihn erst auf der Rechnung erfahren |
+| Sichtbarkeit der Aufstellung | **beide** Parteien, ein Datensatz | Der Lieferant liest seine Rechnungsvorschau, der Kunde seine Prüfliste (3.9) |
+| Kostenstelle | gespeichert, in der **Lieferantensicht** verdeckt | Eine Feldeinschränkung, keine Objektgrenze: vorher trug das die Belegseite, es gab einen Beleg, den er nie sah |
+| Beanstandende Partei | aus `disputedBy` **am Datensatz**, nicht aus dem Handelnden | Die Klärung vollzieht der Betreiber, und er ist nicht die beanstandende Seite |
+| Gebührensatz | in die Aufstellung geschrieben, nicht zur Laufzeit gelesen | Eine Satzänderung darf abgeschlossene Perioden nicht rückwirkend verschieben |
+| Nummernkreis | **einer**, Kürzel `AS`, gesperrte Zeile bleibt | Die steuerliche Lückenlosigkeit entfällt mit dem Beleg; eine fortlaufende Nummer ist im Prüfgespräch trotzdem leichter zu verfolgen |
+| Mehrere gültige Preisanlagen an einem Tag | die **später** beginnende gilt | Dieselbe Regel wie bei den Tarifzuordnungen (5.1.2) — aus einem Datenfehler wird eine nachvollziehbare Rechnung statt einer zufälligen |
+
+### Geänderte AÜG-Feature-Datei — mit Begründung (CLAUDE.md, Regel 1)
+
+`tests/aueg/revolving-door-and-strike.feature` ist geändert: die Szenarien zu K1
+beschrieben den „Rahmenvertrag der Lieferantenseite". Zulässig ist das nach
+Regel 1, weil sich die **Spezifikation** geändert hat (SPEC 5.3.3, K1, am
+03.12.2026 mit Frage 62) — und nötig, weil die Datei sonst das **falsche
+Dokument** prüft: einen Vertrag, der die Kennzeichnung nach § 1 Abs. 1 Satz 5
+AÜG nicht tragen kann. Geändert wurden die Grundlage (ein Überlassungsvertrag
+zwischen Entleiher und Verleiher, der die Überlassung ausdrücklich als
+Arbeitnehmerüberlassung bezeichnet) und fünf Szenarien, die auf ihn Bezug
+nehmen. **Kein Szenario wurde entfernt, keine Zusicherung abgeschwächt**, und
+die Zahl der Szenarien ist gleich geblieben (267).
+
+### Migration
+
+[20261203090000_ueberlassungsvertrag_preisanlage_aufstellung](prisma/migrations/20261203090000_ueberlassungsvertrag_preisanlage_aufstellung/migration.sql)
+— **nicht datenerhaltend** und deshalb mit einem Hinweis im Kopf: `Assignment`
+und `BillingStatement` bekommen Pflichtspalten, für die es in bestehenden Zeilen
+keinen richtigen Wert gibt. Einen zu erfinden wäre eine stille Falschangabe über
+einen Vertrag, den es nicht gab.
+
+**Die Entwicklungsdatenbank ist nicht angetastet.** `prisma migrate dev` wollte
+sie zurücksetzen — nicht wegen dieser Änderung, sondern weil eine früher
+angewandte Migration (`20261126120000_lesbare_benennung`) nach der Anwendung
+verändert wurde und die Prüfsumme nicht mehr passt. Ein Zurücksetzen löscht
+synthetische Daten, ist also harmlos, aber es ist nicht meine Entscheidung. Die
+Migration ist stattdessen **von Hand geschrieben** (aus `prisma migrate diff`,
+mit Kopfkommentar, partiellem Index und Nummernkreis) und im Dienst-Lauf gegen
+eine leere Datenbank vollständig durchgespielt. Anwenden mit:
+
+```
+npx prisma migrate reset
+```
+
+### Offen
+
+- **Die Urkunde zur Textform** (§ 126b BGB, 4.8.2): der Übergang `inRelease` →
+  `active` verlangt sie als Vorbedingung
+  (`contractDocumentPresent`), und das Statusmodell führt sie. **Erzeugt** wird
+  sie noch nicht — es gibt keinen Dienst, der einen Überlassungsvertrag anlegt
+  und freigibt. Das ist die nächste Einheit an 3.3: Pflege und Freigabe des AÜV
+  in `lib/services/masterData.ts`, mit Dokumenterzeugung.
+- **Die Stundenrundung** (*Frage 48*) steht als Konfiguration am AÜV und wird
+  **nicht angewandt** — sie gehört zum Zeitmodell (3.8, Fragen 60 und 61), das
+  noch nicht gebaut ist.
+- **Die Abwicklungsfrist und die Unterrichtung nach § 12 Abs. 2 AÜG** aus der
+  Recherche zu Frage 29 sind spezifiziert, nicht gebaut.
+- Rund 70 Kommentarstellen sagen weiter „offene Frage N" für entschiedene
+  Fragen. Sie werden mit der jeweiligen Umsetzung mitgezogen.
+
+---
+
 ## 2026-12-03 — Die juristischen Fragen recherchiert statt weitergegeben
 
 ### Anlass

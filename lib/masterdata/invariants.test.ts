@@ -10,7 +10,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   DokumentInvarianteError,
-  pruefeAbrechnungsbeleg,
+  pruefeAbrechnungsaufstellung,
+  pruefePreisanlage,
+  pruefeUeberlassungsvertrag,
   pruefeAnsprechpartner,
   pruefeDokument,
   pruefeDokumentOderWirf,
@@ -309,18 +311,41 @@ describe('Rahmenvertrag (SPEC 3.3)', () => {
         agreementType: 'supplierAgreement',
         customerId: 'KU-1',
         supplierId: null,
+        feeRatePercent: 3,
       }).map((v) => v.feld),
     ).toEqual(['supplierId', 'customerId'])
   })
 
-  it('verweigert den Direktvertrag, den 3.3 nicht vorsieht', () => {
+  it('verlangt beim Lieferantenvertrag den Gebührensatz (1.2)', () => {
+    // Ohne ihn ist die Gebührenbemessung an der Abrechnungsaufstellung nicht
+    // berechenbar (3.9).
+    expect(
+      pruefeRahmenvertrag({
+        agreementType: 'supplierAgreement',
+        customerId: null,
+        supplierId: 'LI-1',
+      }).map((v) => v.feld),
+    ).toEqual(['feeRatePercent'])
+  })
+
+  it('verlangt ihn beim Kundenvertrag **nicht** — die Gebühr zahlt der Lieferant', () => {
     expect(
       pruefeRahmenvertrag({
         agreementType: 'customerAgreement',
         customerId: 'KU-1',
-        supplierId: 'LI-1',
-      }).map((v) => v.feld),
-    ).toEqual(['supplierId'])
+        supplierId: null,
+      }),
+    ).toEqual([])
+  })
+
+  it('lässt genau eine Gegenpartei zu — der Vertrag der Parteien ist ein eigenes Objekt', () => {
+    const verletzungen = pruefeRahmenvertrag({
+      agreementType: 'customerAgreement',
+      customerId: 'KU-1',
+      supplierId: 'LI-1',
+    })
+    expect(verletzungen.map((v) => v.feld)).toEqual(['supplierId'])
+    expect(verletzungen[0]?.grund).toContain('Überlassungsvertrag')
   })
 })
 
@@ -538,70 +563,118 @@ describe('Zeitposition: die vier Invarianten (SPEC 3.8)', () => {
   })
 })
 
-describe('Abrechnungsbeleg (SPEC 3.9)', () => {
-  const beleg = {
-    documentType: 'customerInvoice',
-    direction: 'sales',
+describe('Abrechnungsaufstellung (SPEC 3.9)', () => {
+  const aufstellung = {
     customerId: 'kunde-1',
-    supplierId: null,
-    taxRate: 19,
+    supplierId: 'lieferant-1',
+    temporaryWorkAgreementId: 'auev-1',
+    feeRatePercent: 3,
   }
 
-  it('nimmt einen Verkaufsbeleg mit Kunde und Steuersatz an', () => {
-    expect(pruefeAbrechnungsbeleg(beleg)).toEqual([])
+  it('nimmt eine Aufstellung mit beiden Parteien, Vertrag und Gebührensatz an', () => {
+    expect(pruefeAbrechnungsaufstellung(aufstellung)).toEqual([])
   })
 
-  it('nimmt eine Gutschrift mit Lieferant an', () => {
+  it('beanstandet eine Aufstellung ohne Kunden — sie gilt je Periode, Kunde und Lieferant', () => {
     expect(
-      pruefeAbrechnungsbeleg({
-        documentType: 'supplierCreditNote',
-        direction: 'purchase',
-        customerId: null,
-        supplierId: 'lieferant-1',
-        taxRate: 19,
+      pruefeAbrechnungsaufstellung({ ...aufstellung, customerId: null }).map((v) => v.feld),
+    ).toEqual(['customerId'])
+  })
+
+  it('beanstandet eine Aufstellung ohne Lieferanten — er stellt die Rechnung', () => {
+    expect(
+      pruefeAbrechnungsaufstellung({ ...aufstellung, supplierId: null }).map((v) => v.feld),
+    ).toEqual(['supplierId'])
+  })
+
+  it('beanstandet eine Aufstellung ohne Überlassungsvertrag (§ 12 AÜG)', () => {
+    const verletzungen = pruefeAbrechnungsaufstellung({
+      ...aufstellung,
+      temporaryWorkAgreementId: null,
+    })
+    expect(verletzungen.map((v) => v.feld)).toEqual(['temporaryWorkAgreementId'])
+    expect(verletzungen[0]?.grund).toContain('§ 12 AÜG')
+  })
+
+  it('beanstandet einen fehlenden Gebührensatz — ohne ihn ist die Gebühr nicht berechenbar', () => {
+    expect(
+      pruefeAbrechnungsaufstellung({ ...aufstellung, feeRatePercent: null }).map((v) => v.feld),
+    ).toEqual(['feeRatePercent'])
+  })
+
+  it('nimmt 0 % an — ein Satz von null ist eine Angabe, kein fehlender Wert', () => {
+    expect(pruefeAbrechnungsaufstellung({ ...aufstellung, feeRatePercent: 0 })).toEqual([])
+  })
+
+  it('verlangt **keinen** Steuersatz mehr — die Aufstellung ist netto (Frage 52 gegenstandslos)', () => {
+    // Die Umsatzsteuer gehört auf die Rechnung des Verleihers und ist seine
+    // Sache (1.2); `taxRate` ist mit dem Umbau entfallen.
+    expect(Object.keys(aufstellung)).not.toContain('taxRate')
+    expect(pruefeAbrechnungsaufstellung(aufstellung)).toEqual([])
+  })
+})
+
+describe('Überlassungsvertrag (SPEC 3.3, 4.8.2)', () => {
+  const vertrag = {
+    status: 'active',
+    customerId: 'kunde-1',
+    supplierId: 'lieferant-1',
+    designatedAsTemporaryWork: true,
+    permitDeclaredId: 'erlaubnis-1',
+    requiredQualification: 'Fachkraft Metall',
+  }
+
+  it('nimmt einen wirksamen Vertrag mit allen Pflichtangaben an', () => {
+    expect(pruefeUeberlassungsvertrag(vertrag)).toEqual([])
+  })
+
+  it('lässt den Entwurf ohne Kennzeichnung und Erlaubniserklärung zu', () => {
+    // Ein Vertrag, den man nicht als unfertig erfassen kann, wird außerhalb
+    // des Systems geschrieben.
+    expect(
+      pruefeUeberlassungsvertrag({
+        ...vertrag,
+        status: 'draft',
+        designatedAsTemporaryWork: false,
+        permitDeclaredId: null,
+        requiredQualification: null,
       }),
     ).toEqual([])
   })
 
-  it('beanstandet eine Seite, die nicht zur Belegart passt', () => {
-    // Daran hängt mehr als eine Anzeige: die Sichtbarkeit (2.3) und die
-    // Fußnoten [31] und [32] richten sich nach der Seite.
+  it('beanstandet die fehlende Kennzeichnung zur Freigabe (§ 1 Abs. 1 Satz 5 AÜG)', () => {
+    const verletzungen = pruefeUeberlassungsvertrag({
+      ...vertrag,
+      status: 'inRelease',
+      designatedAsTemporaryWork: false,
+    })
+    expect(verletzungen.map((v) => v.feld)).toEqual(['designatedAsTemporaryWork'])
+    expect(verletzungen[0]?.grund).toContain('§ 9 Abs. 1')
+  })
+
+  it('beanstandet die fehlende Erlaubniserklärung (§ 12 Abs. 1 Satz 3 AÜG)', () => {
     expect(
-      pruefeAbrechnungsbeleg({ ...beleg, documentType: 'supplierCreditNote' }).map((v) => v.feld),
-    ).toEqual(['direction'])
+      pruefeUeberlassungsvertrag({ ...vertrag, permitDeclaredId: null }).map((v) => v.feld),
+    ).toEqual(['permitDeclaredId'])
   })
 
-  it('beanstandet einen Verkaufsbeleg ohne Kunden', () => {
-    expect(pruefeAbrechnungsbeleg({ ...beleg, customerId: null }).map((v) => v.feld)).toEqual([
-      'customerId',
-    ])
-  })
-
-  it('beanstandet einen Verkaufsbeleg **mit** Lieferanten — ein Beleg hat eine Gegenpartei', () => {
+  it('beanstandet beide fehlenden Parteien', () => {
     expect(
-      pruefeAbrechnungsbeleg({ ...beleg, supplierId: 'lieferant-1' }).map((v) => v.feld),
-    ).toEqual(['supplierId'])
+      pruefeUeberlassungsvertrag({ ...vertrag, customerId: null, supplierId: null }).map(
+        (v) => v.feld,
+      ),
+    ).toEqual(['customerId', 'supplierId'])
+  })
+})
+
+describe('Preisanlage (SPEC 3.3)', () => {
+  it('nimmt eine Anlage am Kundenvertrag an', () => {
+    expect(pruefePreisanlage({ agreementType: 'customerAgreement' })).toEqual([])
   })
 
-  it('beanstandet eine Gutschrift ohne Lieferanten und mit Kunden', () => {
-    expect(
-      pruefeAbrechnungsbeleg({
-        documentType: 'supplierCreditNote',
-        direction: 'purchase',
-        customerId: 'kunde-1',
-        supplierId: null,
-        taxRate: 19,
-      }).map((v) => v.feld),
-    ).toEqual(['supplierId', 'customerId'])
-  })
-
-  it('beanstandet einen fehlenden Steuersatz und nennt offene Frage 52', () => {
-    const verletzungen = pruefeAbrechnungsbeleg({ ...beleg, taxRate: null })
-    expect(verletzungen.map((v) => v.feld)).toEqual(['taxRate'])
-    expect(verletzungen[0]?.grund).toContain('offene Frage 52')
-  })
-
-  it('nimmt 0 % an — ein Satz von null ist eine Angabe, kein fehlender Wert', () => {
-    expect(pruefeAbrechnungsbeleg({ ...beleg, taxRate: 0 })).toEqual([])
+  it('beanstandet eine Anlage am Lieferantenvertrag — das wäre die Einkaufspreisliste', () => {
+    const verletzungen = pruefePreisanlage({ agreementType: 'supplierAgreement' })
+    expect(verletzungen.map((v) => v.feld)).toEqual(['masterAgreementRef'])
+    expect(verletzungen[0]?.grund).toContain('Seitentrennung ist entfallen')
   })
 })

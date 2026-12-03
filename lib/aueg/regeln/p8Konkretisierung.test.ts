@@ -7,7 +7,7 @@
  *  1. **Die Stufe entscheidet, was geprüft wird.** Die Bedarfsanfrage ist kein
  *     Überlassungsvertrag; an ihr wird nicht K1 geprüft, und sie kann nicht
  *     gesperrt werden. Wer alle fünf Kriterien überall prüft, sperrt eine
- *     Anfrage wegen eines Rahmenvertrags, den es noch nicht gibt.
+ *     Anfrage wegen eines Überlassungsvertrags, den es noch nicht gibt.
  *  2. **Das Ergebnis behauptet nichts über den Inhalt.** 5.3.3 Nr. 4: genannt
  *     wird, **was** geprüft wurde, nicht „die Konkretisierung ist erfüllt".
  *     Diese Software kann die Form eines Vertrags nicht beurteilen.
@@ -17,23 +17,25 @@ import { describe, expect, it } from 'vitest'
 import {
   pruefeKonkretisierung,
   type Konkretisierungslage,
-  type Rahmenvertrag,
+  type Ueberlassungsvertrag,
 } from './p8Konkretisierung'
 
-const RAHMENVERTRAG: Rahmenvertrag = {
-  bezeichnung: 'RV-L-2026-004',
-  art: 'supplierAgreement',
+const VERTRAG: Ueberlassungsvertrag = {
+  bezeichnung: 'AUEV-2026-004',
   status: 'active',
-  gegenpartei: 'Rheinpersonal GmbH',
+  bezeichnetAlsUeberlassung: true,
+  entleiher: 'Maschinenbau Oberrhein GmbH',
+  verleiher: 'Rheinpersonal GmbH',
   laufzeitVon: '2026-01-01',
   laufzeitBis: '2027-12-31',
 }
 
 function lage(teile: Partial<Konkretisierungslage> = {}): Konkretisierungslage {
   return {
-    preisposition: 'PP-14',
-    rahmenvertrag: RAHMENVERTRAG,
+    ueberlassungsvertragRef: 'AUEV-2026-004',
+    ueberlassungsvertrag: VERTRAG,
     lieferant: 'Rheinpersonal GmbH',
+    kunde: 'Maschinenbau Oberrhein GmbH',
     kandidat: 'Miriam Falk',
     taetigkeit: 'Zerspanung an CNC-Drehmaschine, Dreischicht',
     titelDerAnfrage: 'Zerspanung Werk Süd',
@@ -56,8 +58,13 @@ const offenVon = (teile: Partial<Konkretisierungslage>, stufe: 'anlage' | 'start
 describe('Die Prüfstufe bestimmt den Umfang (SPEC 5.3.3, Nr. 1 bis 3)', () => {
   it('prüft an der Bedarfsanfrage nur die Vorläufer von K3', () => {
     const ergebnis = pruefeKonkretisierung(
-      // Ohne Rahmenvertrag und ohne Kandidat — an der Anfrage ohne Belang.
-      lage({ rahmenvertrag: null, preisposition: null, kandidat: null, standort: null }),
+      // Ohne Überlassungsvertrag und ohne Kandidat — an der Anfrage ohne Belang.
+      lage({
+        ueberlassungsvertrag: null,
+        ueberlassungsvertragRef: null,
+        kandidat: null,
+        standort: null,
+      }),
       'anfrage',
     )
     expect(ergebnis.kriterien.map((befund) => befund.kriterium)).toEqual(['K3'])
@@ -70,7 +77,7 @@ describe('Die Prüfstufe bestimmt den Umfang (SPEC 5.3.3, Nr. 1 bis 3)', () => {
     expect(ergebnis.treffer).toBe(false)
   })
 
-  it('prüft am Start K1 bis K5 — Rahmenvertrag und Felder können sich geändert haben', () => {
+  it('prüft am Start K1 bis K5 — Vertrag und Felder können sich geändert haben', () => {
     const ergebnis = pruefeKonkretisierung(lage(), 'start')
     expect(ergebnis.kriterien.map((befund) => befund.kriterium)).toEqual([
       'K1',
@@ -84,33 +91,48 @@ describe('Die Prüfstufe bestimmt den Umfang (SPEC 5.3.3, Nr. 1 bis 3)', () => {
 })
 
 describe('K1 Kennzeichnung (SPEC 5.3.3)', () => {
-  it('nimmt einen aktiven Rahmenvertrag der Lieferantenseite an', () => {
+  it('nimmt einen aktiven Überlassungsvertrag beider Parteien an', () => {
     expect(offenVon({})).toEqual([])
   })
 
-  it('macht K1 ohne Preisposition **nicht prüfbar** — und das wirkt wie ein Treffer', () => {
-    // 5.3.3, Grenzfall „Fehlende Preisposition": das Feld ist in 3.7 Pflicht,
-    // der Fall ist ein Datenfehler (5.0).
-    const ergebnis = pruefeKonkretisierung(lage({ preisposition: null }), 'anlage')
+  it('macht K1 ohne Überlassungsvertrag **nicht prüfbar** — und das wirkt wie ein Treffer', () => {
+    // 5.3.3, Grenzfall „Fehlender Überlassungsvertrag": das Feld ist in 3.7
+    // Pflicht, der Fall ist ein Datenfehler (5.0).
+    const ergebnis = pruefeKonkretisierung(lage({ ueberlassungsvertragRef: null }), 'anlage')
     expect(ergebnis.nichtPruefbar).toEqual(['K1'])
     expect(ergebnis.offen).toEqual(['K1'])
     expect(ergebnis.treffer).toBe(true)
-    expect(ergebnis.fehlendeFelder).toContain('agreedRateCardItemRef')
+    expect(ergebnis.fehlendeFelder).toContain('temporaryWorkAgreementRef')
   })
 
-  it('lässt einen Rahmenvertrag, der nicht aktiv ist, nicht als Kennzeichnung gelten', () => {
-    expect(offenVon({ rahmenvertrag: { ...RAHMENVERTRAG, status: 'terminated' } })).toEqual(['K1'])
+  it('verlangt die ausdrückliche Bezeichnung als Arbeitnehmerüberlassung (§ 1 Abs. 1 Satz 5 AÜG)', () => {
+    // Der Kern von K1 — und die Vorschrift, an die § 9 Abs. 1 Nr. 1a AÜG die
+    // Unwirksamkeit knüpft. Ein aktiver Vertrag ohne sie kennzeichnet nichts.
+    const ergebnis = pruefeKonkretisierung(
+      lage({ ueberlassungsvertrag: { ...VERTRAG, bezeichnetAlsUeberlassung: false } }),
+      'anlage',
+    )
+    expect(ergebnis.offen).toEqual(['K1'])
+    expect(ergebnis.kriterien[0]?.feld).toBe('designatedAsTemporaryWork')
   })
 
-  it('verlangt die Lieferantenseite, nicht irgendeinen Rahmenvertrag', () => {
-    expect(offenVon({ rahmenvertrag: { ...RAHMENVERTRAG, art: 'customerAgreement' } })).toEqual([
-      'K1',
-    ])
+  it('lässt einen Vertrag, der nicht aktiv ist, nicht als Kennzeichnung gelten', () => {
+    expect(offenVon({ ueberlassungsvertrag: { ...VERTRAG, status: 'terminated' } })).toEqual(['K1'])
   })
 
-  it('verlangt den Lieferanten des Einsatzes als Gegenpartei', () => {
+  it('lässt einen Entwurf nicht genügen — wirksam wird der Vertrag mit beiden Freigaben (4.8.2)', () => {
+    expect(offenVon({ ueberlassungsvertrag: { ...VERTRAG, status: 'inRelease' } })).toEqual(['K1'])
+  })
+
+  it('verlangt den Entleiher des Einsatzes als Vertragspartei', () => {
+    const ergebnis = pruefeKonkretisierung(lage({ kunde: 'Nordlicht Logistik SE' }), 'anlage')
+    expect(ergebnis.offen).toEqual(['K1'])
+    expect(ergebnis.kriterien[0]?.feld).toBe('customerRef')
+  })
+
+  it('verlangt den Verleiher des Einsatzes als Vertragspartei', () => {
     // 5.3.3, Grenzfall „Lieferantenwechsel": der neue Einsatz braucht einen
-    // eigenen Rahmenvertrag des neuen Lieferanten.
+    // eigenen Überlassungsvertrag des neuen Lieferanten.
     const ergebnis = pruefeKonkretisierung(
       lage({ lieferant: 'Elbe Zeitarbeit GmbH' }),
       'anlage',
@@ -121,12 +143,12 @@ describe('K1 Kennzeichnung (SPEC 5.3.3)', () => {
 
   it('verlangt die Deckung des Beginns, nicht nur einen aktiven Vertrag', () => {
     expect(
-      offenVon({ rahmenvertrag: { ...RAHMENVERTRAG, laufzeitVon: '2026-10-01' } }),
+      offenVon({ ueberlassungsvertrag: { ...VERTRAG, laufzeitVon: '2026-10-01' } }),
     ).toEqual(['K1'])
   })
 })
 
-describe('Rahmenvertrag endet im Einsatzzeitraum (SPEC 5.3.3, Grenzfall)', () => {
+describe('Überlassungsvertrag endet im Einsatzzeitraum (SPEC 5.3.3, Grenzfall)', () => {
   it('ist eine Warnung mit Nennung des Enddatums, keine Sperre', () => {
     const ergebnis = pruefeKonkretisierung(lage({ geplantesEnde: '2028-06-30' }), 'anlage')
     expect(ergebnis.offen).toEqual([])

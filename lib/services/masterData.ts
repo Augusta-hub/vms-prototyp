@@ -153,12 +153,10 @@ export interface RateCardItemFields {
   readonly qualificationLevel: string | null
   readonly hourlyRate: string | null
   readonly premiumValue: string | null
-  readonly minimumHours: string | null
 }
 
 export interface RateCardFields {
   readonly rateCardNumber: string
-  readonly rateCardScope: string
   readonly counterparty: string
   readonly currency: string
   readonly status: string
@@ -265,6 +263,19 @@ export async function loadMasterData(identity: LoadedIdentity): Promise<MasterDa
     },
     orderBy: { rateCardNumber: 'asc' },
   })
+  // [48]: welche Lieferantenmandanten die Preisanlage eines Kunden sehen — die
+  // mit **aktivem** Überlassungsvertrag bei ihm (3.3). Einmal geladen und nach
+  // Kunde gruppiert, statt je Anlage erneut gefragt.
+  const vertraege = await prisma.temporaryWorkAgreement.findMany({
+    where: { status: 'active' },
+    select: { customerId: true, supplier: { select: { tenantId: true } } },
+  })
+  const lieferantenMitVertrag = new Map<string, string[]>()
+  for (const vertrag of vertraege) {
+    const bisher = lieferantenMitVertrag.get(vertrag.customerId) ?? []
+    bisher.push(vertrag.supplier.tenantId)
+    lieferantenMitVertrag.set(vertrag.customerId, bisher)
+  }
   const collectiveAgreements = await prisma.collectiveAgreementAssignment.findMany({
     include: { customerTarget: true, supplierTarget: true, siteTarget: true },
     orderBy: { validFrom: 'asc' },
@@ -372,15 +383,18 @@ export async function loadMasterData(identity: LoadedIdentity): Promise<MasterDa
       const ref = rateCardRef({
         tenantId: rateCard.tenantId,
         status: rateCard.status,
-        rateCardScope: rateCard.rateCardScope,
         customerTenant: rateCard.masterAgreement.customer?.tenantId ?? null,
-        supplierTenant: rateCard.masterAgreement.supplier?.tenantId ?? null,
+        // [48]: offengelegt an die Lieferanten mit **aktivem**
+        // Überlassungsvertrag bei diesem Kunden. Die Liste steht am Kunden und
+        // nicht an der Anlage: die Anlage gilt für alle seine Lieferanten.
+        disclosedSupplierTenants: lieferantenMitVertrag.get(
+          rateCard.masterAgreement.customerId ?? '',
+        ),
       })
       const decision = checkPermission(subject, 'read', ref)
       if (!decision.allowed) return []
       const fields: RateCardFields = {
         rateCardNumber: rateCard.rateCardNumber,
-        rateCardScope: rateCard.rateCardScope,
         counterparty:
           rateCard.masterAgreement.customer?.legalName ??
           rateCard.masterAgreement.supplier?.legalName ??
@@ -400,7 +414,6 @@ export async function loadMasterData(identity: LoadedIdentity): Promise<MasterDa
               qualificationLevel: item.qualificationLevel,
               hourlyRate: item.hourlyRate?.toString() ?? null,
               premiumValue: item.premiumValue?.toString() ?? null,
-              minimumHours: item.minimumHours?.toString() ?? null,
             }
             return {
               id: item.id,

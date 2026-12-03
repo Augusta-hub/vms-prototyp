@@ -106,21 +106,11 @@ export default async function EinsaetzePage({
                   </select>
                 </label>
                 <label className="field">
-                  Preisposition Einkauf (Lieferantenseite)
-                  <select name="agreedRateCardItemId" required>
-                    {submission.supplierRateCardItems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  Preisposition Verkauf (Kundenseite, für Lieferanten nie sichtbar)
-                  <select name="customerRateCardItemId" required>
-                    {submission.customerRateCardItems.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
+                  Qualifikationsstufe (bestimmt den Satz in der Preisanlage des Kunden, 3.3)
+                  <select name="qualificationLevel" required>
+                    {submission.qualificationLevels.map((stufe) => (
+                      <option key={stufe.id} value={stufe.id}>
+                        {stufe.label}
                       </option>
                     ))}
                   </select>
@@ -195,8 +185,11 @@ function Einsatz({
           <Zeile label="Tatsächliches Ende" value={assignment.fields.actualEndDate} />
           <Zeile label="Wochenstunden" value={assignment.fields.weeklyHours} />
           <Zeile label="Schichtmodell" value={assignment.fields.shiftModel} />
-          <Zeile label="Satz Einkauf" value={assignment.fields.agreedHourlyRate} />
-          <Zeile label="Satz Verkauf" value={assignment.fields.customerHourlyRate} />
+          <Zeile label="Qualifikationsstufe" value={assignment.fields.qualificationLevel} />
+          <Zeile
+            label="Abweichender Satz (genehmigt, Frage 17)"
+            value={assignment.fields.agreedHourlyRate}
+          />
           <Zeile label="Vergleichsentgelt" value={assignment.fields.comparableWage} />
           <Zeile
             label="Equal-Pay-Fälligkeit (abgeleitet, 5.2)"

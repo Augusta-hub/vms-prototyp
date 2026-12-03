@@ -67,8 +67,7 @@ export async function createAssignmentAction(formData: FormData): Promise<void> 
       plannedEndDate: date(formData, 'plannedEndDate'),
       weeklyHours: decimal(formData, 'weeklyHours') ?? 0,
       shiftModel: optionalText(formData, 'shiftModel'),
-      agreedRateCardItemId: text(formData, 'agreedRateCardItemId'),
-      customerRateCardItemId: text(formData, 'customerRateCardItemId'),
+      qualificationLevel: text(formData, 'qualificationLevel'),
       comparableWage: decimal(formData, 'comparableWage'),
     }),
   )

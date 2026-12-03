@@ -105,7 +105,6 @@ export interface ResourceRef {
   readonly recipientRoleCode?: RoleCode
   readonly recipientTenantId?: string
   /** Seite einer Preisliste (3.3) — [41] und [42]. */
-  readonly rateCardScope?: 'supplierRateCard' | 'customerRateCard'
   /** Zugriff aus der Entscheidung über einen konkreten Vorgang heraus — [8]. */
   readonly inApprovalContext?: boolean
   /**
@@ -352,7 +351,6 @@ export function checkPermission(
         ...(resource.recipientTenantId !== undefined
           ? { recipientTenantId: resource.recipientTenantId }
           : {}),
-        ...(resource.rateCardScope !== undefined ? { rateCardScope: resource.rateCardScope } : {}),
         ...(resource.inApprovalContext !== undefined
           ? { inApprovalContext: resource.inApprovalContext }
           : {}),
@@ -364,6 +362,13 @@ export function checkPermission(
           : {}),
         ...(resource.confidentiality !== undefined
           ? { confidentiality: resource.confidentiality }
+          : {}),
+        // Die Fußnoten [48] und [49] prüfen die ausdrückliche Offenlegung
+        // selbst: die Mandantenschranke oben lässt den Zugriff auf ein Objekt
+        // des Betreibers nur durch, wenn der Mandant in dieser Liste steht —
+        // welche Liste das war, muss die Fußnote danach noch einmal sehen.
+        ...(resource.disclosedToTenantIds !== undefined
+          ? { disclosedToTenantIds: resource.disclosedToTenantIds }
           : {}),
       },
     }

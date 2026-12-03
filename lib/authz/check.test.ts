@@ -263,12 +263,12 @@ describe('nicht positiv erlaubter Zugriff wird verweigert (2.3)', () => {
   })
 
   it('eine Rolle ohne Zelle in einer belegten Zeile hat keinen Zugriff', () => {
-    // `KB` und `KG` fehlen in der Zeile „Abrechnungsbeleg, Belegposition
+    // `KB` und `KG` fehlen in der Zeile „Abrechnungsbeleg, Aufstellungsposition
     // (3.9)" vollständig: der Beleg ist kaufmännisch, und 2.2 gibt der
     // Kundenseite dort nur `KE`.
     for (const roleCode of ['demandOwner', 'approver'] as const) {
       const decision = checkPermission(subject(roleCode, { tenantId: CUSTOMER_TENANT }), 'read', {
-        type: 'billingDocument',
+        type: 'billingStatement',
         tenantId: OPERATOR_TENANT,
         tenantType: 'operator',
         customerTenantId: CUSTOMER_TENANT,

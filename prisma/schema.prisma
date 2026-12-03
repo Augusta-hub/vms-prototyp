@@ -108,10 +108,10 @@ model Tenant {
   addressedNotifications Notification[] @relation("NotificationRecipientTenant")
 
   // Fachmodule 3.8 und 3.9.
-  billingPeriods   BillingPeriod[]
-  billingDocuments BillingDocument[]
-  timesheets       Timesheet[]
-  premiumTypes     PremiumType[]
+  billingPeriods    BillingPeriod[]
+  billingStatements BillingStatement[]
+  timesheets        Timesheet[]
+  premiumTypes      PremiumType[]
 
   // Fachmodule 3.1 bis 3.5. Der Mandant trägt die Mandantengrenze aus 2.3;
   // jedes mandantengebundene Objekt hängt deshalb an genau einem Mandanten.
@@ -121,6 +121,7 @@ model Tenant {
   costCenters                    CostCenter[]
   supplierPermits                SupplierPermit[]
   masterAgreements               MasterAgreement[]
+  temporaryWorkAgreements        TemporaryWorkAgreement[]
   rateCards                      RateCard[]
   collectiveAgreementAssignments CollectiveAgreementAssignment[]
   comparableWageEntries          ComparableWageEntry[]
@@ -221,6 +222,14 @@ model User {
   updatedPermits                  SupplierPermit[]                @relation("PermitUpdatedBy")
   deactivatedPermits              SupplierPermit[]                @relation("PermitDeactivatedBy")
   verifiedPermits                 SupplierPermit[]                @relation("PermitVerifiedBy")
+  rateDeviationApprovals          Assignment[]                    @relation("AssignmentRateDeviationApprovedBy")
+  rateDeviationOperatorApprovals  Assignment[]                    @relation("AssignmentRateDeviationOperatorApprovedBy")
+  createdTwaAgreements            TemporaryWorkAgreement[]        @relation("TwaCreatedBy")
+  updatedTwaAgreements            TemporaryWorkAgreement[]        @relation("TwaUpdatedBy")
+  deactivatedTwaAgreements        TemporaryWorkAgreement[]        @relation("TwaDeactivatedBy")
+  customerReleasedTwaAgreements   TemporaryWorkAgreement[]        @relation("TwaCustomerReleasedBy")
+  supplierReleasedTwaAgreements   TemporaryWorkAgreement[]        @relation("TwaSupplierReleasedBy")
+  terminatedTwaAgreements         TemporaryWorkAgreement[]        @relation("TwaTerminatedBy")
   createdAgreements               MasterAgreement[]               @relation("AgreementCreatedBy")
   updatedAgreements               MasterAgreement[]               @relation("AgreementUpdatedBy")
   deactivatedAgreements           MasterAgreement[]               @relation("AgreementDeactivatedBy")
@@ -324,14 +333,14 @@ model User {
 
   // Fachmodul 3.9 (Abrechnungsbeleg). `createdBy` ist hier Pflicht, weil das
   // Vier-Augen-Prinzip in [30] daran hängt.
-  createdBillingDocuments     BillingDocument[]     @relation("BillingDocumentCreatedBy")
-  releasedBillingDocuments    BillingDocument[]     @relation("BillingDocumentReleasedBy")
-  disputedBillingDocuments    BillingDocument[]     @relation("BillingDocumentDisputedBy")
-  confirmedBillingDocuments   BillingDocument[]     @relation("BillingDocumentConfirmedBy")
-  cancelledBillingDocuments   BillingDocument[]     @relation("BillingDocumentCancelledBy")
-  updatedBillingDocuments     BillingDocument[]     @relation("BillingDocumentUpdatedBy")
-  deactivatedBillingDocuments BillingDocument[]     @relation("BillingDocumentDeactivatedBy")
-  createdBillingItems         BillingDocumentItem[] @relation("BillingItemCreatedBy")
+  createdBillingStatements     BillingStatement[]     @relation("BillingStatementCreatedBy")
+  releasedBillingStatements    BillingStatement[]     @relation("BillingStatementReleasedBy")
+  disputedBillingStatements    BillingStatement[]     @relation("BillingStatementDisputedBy")
+  confirmedBillingStatements   BillingStatement[]     @relation("BillingStatementConfirmedBy")
+  cancelledBillingStatements   BillingStatement[]     @relation("BillingStatementCancelledBy")
+  updatedBillingStatements     BillingStatement[]     @relation("BillingStatementUpdatedBy")
+  deactivatedBillingStatements BillingStatement[]     @relation("BillingStatementDeactivatedBy")
+  createdBillingStatementItems BillingStatementItem[] @relation("BillingStatementItemCreatedBy")
 
   // Fachmodul 3.14 und der nächtliche Lauf (5.5.1).
   startedNightlyRuns     NightlyRuleRun[]       @relation("NightlyRunStartedBy")
@@ -537,8 +546,7 @@ enum AgreementType {
   supplierAgreement
 }
 
-/// Vertragsstatus (3.3). Kapitel 4 führt dafür heute kein Modell; die vier
-/// Werte sind der fachlich benötigte Mindestumfang.
+/// Vertragsstatus des Organisationsvertrags (3.3, Statusmodell 4.8.1).
 enum AgreementStatus {
   draft
   active
@@ -546,19 +554,53 @@ enum AgreementStatus {
   terminated
 }
 
-/// Seite einer Preisliste (3.3). Die Trennung ist wesentlich: Kundenrollen
-/// sehen nie die Einkaufsseite, Lieferantenrollen nie die Kundenseite
-/// (Fußnoten [41] und [42] in 2.2).
-enum RateCardScope {
-  supplierRateCard
-  customerRateCard
-}
-
-/// Preislistenstatus (3.3); kein Modell in Kapitel 4.
+/// Status der Preisanlage (3.3, Statusmodell 4.8.3).
+///
+/// **Status und Gültigkeit sind zweierlei** (4.8.3): der Status sagt, ob die
+/// Anlage vereinbart ist, `validFrom`/`validTo` sagen, für welche
+/// Leistungstage sie gilt. Eine Anlage darf `active` sein, bevor sie gilt —
+/// eine Preisrunde wird vereinbart, bevor sie wirkt.
 enum RateCardStatus {
   draft
   active
   expired
+}
+
+/// Zustände des Überlassungsvertrags (3.3, Statusmodell 4.8.2).
+///
+/// `inRelease` deckt die Zeit ab, in der eine oder beide Freigaben fehlen:
+/// einen Zustand „halb freigegeben" gibt es **nicht**, weil die Reihenfolge
+/// der beiden Freigaben keine fachliche Bedeutung hat (4.8.2). Wer schon
+/// freigegeben hat, steht in den Freigabevermerken.
+enum TemporaryWorkAgreementStatus {
+  draft
+  inRelease
+  active
+  expired
+  terminated
+}
+
+/// Rundungseinheit der Stunden (Entscheidung zu *Frage 48*, 3.3).
+enum HourRoundingUnit {
+  quarterHour
+  tenthHour
+  halfHour
+  fullHour
+}
+
+/// Rundungsrichtung der Stunden (*Frage 48*).
+enum HourRoundingMode {
+  up
+  down
+  commercial
+}
+
+/// Ebene, auf der die Stundenrundung gilt (*Frage 48*) — die drei ergeben
+/// verschiedene Beträge.
+enum HourRoundingLevel {
+  segment
+  calendarDay
+  timesheet
 }
 
 /// Positionsart einer Preisposition (3.3): Grundsatz oder Zuschlagssatz.
@@ -771,15 +813,17 @@ model Customer {
   deactivatedById String?
   deactivatedBy   User?     @relation("CustomerDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  contacts                       ContactPerson[]                 @relation("CustomerContacts")
-  sites                          Site[]
-  costCenters                    CostCenter[]
-  masterAgreements               MasterAgreement[]               @relation("CustomerMasterAgreements")
-  demandRequests                 DemandRequest[]
-  collectiveAgreementAssignments CollectiveAgreementAssignment[] @relation("CustomerCollectiveAgreementTarget")
-  assignments                    Assignment[]
-  billingPeriods                 BillingPeriod[]
-  billingDocuments               BillingDocument[]
+  contacts                          ContactPerson[]                 @relation("CustomerContacts")
+  sites                             Site[]
+  costCenters                       CostCenter[]
+  masterAgreements                  MasterAgreement[]               @relation("CustomerMasterAgreements")
+  temporaryWorkAgreements           TemporaryWorkAgreement[]
+  terminatedTemporaryWorkAgreements TemporaryWorkAgreement[]        @relation("TwaTerminationRequestedByCustomer")
+  demandRequests                    DemandRequest[]
+  collectiveAgreementAssignments    CollectiveAgreementAssignment[] @relation("CustomerCollectiveAgreementTarget")
+  assignments                       Assignment[]
+  billingPeriods                    BillingPeriod[]
+  billingStatements                 BillingStatement[]
 }
 
 /// Ansprechpartner (3.1, 3.2) — personenbezogene Kontaktangabe zu einem
@@ -964,10 +1008,10 @@ model CostCenter {
   deactivatedById String?
   deactivatedBy   User?     @relation("CostCenterDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  demandRequests       DemandRequest[]
-  assignments          Assignment[]
-  timeEntries          TimeEntry[]
-  billingDocumentItems BillingDocumentItem[]
+  demandRequests        DemandRequest[]
+  assignments           Assignment[]
+  timeEntries           TimeEntry[]
+  billingStatementItems BillingStatementItem[]
 
   @@unique([customerId, costCenterNumber])
   @@index([tenantId])
@@ -1030,15 +1074,17 @@ model Supplier {
   deactivatedById String?
   deactivatedBy   User?     @relation("SupplierDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  contacts                       ContactPerson[]                 @relation("SupplierContacts")
-  permits                        SupplierPermit[]
-  masterAgreements               MasterAgreement[]               @relation("SupplierMasterAgreements")
-  invitations                    TenderInvitation[]
-  offers                         SupplierOffer[]
-  collectiveAgreementAssignments CollectiveAgreementAssignment[] @relation("SupplierCollectiveAgreementTarget")
-  candidates                     Candidate[]
-  assignments                    Assignment[]
-  billingDocuments               BillingDocument[]
+  contacts                          ContactPerson[]                 @relation("SupplierContacts")
+  permits                           SupplierPermit[]
+  masterAgreements                  MasterAgreement[]               @relation("SupplierMasterAgreements")
+  temporaryWorkAgreements           TemporaryWorkAgreement[]
+  terminatedTemporaryWorkAgreements TemporaryWorkAgreement[]        @relation("TwaTerminationRequestedBySupplier")
+  invitations                       TenderInvitation[]
+  offers                            SupplierOffer[]
+  collectiveAgreementAssignments    CollectiveAgreementAssignment[] @relation("SupplierCollectiveAgreementTarget")
+  candidates                        Candidate[]
+  assignments                       Assignment[]
+  billingStatements                 BillingStatement[]
 }
 
 /// AÜG-Erlaubnis (`supplierPermit`, SPEC 3.2) — der Nachweis, dass ein
@@ -1052,11 +1098,14 @@ model Supplier {
 /// Die Fristenüberwachung und die Sperrwirkung regelt 5.4 und ist nicht Teil
 /// dieser Arbeitseinheit; geführt werden Gültigkeit und Anerkennung.
 model SupplierPermit {
-  id                     String             @id @default(cuid())
+  /// Überlassungsverträge, in denen dieser Erlaubnissatz erklärt ist
+  /// (§ 12 Abs. 1 Satz 3 AÜG, 3.3).
+  declaredInAgreements   TemporaryWorkAgreement[]
+  id                     String                   @id @default(cuid())
   tenantId               String
-  tenant                 Tenant             @relation(fields: [tenantId], references: [id])
+  tenant                 Tenant                   @relation(fields: [tenantId], references: [id])
   supplierId             String
-  supplier               Supplier           @relation(fields: [supplierId], references: [id])
+  supplier               Supplier                 @relation(fields: [supplierId], references: [id])
   permitNumber           String
   issuingAuthority       String
   permitType             PermitType
@@ -1073,11 +1122,11 @@ model SupplierPermit {
   verificationStatus     VerificationStatus
   verifiedAt             DateTime?
   verifiedById           String?
-  verifiedBy             User?              @relation("PermitVerifiedBy", fields: [verifiedById], references: [id])
+  verifiedBy             User?                    @relation("PermitVerifiedBy", fields: [verifiedById], references: [id])
   rejectionReason        String?
-  supersedesId           String?            @unique
-  supersedes             SupplierPermit?    @relation("PermitSupersedes", fields: [supersedesId], references: [id])
-  supersededBy           SupplierPermit?    @relation("PermitSupersedes")
+  supersedesId           String?                  @unique
+  supersedes             SupplierPermit?          @relation("PermitSupersedes", fields: [supersedesId], references: [id])
+  supersededBy           SupplierPermit?          @relation("PermitSupersedes")
   externalReference      String?
 
   createdAt       DateTime  @default(now())
@@ -1116,8 +1165,17 @@ model MasterAgreement {
   validFrom         DateTime
   validTo           DateTime?
   noticePeriodDays  Int?
-  /// Kaufmännische Angabe, keine Zahlungsabwicklung (1.4).
+  /// Kaufmännische Angabe zur **Gebührenrechnung**, keine Zahlungsabwicklung
+  /// (1.4). Das Zahlungsziel der Überlassungsrechnung steht am
+  /// Überlassungsvertrag (3.3).
   paymentTermsDays  Int?
+  /// Anteil der abgerechneten Nettosumme, den der Betreiber erhält (1.2, 3.3)
+  /// — Pflicht bei `supplierAgreement`, vorbelegt mit 3 %.
+  ///
+  /// **Konfiguration, kein Festwert im Code:** der Satz ist je Lieferant
+  /// vereinbar. Für Kundenrollen nicht sichtbar — er steht im
+  /// Lieferantenvertrag ([40]).
+  feeRatePercent    Decimal?        @db.Decimal(6, 4)
   status            AgreementStatus
   externalReference String?
 
@@ -1138,15 +1196,151 @@ model MasterAgreement {
   @@index([supplierId])
 }
 
-/// Preisliste (`rateCard`, SPEC 3.3) — die Konditionen zu einem
-/// Rahmenvertrag.
+/// Überlassungsvertrag (`temporaryWorkAgreement`, SPEC 3.3) — der **AÜV**
+/// zwischen Entleiher und Verleiher, der Vertrag, aus dem überlassen wird.
 ///
-/// `rateCardScope` muss zur Vertragsart passen (3.3): die Einkaufsseite
-/// gehört zu einem Lieferantenvertrag, die Kundenseite zu einem
-/// Kundenvertrag. Die Differenz der beiden Seiten ist die Marge des
-/// Betreibers und für beide Gegenseiten unsichtbar ([41], [42] in 2.2).
+/// **Der maßgebliche Vertrag** (1.2). Er ist dreierlei zugleich: die
+/// Beauftragung im Sinne von 2.2 und 2.3 (*Frage 36* — ohne ihn keine
+/// Einladung), die **Kennzeichnung** der Überlassung als
+/// Arbeitnehmerüberlassung (§ 1 Abs. 1 Satz 5 AÜG, Kriterium K1 in 5.3.3) und
+/// die Grundlage der Abrechnung (3.9).
 ///
-/// Preisrunden erzeugen **neue** Listen, keine Änderung der alten (3.3).
+/// **Er trägt keine Preise.** Der Verrechnungssatz steht in der Preisanlage des
+/// **Kunden** und gilt für alle seine Lieferanten gleich (*Frage 37*); der
+/// Vertrag nimmt die jeweils gültige Anlage in Bezug.
+///
+/// **Angelegt vom Betreiber, in Kraft gesetzt von den Parteien** (4.8.2,
+/// Fußnote [49]): `MA` pflegt, `active` wird er erst mit **beiden**
+/// Freigabevermerken. Es ist ihr Vertrag, nicht der des Betreibers.
+///
+/// **Form.** § 12 Abs. 1 Satz 1 AÜG verlangt seit dem 1.1.2025 **Textform**
+/// (Art. 55 BEG IV, BGBl. 2024 I Nr. 323), also § 126b BGB: lesbare, dauerhafte
+/// Wiedergabe mit Nennung des Erklärenden, ohne Unterschrift. Die zweite
+/// Freigabe schreibt den Vertragstext deshalb als **Dokument** fest (4.8.2) —
+/// eine Datenbanksicht ist keine dauerhafte Wiedergabe.
+model TemporaryWorkAgreement {
+  /// Nachweise und Schriftstücke zu diesem Objekt (3.10) — hier liegt die
+  /// festgeschriebene Urkunde (Textform, 4.8.2).
+  documents       Document[]
+  id              String     @id @default(cuid())
+  /// Betreibermandant: der Betreiber führt den Vertrag, ohne Partei zu sein.
+  tenantId        String
+  tenant          Tenant     @relation(fields: [tenantId], references: [id])
+  agreementNumber String     @unique
+  /// Entleiher (3.1).
+  customerId      String
+  customer        Customer   @relation(fields: [customerId], references: [id])
+  /// Verleiher (3.2).
+  supplierId      String
+  supplier        Supplier   @relation(fields: [supplierId], references: [id])
+  validFrom       DateTime
+  /// Leer = unbefristet (3.3).
+  validTo         DateTime?
+
+  /// § 1 Abs. 1 Satz 5 AÜG — die ausdrückliche Bezeichnung der Überlassung als
+  /// Arbeitnehmerüberlassung. **Kein Haken, sondern die Bestätigung, dass der
+  /// Vertragstext sie trägt:** ohne sie ist der Vertrag nicht freigebbar
+  /// (4.8.2) und K1 nicht erfüllt (5.3.3).
+  designatedAsTemporaryWork  Boolean         @default(false)
+  /// § 12 Abs. 1 Satz 3 AÜG — der Verleiher erklärt, dass er die Erlaubnis
+  /// besitzt. Als **Verweis** auf den geführten Erlaubnissatz und nicht als
+  /// Freitext, damit P9 (5.4) sie prüfen kann statt sie zu glauben.
+  permitDeclaredId           String?
+  permitDeclared             SupplierPermit? @relation(fields: [permitDeclaredId], references: [id])
+  /// § 12 Abs. 1 Satz 4 AÜG — Angaben des **Entleihers**: besondere Merkmale
+  /// der Tätigkeit, erforderliche Qualifikation, wesentliche
+  /// Arbeitsbedingungen einschließlich Arbeitsentgelt eines vergleichbaren
+  /// Arbeitnehmers (Ausnahme: § 8 Abs. 2, Abs. 4 Satz 2 AÜG).
+  activityRequirements       String?
+  requiredQualification      String?
+  essentialWorkingConditions String?
+  /// **§ 11 Abs. 6 AÜG**, nicht § 12: die Tätigkeit unterliegt dem
+  /// Arbeitsschutzrecht des Entleiherbetriebs, und der Entleiher unterrichtet
+  /// über Gefahren und Maßnahmen.
+  safetyConditionsNote       String?
+  /// Die Zuschläge sind im Vertrag vereinbart (fachliche Prüfung, 02.12.2026);
+  /// maschinenlesbar stehen sie in der Preisanlage (3.3).
+  premiumTerms               String?
+
+  /// Entscheidung zu *Frage 48*, am **richtigen** Ort: die Rundung wirkt
+  /// zwischen Entleiher und Verleiher, nicht zwischen Betreiber und
+  /// Gegenpartei. Vorbelegt Viertelstunde, kaufmännisch, je Kalendertag.
+  /// **Angewandt** wird sie mit dem Zeitmodell (3.8) — bei `shiftSchedule`
+  /// sind die Stunden die Sollzeiten und es wird nicht gerundet.
+  hourRoundingUnit  HourRoundingUnit  @default(quarterHour)
+  hourRoundingMode  HourRoundingMode  @default(commercial)
+  hourRoundingLevel HourRoundingLevel @default(calendarDay)
+
+  /// Zahlungsziel der Rechnung des Verleihers an den Entleiher; keine
+  /// Zahlungsabwicklung (1.4).
+  paymentTermsDays Int?
+  noticePeriodDays Int?
+
+  /// Freigabe der beiden Parteien (4.8.2, [49]). `active` wird der Vertrag mit
+  /// der **zweiten** Freigabe; einen Zustand „halb freigegeben" gibt es nicht.
+  customerReleasedAt   DateTime?
+  customerReleasedById String?
+  customerReleasedBy   User?     @relation("TwaCustomerReleasedBy", fields: [customerReleasedById], references: [id])
+  supplierReleasedAt   DateTime?
+  supplierReleasedById String?
+  supplierReleasedBy   User?     @relation("TwaSupplierReleasedBy", fields: [supplierReleasedById], references: [id])
+
+  /// Kündigung: erfasst vom Betreiber, beantragt von **einer der beiden
+  /// Parteien** — wie die Beendigung eines Einsatzes (3.7, *Frage 39*).
+  terminatedAt                   DateTime?
+  terminatedById                 String?
+  terminatedBy                   User?     @relation("TwaTerminatedBy", fields: [terminatedById], references: [id])
+  terminationReason              String?
+  terminationRequestedCustomerId String?
+  terminationRequestedCustomer   Customer? @relation("TwaTerminationRequestedByCustomer", fields: [terminationRequestedCustomerId], references: [id])
+  terminationRequestedSupplierId String?
+  terminationRequestedSupplier   Supplier? @relation("TwaTerminationRequestedBySupplier", fields: [terminationRequestedSupplierId], references: [id])
+
+  status            TemporaryWorkAgreementStatus
+  externalReference String?
+
+  createdAt       DateTime  @default(now())
+  createdById     String?
+  createdBy       User?     @relation("TwaCreatedBy", fields: [createdById], references: [id])
+  updatedAt       DateTime? @updatedAt
+  updatedById     String?
+  updatedBy       User?     @relation("TwaUpdatedBy", fields: [updatedById], references: [id])
+  deactivatedAt   DateTime?
+  deactivatedById String?
+  deactivatedBy   User?     @relation("TwaDeactivatedBy", fields: [deactivatedById], references: [id])
+
+  assignments Assignment[]
+  statements  BillingStatement[]
+
+  /// Je Kunde-Lieferant-Paar ist **einer** gültig; mehrere folgen zeitlich
+  /// aufeinander (3.3). Die Überlappungsprüfung steht in
+  /// lib/masterdata/invariants.ts — ein Datenbankindex kann sie nicht
+  /// ausdrücken.
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([supplierId])
+  @@index([status])
+}
+
+/// Preisanlage (`rateCard`, SPEC 3.3) — die „Anlage 1" zum **Kundenvertrag**.
+///
+/// Der Verrechnungssatz je Qualifikation gilt für alle Lieferanten eines
+/// Kunden gleich (*Frage 37*); geführt wird er deshalb **einmal je Kunde** und
+/// nicht je Lieferant. Jeder Überlassungsvertrag nimmt die jeweils gültige
+/// Anlage seines Kunden in Bezug (3.3). `masterAgreementId` muss auf einen
+/// Vertrag mit `agreementType = customerAgreement` zeigen; die Invariante
+/// prüft lib/masterdata/invariants.ts.
+///
+/// **Je Kunde ist an einem Tag genau eine Anlage gültig** (3.3). Eine
+/// Preisrunde erzeugt eine **neue** Anlage und ändert die alte nicht; sie gilt
+/// ab ihrem `validFrom` für **alle** Einsätze. Maßgeblich für einen
+/// Leistungstag ist die Anlage, die an diesem Tag gültig war — deshalb trägt
+/// die Aufstellungsposition ihren `serviceDate` (3.9) und der Einsatz
+/// **keinen** Satz.
+///
+/// Die Seitentrennung (`rateCardScope`) ist am 02.12.2026 entfallen: es gibt
+/// keine Marge und keine zwei Seiten (1.2). Beide Parteien sehen denselben
+/// Satz ([48]).
 model RateCard {
   id                String          @id @default(cuid())
   tenantId          String
@@ -1154,7 +1348,6 @@ model RateCard {
   rateCardNumber    String          @unique
   masterAgreementId String
   masterAgreement   MasterAgreement @relation(fields: [masterAgreementId], references: [id])
-  rateCardScope     RateCardScope
   validFrom         DateTime
   validTo           DateTime?
   currency          String
@@ -1183,6 +1376,12 @@ model RateCard {
 /// deren Mandanten. `itemType` trennt Grundsatz von Zuschlagssatz; die
 /// Pflichtfelder hängen daran (3.3) und werden in
 /// lib/masterdata/invariants.ts geprüft.
+///
+/// **Entfallene Felder** (03.12.2026, *Frage 62*): `minimumHours` — es gibt
+/// keine Mindestabrechnung (*Frage 54*); `validFrom`/`validTo` — eine
+/// positionsbezogene Laufzeit würde die Regel „je Kunde an einem Tag genau
+/// eine gültige Anlage" aushöhlen, eine abweichend befristete Kondition ist
+/// eine eigene Anlage (3.3).
 model RateCardItem {
   id                  String           @id @default(cuid())
   rateCardId          String
@@ -1199,13 +1398,13 @@ model RateCardItem {
   /// um einen Zuschlag zu bepreisen (3.9).
   premiumTypeId       String?
   premiumType         PremiumType?     @relation(fields: [premiumTypeId], references: [id])
+  /// Der **eine** Satz je Qualifikation, für beide Parteien sichtbar ([48]).
+  /// Vier Nachkommastellen: gerundet wird erst der Betrag, nie der Preis
+  /// (3.9, *Frage 53*).
   hourlyRate          Decimal?         @db.Decimal(12, 4)
   /// Prozentsatz oder Betrag; die Berechnungsart kommt aus der Zuschlagsart
   /// (3.3, 3.8).
   premiumValue        Decimal?         @db.Decimal(12, 4)
-  minimumHours        Decimal?         @db.Decimal(6, 2)
-  validFrom           DateTime?
-  validTo             DateTime?
   externalReference   String?
 
   createdAt       DateTime  @default(now())
@@ -1218,12 +1417,11 @@ model RateCardItem {
   deactivatedById String?
   deactivatedBy   User?     @relation("RateCardItemDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  offerItems          SupplierOfferItem[]
-  // Einkaufs- und Verkaufsseite eines Einsatzes (3.7): beide Verweise zeigen
-  // auf eine Preisposition, deshalb zwei benannte Beziehungen.
-  agreedAssignments   Assignment[]          @relation("AssignmentAgreedRate")
-  customerAssignments Assignment[]          @relation("AssignmentCustomerRate")
-  billingItems        BillingDocumentItem[]
+  offerItems   SupplierOfferItem[]
+  // **Keine** Beziehung zum Einsatz: der Einsatz verweist bewusst nicht auf
+  // einen Preis, weil eine Preisrunde ab Stichtag für alle Einsätze gilt
+  // (3.3, 3.7). Die Herkunft des Preises steht an der Aufstellungsposition.
+  billingItems BillingStatementItem[]
 
   @@index([rateCardId])
 }
@@ -1966,78 +2164,96 @@ model WorkerIdentityMergeEntry {
 /// Statusmodell 4.3.1, umgesetzt in lib/status/assignment.ts.
 model Assignment {
   /// Nachweise und Schriftstücke zu diesem Objekt (3.10).
-  documents                     Document[]
-  id                            String               @id @default(cuid())
-  tenantId                      String
-  tenant                        Tenant               @relation(fields: [tenantId], references: [id])
+  documents                         Document[]
+  id                                String                 @id @default(cuid())
+  tenantId                          String
+  tenant                            Tenant                 @relation(fields: [tenantId], references: [id])
   /// Betreiberweit eindeutig (3.7).
-  assignmentNumber              String               @unique
+  assignmentNumber                  String                 @unique
   /// Bezugspunkt der Höchstüberlassungsdauer (5.1) — je Kunde, nicht je
   /// Standort und nicht je Kostenstelle.
-  customerId                    String
-  customer                      Customer             @relation(fields: [customerId], references: [id])
-  siteId                        String
-  site                          Site                 @relation(fields: [siteId], references: [id])
+  customerId                        String
+  customer                          Customer               @relation(fields: [customerId], references: [id])
+  siteId                            String
+  site                              Site                   @relation(fields: [siteId], references: [id])
   /// Für Lieferanten **nicht** sichtbar (3.7, [14]).
-  costCenterId                  String
-  costCenter                    CostCenter           @relation(fields: [costCenterId], references: [id])
+  costCenterId                      String
+  costCenter                        CostCenter             @relation(fields: [costCenterId], references: [id])
   /// Anzeige gegenüber dem Kunden nach *offener Frage 11*.
-  supplierId                    String
-  supplier                      Supplier             @relation(fields: [supplierId], references: [id])
-  candidateId                   String
-  candidate                     Candidate            @relation(fields: [candidateId], references: [id])
+  supplierId                        String
+  supplier                          Supplier               @relation(fields: [supplierId], references: [id])
+  candidateId                       String
+  candidate                         Candidate              @relation(fields: [candidateId], references: [id])
   /// Pflicht ab Status `planned` (3.7); nur Betreibersicht, Grundlage der
   /// Zählung nach 5.1. Gesetzt wird **nur** eine bestätigte Identität.
-  workerIdentityId              String?
-  workerIdentity                WorkerIdentity?      @relation(fields: [workerIdentityId], references: [id])
+  workerIdentityId                  String?
+  workerIdentity                    WorkerIdentity?        @relation(fields: [workerIdentityId], references: [id])
   /// Leer bei Einsatz ohne vorangegangene Anfrage (3.7).
-  demandRequestId               String?
-  demandRequest                 DemandRequest?       @relation(fields: [demandRequestId], references: [id])
+  demandRequestId                   String?
+  demandRequest                     DemandRequest?         @relation(fields: [demandRequestId], references: [id])
   /// 1 Einsatz : 0..1 Profilvorschlag (3.6, 3.7).
-  candidateSubmissionId         String?              @unique
-  candidateSubmission           CandidateSubmission? @relation(fields: [candidateSubmissionId], references: [id])
+  candidateSubmissionId             String?                @unique
+  candidateSubmission               CandidateSubmission?   @relation(fields: [candidateSubmissionId], references: [id])
   /// Konkretisierungspflicht (5.3.3): **nicht** nur ein Verweis auf die
   /// Anfrage.
-  activityDescription           String
-  plannedStartDate              DateTime
-  plannedEndDate                DateTime?
-  actualStartDate               DateTime?
-  actualEndDate                 DateTime?
-  weeklyHours                   Decimal              @db.Decimal(5, 2)
+  activityDescription               String
+  plannedStartDate                  DateTime
+  plannedEndDate                    DateTime?
+  actualStartDate                   DateTime?
+  actualEndDate                     DateTime?
+  weeklyHours                       Decimal                @db.Decimal(5, 2)
   /// Katalogwert (3.7); der Katalog ist Konfiguration und noch nicht als
   /// Objekt geführt — bis dahin ein benannter Skalar.
-  shiftModel                    String?
-  /// Einkaufsseite (3.3).
-  agreedRateCardItemId          String
-  agreedRateCardItem            RateCardItem         @relation("AssignmentAgreedRate", fields: [agreedRateCardItemId], references: [id])
-  /// Abweichender Satz und Begründung — *offene Frage 17*.
-  agreedHourlyRate              Decimal?             @db.Decimal(12, 4)
-  currency                      String?
-  rateDeviationReason           String?
-  /// Verkaufsseite; für Lieferanten **nie** sichtbar ([42], 3.3).
-  customerRateCardItemId        String
-  customerRateCardItem          RateCardItem         @relation("AssignmentCustomerRate", fields: [customerRateCardItemId], references: [id])
+  shiftModel                        String?
+  /// Der **AÜV** (3.3), unter dem überlassen wird. Der Einsatz ist dessen
+  /// **Konkretisierung** (§ 1 Abs. 1 Satz 6 AÜG) und stützt damit K1 in 5.3.3;
+  /// Kunde und Lieferant des Vertrags müssen zu `customerId` und `supplierId`
+  /// passen (Invariante in lib/masterdata/invariants.ts).
+  temporaryWorkAgreementId          String
+  temporaryWorkAgreement            TemporaryWorkAgreement @relation(fields: [temporaryWorkAgreementId], references: [id])
+  /// Bestimmt zusammen mit `siteId` die Preisposition in der jeweils gültigen
+  /// Preisanlage des Kunden (3.3).
+  ///
+  /// **Ein Satz wird am Einsatz nicht gespeichert.** Eine Preisrunde gilt ab
+  /// Stichtag für **alle** Einsätze (3.3); ein hier konservierter Preis wäre
+  /// eine zweite, falsche Wahrheit. Aufgelöst wird je Leistungstag an der
+  /// Aufstellungsposition (3.9).
+  qualificationLevel                String
+  /// Abweichender Satz — nur **nach oben**, mit Begründung, von **beiden**
+  /// Seiten genehmigt (*Frage 17*). Gilt dann anstelle der Preisanlage.
+  agreedHourlyRate                  Decimal?               @db.Decimal(12, 4)
+  currency                          String?
+  rateDeviationReason               String?
+  /// Genehmigung der **Kundenseite** (`KG`) — er zahlt die Abweichung.
+  rateDeviationApprovedAt           DateTime?
+  rateDeviationApprovedById         String?
+  rateDeviationApprovedBy           User?                  @relation("AssignmentRateDeviationApprovedBy", fields: [rateDeviationApprovedById], references: [id])
+  /// Genehmigung des **Betreibers** (`MA`). Nicht dieselbe Person wie die
+  /// Kundengenehmigung — schon weil beide verschiedenen Mandanten gehören.
+  rateDeviationOperatorApprovedAt   DateTime?
+  rateDeviationOperatorApprovedById String?
+  rateDeviationOperatorApprovedBy   User?                  @relation("AssignmentRateDeviationOperatorApprovedBy", fields: [rateDeviationOperatorApprovedById], references: [id])
   /// Pflicht ab `equalPayDueDate` (3.7). Erbt beim Anlegen aus dem
   /// Vergleichsentgelt des Standorts zur Tätigkeit (3.3); eine Abweichung ist
   /// mit Begründung möglich und wird protokolliert.
-  comparableWage                Decimal?             @db.Decimal(12, 4)
-  comparableWageCurrency        String?
-  comparableWageDeviationReason String?
+  comparableWage                    Decimal?               @db.Decimal(12, 4)
+  comparableWageCurrency            String?
+  comparableWageDeviationReason     String?
   /// *Abgeleitet* — Ergebnis aus 5.2. Wird in Kapitel 5 gerechnet, nicht hier.
-  equalPayDueDate               DateTime?
+  equalPayDueDate                   DateTime?
   /// *Abgeleitet* — Ergebnis aus 5.1.
-  maxDurationEndDate            DateTime?
+  maxDurationEndDate                DateTime?
   /// *Abgeleitet*, einschließlich Vorläufern derselben Person beim selben
   /// Kunden (5.1).
-  countedDurationDays           Int?
+  countedDurationDays               Int?
   /// Pflicht bei vorzeitiger Beendigung (3.7, 4.3.1).
-  terminationReason             String?
+  terminationReason                 String?
   /// Pflicht bei Antrag (3.7): `KB` ([25]), `LD` ([25]) oder `MD`. Ein
   /// beantragter, noch nicht wirksamer Beendigungsvorgang hat **keinen**
   /// eigenen Zustand (4.3.1) — er ist nur über dieses Feld sichtbar.
-  terminationRequestedById      String?
-  terminationRequestedBy        User?                @relation("AssignmentTerminationRequestedBy", fields: [terminationRequestedById], references: [id])
-  terminationRequestedAt        DateTime?
+  terminationRequestedById          String?
+  terminationRequestedBy            User?                  @relation("AssignmentTerminationRequestedBy", fields: [terminationRequestedById], references: [id])
+  terminationRequestedAt            DateTime?
   /// Genehmigung der Kundenseite, **nur** bei Antrag der Kundenseite
   /// (4.3.1, Zuweisung der Genehmigung; [26]).
   ///
@@ -2046,11 +2262,11 @@ model Assignment {
   /// Übergangs nach `terminatedEarly`. Ohne ein Feld wäre die Vorbedingung
   /// nicht prüfbar. Die Lücke ist dieselbe, die 4.3.2 am Ende benennt, und
   /// steht als *offene Frage 39* in Kapitel 7.
-  terminationApprovedAt         DateTime?
-  terminationApprovedById       String?
-  terminationApprovedBy         User?                @relation("AssignmentTerminationApprovedBy", fields: [terminationApprovedById], references: [id])
-  status                        AssignmentStatus
-  externalReference             String?
+  terminationApprovedAt             DateTime?
+  terminationApprovedById           String?
+  terminationApprovedBy             User?                  @relation("AssignmentTerminationApprovedBy", fields: [terminationApprovedById], references: [id])
+  status                            AssignmentStatus
+  externalReference                 String?
 
   createdAt       DateTime  @default(now())
   createdById     String?
@@ -2062,10 +2278,10 @@ model Assignment {
   deactivatedById String?
   deactivatedBy   User?     @relation("AssignmentDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  extensions           AssignmentExtension[]
-  interruptions        AssignmentInterruption[]
-  timesheets           Timesheet[]
-  billingDocumentItems BillingDocumentItem[]
+  extensions            AssignmentExtension[]
+  interruptions         AssignmentInterruption[]
+  timesheets            Timesheet[]
+  billingStatementItems BillingStatementItem[]
 
   @@index([tenantId])
   @@index([customerId])
@@ -2073,6 +2289,7 @@ model Assignment {
   @@index([workerIdentityId])
   @@index([supplierId])
   @@index([status])
+  @@index([temporaryWorkAgreementId])
 }
 
 /// Verlängerung (`assignmentExtension`, SPEC 3.7) — die Verschiebung des
@@ -2189,6 +2406,8 @@ enum DocumentSubjectType {
   assignment
   site
   masterAgreement
+  /// Der AÜV (3.3) — hier liegt die Urkunde, die die Textform wahrt (4.8.2).
+  temporaryWorkAgreement
 }
 
 /// Sichtbarkeitsklasse (`confidentiality`, SPEC 3.10). Setzt die Fußnoten [35]
@@ -2220,27 +2439,29 @@ enum DocumentConfidentiality {
 /// Gültigkeit wechselt keinen Status** — die Anerkennung bezieht sich auf das
 /// Schriftstück, die Gültigkeit auf den Zeitraum.
 model Document {
-  id                String              @id @default(cuid())
+  id                       String                  @id @default(cuid())
   /// Der Mandant folgt dem Bezugsobjekt (3.10).
-  tenantId          String
-  tenant            Tenant              @relation(fields: [tenantId], references: [id])
-  documentNumber    String              @unique
-  documentCategory  DocumentCategory
-  subjectType       DocumentSubjectType
+  tenantId                 String
+  tenant                   Tenant                  @relation(fields: [tenantId], references: [id])
+  documentNumber           String                  @unique
+  documentCategory         DocumentCategory
+  subjectType              DocumentSubjectType
   /// Genau einer der folgenden Verweise ist gesetzt, passend zu `subjectType` —
   /// geprüft in lib/masterdata/invariants.ts.
-  supplierId        String?
-  supplier          Supplier?           @relation(fields: [supplierId], references: [id])
-  customerId        String?
-  customer          Customer?           @relation(fields: [customerId], references: [id])
-  candidateId       String?
-  candidate         Candidate?          @relation(fields: [candidateId], references: [id])
-  assignmentId      String?
-  assignment        Assignment?         @relation(fields: [assignmentId], references: [id])
-  siteId            String?
-  site              Site?               @relation(fields: [siteId], references: [id])
-  masterAgreementId String?
-  masterAgreement   MasterAgreement?    @relation(fields: [masterAgreementId], references: [id])
+  supplierId               String?
+  supplier                 Supplier?               @relation(fields: [supplierId], references: [id])
+  customerId               String?
+  customer                 Customer?               @relation(fields: [customerId], references: [id])
+  candidateId              String?
+  candidate                Candidate?              @relation(fields: [candidateId], references: [id])
+  assignmentId             String?
+  assignment               Assignment?             @relation(fields: [assignmentId], references: [id])
+  siteId                   String?
+  site                     Site?                   @relation(fields: [siteId], references: [id])
+  masterAgreementId        String?
+  masterAgreement          MasterAgreement?        @relation(fields: [masterAgreementId], references: [id])
+  temporaryWorkAgreementId String?
+  temporaryWorkAgreement   TemporaryWorkAgreement? @relation(fields: [temporaryWorkAgreementId], references: [id])
 
   issuer    String?
   issuedOn  DateTime?
@@ -2491,8 +2712,8 @@ model BillingPeriod {
   deactivatedById String?
   deactivatedBy   User?     @relation("PeriodDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  timesheets       Timesheet[]
-  billingDocuments BillingDocument[]
+  timesheets        Timesheet[]
+  billingStatements BillingStatement[]
 
   @@index([tenantId])
   @@index([customerId])
@@ -2572,8 +2793,8 @@ model Timesheet {
 
   /// 1 Stundenjournal : n Belegpositionen (3.9) — die Kundenseite und die
   /// Lieferantenseite rechnen dasselbe Journal ab.
-  billingDocuments     BillingDocument[]     @relation("BillingDocumentTimesheets")
-  billingDocumentItems BillingDocumentItem[]
+  billingStatements     BillingStatement[]     @relation("BillingStatementTimesheets")
+  billingStatementItems BillingStatementItem[]
 
   /// Je Einsatz und Periode genau **ein** Journal (3.13) — Korrekturfassungen
   /// bilden eine Kette und sind deshalb über `correctionOfId` abgegrenzt, nicht
@@ -2784,11 +3005,11 @@ model PremiumType {
   deactivatedById String?
   deactivatedBy   User?     @relation("PremiumTypeDeactivatedBy", fields: [deactivatedById], references: [id])
 
-  entryPremiums        TimeEntryPremium[]
+  entryPremiums         TimeEntryPremium[]
   /// 1 Zuschlagsart : n Preispositionen (3.3) · 1 Zuschlagsart :
   /// n Belegpositionen (3.9).
-  rateCardItems        RateCardItem[]
-  billingDocumentItems BillingDocumentItem[]
+  rateCardItems         RateCardItem[]
+  billingStatementItems BillingStatementItem[]
 
   @@index([tenantId])
   @@index([appliesTo])
@@ -2798,20 +3019,14 @@ model PremiumType {
 /// sich aus; im Prototyp entsteht nur `supplierCreditNote` — das
 /// Gutschriftverfahren (Entscheidung zu Frage 6). `supplierInvoice` bleibt im
 /// Katalog, weil 4.5 die Variante B (Rechnungseingang) dokumentiert führt.
-enum BillingDocumentType {
-  customerInvoice
-  supplierCreditNote
-  supplierInvoice
-}
-
-/// Belegseite (`direction`, 3.9) — folgt der Belegart.
-enum BillingDirection {
-  sales
-  purchase
-}
-
-/// Zustände des Abrechnungsbelegs (3.9, Statusmodell 4.5.2).
-enum BillingDocumentStatus {
+/// Zustände der Abrechnungsaufstellung (3.9, Statusmodell 4.5.2).
+///
+/// Belegart und Belegseite sind am 03.12.2026 entfallen (*Frage 62*): es gibt
+/// keine Einkaufs- und keine Verkaufsseite und keinen Beleg des Betreibers über
+/// Überlassungsleistung (1.2). Die **Zustände** sind geblieben — zu prüfen,
+/// freizugeben, zu beanstanden und zu stornieren ist an einer
+/// Abrechnungsgrundlage dasselbe wie an einem Beleg.
+enum BillingStatementStatus {
   created
   inReview
   released
@@ -2820,27 +3035,30 @@ enum BillingDocumentStatus {
   cancelled
 }
 
-/// Einheit einer Belegposition (3.9) — im Prototyp nur Stunden.
+/// Einheit einer Aufstellungsposition (3.9) — im Prototyp nur Stunden.
 enum BillingItemUnit {
   hour
 }
 
-/// Nummernkreis der Belegnummern (3.9: „lückenlos je Nummernkreis",
-/// „Nummernkreise je Belegart").
+/// Nummernkreis der Aufstellungsnummern (3.9).
 ///
-/// Eine eigene Tabelle und **keine** Datenbanksequenz — dieselbe Begründung
-/// wie bei der Protokollnummer (3.12): eine Sequenz zählt bei einem
-/// zurückgerollten Vorgang weiter und reißt damit eine Lücke, die sich
-/// nachträglich nicht schließen lässt. Die Nummer wird aus einer **gesperrten
-/// Zeile** vergeben (`SELECT … FOR UPDATE`) und bleibt damit lückenlos, auch
-/// wenn ein Beleg storniert wird (4.5.2: „Belegnummern bleiben lückenlos").
+/// **Die Lückenlosigkeit ist nicht mehr steuerlich geboten:** die Aufstellung
+/// ist kein Beleg (3.9), die Rechnung schreibt der Verleiher. Eindeutig muss
+/// die Nummer sein, lückenlos nicht. Die gesperrte Zeile bleibt trotzdem — eine
+/// fortlaufende Nummer ohne Löcher ist in einem Prüfgespräch leichter zu
+/// verfolgen, und sie kostet nichts.
+///
+/// Eine eigene Tabelle und **keine** Datenbanksequenz: dieselbe Begründung wie
+/// bei der Protokollnummer (3.12) — eine Sequenz zählt bei einem
+/// zurückgerollten Vorgang weiter.
 model BillingNumberRange {
-  documentType BillingDocumentType @id
-  lastNumber   Int                 @default(0)
-  updatedAt    DateTime?           @updatedAt
+  /// Ein Kreis je Gattung; im Prototyp nur `billingStatement`.
+  scope      String    @id
+  lastNumber Int       @default(0)
+  updatedAt  DateTime? @updatedAt
 }
 
-/// Abrechnungsbeleg (`billingDocument`, SPEC 3.9, Statusmodell 4.5.2).
+/// Abrechnungsbeleg (`billingStatement`, SPEC 3.9, Statusmodell 4.5.2).
 ///
 /// **Betreibermandant, beide Seiten.** Der Betreiber erstellt die Kundenseite
 /// (`sales`) und im Gutschriftverfahren auch die Lieferantenseite
@@ -2850,147 +3068,177 @@ model BillingNumberRange {
 ///
 /// **Der Beleg ist kein Zahlungsvorgang** (1.4): keine Bankverbindung, kein
 /// Mahnwesen, kein Zahlungsstatus.
-model BillingDocument {
-  id              String              @id @default(cuid())
-  tenantId        String
-  tenant          Tenant              @relation(fields: [tenantId], references: [id])
-  /// Lückenlos je Nummernkreis (3.9) — vergeben aus `BillingNumberRange`.
-  documentNumber  String              @unique
-  documentType    BillingDocumentType
-  /// Folgt der Belegart (3.9); die Invariante prüft lib/masterdata/invariants.ts.
-  direction       BillingDirection
-  /// Pflicht bei `sales` (3.9).
-  customerId      String?
-  customer        Customer?           @relation(fields: [customerId], references: [id])
-  /// Pflicht bei `purchase` (3.9).
-  supplierId      String?
-  supplier        Supplier?           @relation(fields: [supplierId], references: [id])
-  billingPeriodId String
-  billingPeriod   BillingPeriod       @relation(fields: [billingPeriodId], references: [id])
-  issueDate       DateTime
+model BillingStatement {
+  id                       String                 @id @default(cuid())
+  tenantId                 String
+  tenant                   Tenant                 @relation(fields: [tenantId], references: [id])
+  /// Betreiberweit eindeutig (3.9) — vergeben aus `BillingNumberRange`.
+  statementNumber          String                 @unique
+  /// Beide Parteien sind **Pflicht**: die Aufstellung gilt je Periode,
+  /// Kunde und Lieferant (3.9).
+  customerId               String
+  customer                 Customer               @relation(fields: [customerId], references: [id])
+  supplierId               String
+  supplier                 Supplier               @relation(fields: [supplierId], references: [id])
+  /// Der AÜV, auf dessen Grundlage abgerechnet wird — er muss im
+  /// Leistungszeitraum gültig gewesen sein (4.5.2).
+  temporaryWorkAgreementId String
+  temporaryWorkAgreement   TemporaryWorkAgreement @relation(fields: [temporaryWorkAgreementId], references: [id])
+  billingPeriodId          String
+  billingPeriod            BillingPeriod          @relation(fields: [billingPeriodId], references: [id])
+  issueDate                DateTime
 
-  /// *Abgeleitet* aus den Positionen (3.9). Vier Nachkommastellen, weil die
-  /// Rundungsregel **offene Frage 53** ist — gerechnet wird ungerundet.
-  netAmount   Decimal @db.Decimal(14, 4)
-  taxAmount   Decimal @db.Decimal(14, 4)
-  grossAmount Decimal @db.Decimal(14, 4)
-  /// Grundlage von `taxAmount`. Eine **Angabe am Beleg**, weil kein Kapitel
-  /// sagt, woher der Satz kommt (*offene Frage 52*); ein Satz im Code wäre ein
-  /// Festwert ohne Fundstelle.
-  taxRate     Decimal @db.Decimal(6, 4)
-  currency    String
+  /// *Abgeleitet*: **Summe der gerundeten Positionen**, nicht die gerundete
+  /// Summe (3.9, Entscheidung zu *Frage 53*).
+  netAmount Decimal @db.Decimal(14, 4)
+  currency  String
+
+  /// Übernommen aus dem Lieferantenvertrag (3.3) **zum Aufstellungsdatum** und
+  /// nicht zur Laufzeit gelesen: eine Satzänderung darf abgeschlossene
+  /// Perioden nicht rückwirkend verschieben.
+  feeRatePercent Decimal @db.Decimal(6, 4)
+  /// *Abgeleitet*: `netAmount` — Grundleistung und Zuschläge **ohne**
+  /// Umsatzsteuer (1.2). Die Aufstellung ist netto; die Umsatzsteuer gehört auf
+  /// die Rechnung des Verleihers und ist seine Sache (*Frage 52*
+  /// gegenstandslos).
+  feeBase        Decimal @db.Decimal(14, 4)
+  /// *Abgeleitet*: `feeBase` × `feeRatePercent`. **Nur ausgewiesen, nicht
+  /// gestellt** — die Gebührenrechnung entsteht außerhalb des Systems (1.2).
+  feeAmount      Decimal @db.Decimal(14, 4)
 
   /// Pflicht (3.9) und Grundlage des Vier-Augen-Prinzips in [30]: deshalb
   /// **nicht** optional wie `createdById` der übrigen Objekte (3.0).
+  /// Der Vier-Augen-Grundsatz bleibt, obwohl die Aufstellung kein Beleg ist —
+  /// sie ist die Grundlage einer Rechnung und einer Gebühr (3.9).
   createdById String
-  createdBy   User   @relation("BillingDocumentCreatedBy", fields: [createdById], references: [id])
+  createdBy   User   @relation("BillingStatementCreatedBy", fields: [createdById], references: [id])
 
   releasedAt   DateTime?
   releasedById String?
-  releasedBy   User?     @relation("BillingDocumentReleasedBy", fields: [releasedById], references: [id])
+  releasedBy   User?     @relation("BillingStatementReleasedBy", fields: [releasedById], references: [id])
 
   /// Pflicht bei Beanstandung (3.9, 4.5.2).
   disputeReason         String?
   disputedAt            DateTime?
   disputedById          String?
-  disputedBy            User?     @relation("BillingDocumentDisputedBy", fields: [disputedById], references: [id])
+  disputedBy            User?     @relation("BillingStatementDisputedBy", fields: [disputedById], references: [id])
   /// Pflicht bei der Rückführung aus `disputed` (4.5.2: „Klärung dokumentiert").
   disputeResolutionNote String?
 
-  /// Nur Einkaufsseite ([32], 4.5.2).
+  /// Der **Lieferant** bestätigt — „so rechne ich ab" ([32], 4.5.2). Der Kunde
+  /// hat mit [31] nur die Beanstandung: seine Prüfliste ist ein Vorlauf, keine
+  /// Abnahme.
   confirmedAt   DateTime?
   confirmedById String?
-  confirmedBy   User?     @relation("BillingDocumentConfirmedBy", fields: [confirmedById], references: [id])
+  confirmedBy   User?     @relation("BillingStatementConfirmedBy", fields: [confirmedById], references: [id])
 
   cancelledAt        DateTime?
   cancelledById      String?
-  cancelledBy        User?     @relation("BillingDocumentCancelledBy", fields: [cancelledById], references: [id])
+  cancelledBy        User?     @relation("BillingStatementCancelledBy", fields: [cancelledById], references: [id])
   /// Pflicht bei Storno (4.5.2).
   cancellationReason String?
 
-  /// Der Storno erzeugt einen **neuen** Beleg; der alte bleibt erhalten (3.9).
-  cancellationOfId String?          @unique
-  cancellationOf   BillingDocument? @relation("BillingDocumentCancellation", fields: [cancellationOfId], references: [id])
-  cancellation     BillingDocument? @relation("BillingDocumentCancellation")
+  /// Der Storno erzeugt eine **neue** Aufstellung; die alte bleibt (3.9).
+  cancellationOfId String?           @unique
+  cancellationOf   BillingStatement? @relation("BillingStatementCancellation", fields: [cancellationOfId], references: [id])
+  cancellation     BillingStatement? @relation("BillingStatementCancellation")
 
-  status BillingDocumentStatus
+  status BillingStatementStatus
 
   externalReference String?
 
   createdAt       DateTime  @default(now())
   updatedAt       DateTime? @updatedAt
   updatedById     String?
-  updatedBy       User?     @relation("BillingDocumentUpdatedBy", fields: [updatedById], references: [id])
+  updatedBy       User?     @relation("BillingStatementUpdatedBy", fields: [updatedById], references: [id])
   deactivatedAt   DateTime?
   deactivatedById String?
-  deactivatedBy   User?     @relation("BillingDocumentDeactivatedBy", fields: [deactivatedById], references: [id])
+  deactivatedBy   User?     @relation("BillingStatementDeactivatedBy", fields: [deactivatedById], references: [id])
 
   /// `basedOnTimesheets` (3.9) — mindestens einer, und nur **genehmigte**
   /// (4.4). Die Positionen verweisen zusätzlich einzeln auf ihr Journal; diese
-  /// Kante trägt die Liste, die 3.9 am Beleg führt.
-  basedOnTimesheets Timesheet[]           @relation("BillingDocumentTimesheets")
-  items             BillingDocumentItem[]
+  /// Kante trägt die Liste, die 3.9 an der Aufstellung führt.
+  basedOnTimesheets Timesheet[]            @relation("BillingStatementTimesheets")
+  items             BillingStatementItem[]
 
   @@index([tenantId])
   @@index([billingPeriodId])
   @@index([customerId])
   @@index([supplierId])
   @@index([status])
+  @@index([temporaryWorkAgreementId])
 }
 
-/// Belegposition (`billingDocumentItem`, SPEC 3.9).
+/// Aufstellungsposition (`billingStatementItem`, SPEC 3.9).
 ///
-/// Unterobjekt des Belegs: es teilt dessen Matrixzeile (2.2, Lesart) und
-/// dessen Mandanten und trägt deshalb keine eigene `tenantId`. Der Verweis auf
+/// Unterobjekt der Aufstellung: es teilt deren Matrixzeile (2.2, Lesart) und
+/// deren Mandanten und trägt deshalb keine eigene `tenantId`. Der Verweis auf
 /// das **Stundenjournal** ist Pflicht — er ist die Nachvollziehbarkeit bis zur
 /// Zeiterfassung (3.9).
-model BillingDocumentItem {
-  id                String          @id @default(cuid())
-  billingDocumentId String
-  billingDocument   BillingDocument @relation(fields: [billingDocumentId], references: [id], onDelete: Cascade)
-  assignmentId      String
-  assignment        Assignment      @relation(fields: [assignmentId], references: [id])
-  timesheetId       String
-  timesheet         Timesheet       @relation(fields: [timesheetId], references: [id])
+model BillingStatementItem {
+  id                 String           @id @default(cuid())
+  billingStatementId String
+  billingStatement   BillingStatement @relation(fields: [billingStatementId], references: [id], onDelete: Cascade)
+  assignmentId       String
+  assignment         Assignment       @relation(fields: [assignmentId], references: [id])
+  timesheetId        String
+  timesheet          Timesheet        @relation(fields: [timesheetId], references: [id])
+  /// **Der Leistungstag** (3.9) — er bestimmt, welche Preisanlage gilt. Ohne
+  /// ihn ist der Satz bei einer Preisrunde innerhalb der Periode nicht
+  /// auflösbar, und genau das ist der Fall, für den die Entscheidung zu
+  /// *Frage 62* getroffen wurde.
+  serviceDate        DateTime
   /// Leer = Grundleistung (3.9).
-  premiumTypeId     String?
-  premiumType       PremiumType?    @relation(fields: [premiumTypeId], references: [id])
+  premiumTypeId      String?
+  premiumType        PremiumType?     @relation(fields: [premiumTypeId], references: [id])
 
   quantity  Decimal         @db.Decimal(10, 4)
   unit      BillingItemUnit
+  /// Aus der am `serviceDate` gültigen Preisanlage des Kunden (3.3) oder aus
+  /// `agreedHourlyRate` am Einsatz (*Frage 17*).
   unitPrice Decimal         @db.Decimal(12, 4)
-  /// *Abgeleitet*: Menge mal Einzelpreis, ungerundet (*offene Frage 53*).
+  /// *Abgeleitet*: Menge mal Einzelpreis, auf zwei Nachkommastellen
+  /// kaufmännisch gerundet (3.9, Entscheidung zu *Frage 53*). Vier Stellen
+  /// bleiben im Spaltentyp, damit die Rundung sichtbar und nicht erzwungen ist.
   amount    Decimal         @db.Decimal(14, 4)
 
-  /// Herkunft des Einzelpreises (3.3). Leer, wenn am Einsatz ein abweichender
-  /// Satz vereinbart ist (`agreedHourlyRate`, *offene Frage 17*).
+  /// Herkunft des Einzelpreises (3.3). **Leer bei genehmigter Abweichung**
+  /// (`agreedHourlyRate` am Einsatz, *Frage 17*).
   rateCardItemId String?
   rateCardItem   RateCardItem? @relation(fields: [rateCardItemId], references: [id])
 
-  /// Pflicht bei `sales` (3.9) — aus dem Einsatz.
-  costCenterId String?
-  costCenter   CostCenter? @relation(fields: [costCenterId], references: [id])
+  /// **Pflicht** (3.9) — aus dem Einsatz. Für Lieferantenrollen nicht
+  /// sichtbar, wie am Einsatz selbst (3.7): die Aufstellung ist ein Datensatz
+  /// mit zwei Sichten, und die Kostenstelle gehört nur in die Kundensicht.
+  costCenterId String
+  costCenter   CostCenter @relation(fields: [costCenterId], references: [id])
 
   externalReference String?
 
   createdAt   DateTime  @default(now())
   createdById String?
-  createdBy   User?     @relation("BillingItemCreatedBy", fields: [createdById], references: [id])
+  createdBy   User?     @relation("BillingStatementItemCreatedBy", fields: [createdById], references: [id])
   updatedAt   DateTime? @updatedAt
 
-  /// Je Beleg, Journal und Zuschlagsart **eine** Position: die Grundleistung
-  /// (ohne Zuschlagsart) und je Zuschlagsart eine. Zwei Positionen über
-  /// dieselbe Leistung wären eine doppelte Abrechnung.
+  /// Je Aufstellung, Journal, **Leistungstag** und Zuschlagsart **eine**
+  /// Position: je Tag die Grundleistung (ohne Zuschlagsart) und je Zuschlagsart
+  /// eine. Zwei Positionen über dieselbe Leistung wären eine doppelte
+  /// Abrechnung.
+  ///
+  /// Der Leistungstag ist seit dem Umbau (*Frage 62*) Teil des Schlüssels: ein
+  /// Journal kann Tage aus **zwei** Preisanlagen enthalten, wenn eine
+  /// Preisrunde mitten in die Periode fällt.
   ///
   /// Dieser Index deckt nur die **Zuschlagspositionen**: in SQL sind zwei
-  /// `NULL` verschieden, zwei Grundleistungspositionen zum selben Journal also
+  /// `NULL` verschieden, zwei Grundleistungspositionen zum selben Tag also
   /// erlaubt — gerade sie soll der Index verhindern. Die Lücke schließt ein
   /// **partieller** Index in der Migration
   /// (`… WHERE "premiumTypeId" IS NULL`), den Prisma nicht ausdrücken kann.
-  @@unique([billingDocumentId, timesheetId, premiumTypeId])
-  @@index([billingDocumentId])
+  @@unique([billingStatementId, timesheetId, serviceDate, premiumTypeId])
+  @@index([billingStatementId])
   @@index([timesheetId])
   @@index([assignmentId])
+  @@index([serviceDate])
 }
 
 /// Art einer Benachrichtigung (3.14) — sie folgt der Ergebnisart aus 5.5.2.
@@ -3026,7 +3274,7 @@ enum NotificationTrigger {
   /// 2.4: Stundenjournal nicht genehmigt vor Periodenschluss (`closingDate`).
   timesheetNotApproved
   /// 2.4: Abrechnungsbeleg beanstandet und nicht geklärt.
-  billingDocumentDisputed
+  billingStatementDisputed
   /// Kapitel 4: ein Übergang hat stattgefunden. Welcher, sagen `statusFrom`
   /// und `statusTo`; wer sie erhält, die Spalte „Nebenwirkungen" (3.14).
   statusTransition
