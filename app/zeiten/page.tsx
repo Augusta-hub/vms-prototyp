@@ -74,8 +74,11 @@ export default async function ZeitenPage({
         Eine Position ist <strong>entweder</strong> eine Tagessumme <strong>oder</strong> ein
         Abschnitt mit Beginn und Ende. Die Form entscheidet, welche Zuschläge sich{' '}
         <strong>ableiten</strong> lassen: aus einer Tagessumme folgt kein Nachtzuschlag — er wäre
-        anzugeben, und steht dann als <code>angegeben</code> in der Liste. Gerundet wird nicht
-        (offene Frage 48).
+        anzugeben, und steht dann als <code>angegeben</code> in der Liste. Die{' '}
+        <strong>Rundung</strong> ist entschieden (Frage 48) und steht im Überlassungsvertrag —
+        vorbelegt Viertelstunde, kaufmännisch, je Kalendertag (3.3). <strong>Angewandt</strong>{' '}
+        wird sie erst mit dem Zeitmodell am Standort (3.8, Fragen 60 und 61), das noch nicht
+        gebaut ist; bis dahin wird hier nicht gerundet.
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -135,8 +138,10 @@ export default async function ZeitenPage({
           <caption>
             Die <strong>Ableitungsgrundlage</strong> sagt, woraus sich die Zuschlagsstunden rechnen
             lassen. <code>weeklyTotal</code> und <code>manual</code> sind aus einer einzelnen
-            Position nie ableitbar; <code>calendarDay</code> ohne Wochentage — der Feiertag — auch
-            nicht (offene Frage 51).
+            Position nie ableitbar; <code>calendarDay</code> ohne Wochentage — der Feiertag —
+            hier noch nicht: entschieden ist er als <strong>abgeleitet</strong> aus dem Kalender,
+            den das System seit Frage 59 selbst führt (Frage 51, 4.0), angewandt wird das noch
+            nicht. Bis dahin ist der Feiertagszuschlag <code>angegeben</code>.
           </caption>
           <thead>
             <tr>

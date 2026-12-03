@@ -25,7 +25,7 @@ const ARTEN: readonly { readonly value: string; readonly label: string }[] = [
   { value: 'safetyBriefing', label: 'Unterweisung am Standort (Einsatz, Sperre)' },
   { value: 'qualificationCertificate', label: 'Qualifikationsnachweis (Kandidat, Warnung)' },
   { value: 'clearanceCertificate', label: 'Unbedenklichkeitsbescheinigung (Lieferant, Warnung)' },
-  { value: 'agreementDocument', label: 'Vertragsunterlage (Rahmenvertrag, Information)' },
+  { value: 'agreementDocument', label: 'Vertragsunterlage (Organisationsvertrag, Information)' },
   { value: 'other', label: 'Sonstige (Information)' },
 ]
 

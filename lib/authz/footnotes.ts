@@ -220,12 +220,18 @@ export const FOOTNOTES = {
       // **einzige** Fußnote der Kundenzellen; die Felder, die 3.7 und 3.3
       // Kundenrollen nicht zeigen, hängen deshalb hier:
       //
-      //  - die **Einkaufsseite** (`agreedRateCardItemRef`, `agreedHourlyRate`):
-      //    die Differenz zur Kundenpreisliste ist die Marge des Betreibers und
-      //    für Kundenrollen nicht sichtbar ([41], 3.3) — ebenso wie am Angebot
-      //    ([18]).
       //  - die **Personenidentität**: sie sieht ausschließlich der Betreiber
       //    ([43], 2.3 Regel 4).
+      //
+      // **Der Satz steht nicht mehr darunter** (03.12.2026, *Frage 62*). Bis
+      // dahin verdeckte [2] `agreedHourlyRate`, `agreedRateCardItemRef` und
+      // den Abweichungsgrund: die Differenz zur Kundenpreisliste war die Marge
+      // des Betreibers. Mit 1.2 gibt es keine zwei Preisseiten und keine
+      // Marge — es gibt **einen** Satz, den der Verleiher in Rechnung stellt
+      // und der Entleiher zahlt ([48] an der Stelle von [41] und [42]). Und
+      // die **Abweichung** genehmigt der Genehmiger des Kunden selbst
+      // (*Frage 17*, 3.7): ein Feld zu verdecken, das dieselbe Rolle
+      // genehmigen muss, wäre ein Widerspruch im Modell, kein Schutz.
       //
       // **Nicht** mehr verdeckt ist die **Lieferantenidentität**: Frage 11 ist
       // entschieden, der Kunde sieht sie. Der Überlassungsvertrag nennt den
@@ -237,14 +243,7 @@ export const FOOTNOTES = {
       // Andere Zeilen tragen diese Felder nicht; dort wirkt die Liste nicht.
       hidden: (ctx) =>
         ctx.resource.type === 'assignment'
-          ? [
-              'agreedHourlyRate',
-              'agreedRateCardItemId',
-              'agreedRateCardItem',
-              'rateDeviationReason',
-              'workerIdentityId',
-              'workerIdentity',
-            ]
+          ? ['workerIdentityId', 'workerIdentity']
           : [],
     },
   },
@@ -286,19 +285,22 @@ export const FOOTNOTES = {
     isSatisfied: ownSupplierOrganization,
     fieldScope: {
       // Wie bei [2]: an der Zeile zu 3.7 ist [7] die einzige Fußnote der
-      // Lieferantenzellen. 3.7 nennt zwei Felder ausdrücklich — die
-      // **Kostenstelle** („für Lieferanten nicht sichtbar", auch [14]) und die
-      // **kundenseitige Preisposition** („für Lieferanten nie sichtbar",
-      // [42]) —, dazu kommt die Personenidentität ([43]).
+      // Lieferantenzellen. Verdeckt bleibt die **Kostenstelle** („für
+      // Lieferanten nicht sichtbar", 3.7, auch [14]) und die
+      // **Personenidentität** ([43]).
+      //
+      // **Entfallen ist die kundenseitige Preisposition** (03.12.2026,
+      // *Frage 62*): `customerRateCardItemRef` und `customerHourlyRate` gab es
+      // nur, solange der Einsatz zwei Sätze trug — einen eingekauften und
+      // einen verkauften. Es gibt jetzt **einen** (3.3, [48]), und er steht
+      // beiden Seiten offen; die Felder sind mit der Migration vom
+      // 03.12.2026 verschwunden.
       hidden: (ctx) =>
         ctx.resource.type === 'assignment'
           ? [
               'costCenterId',
               'costCenter',
               'costCenterNumber',
-              'customerRateCardItemId',
-              'customerRateCardItem',
-              'customerHourlyRate',
               'workerIdentityId',
               'workerIdentity',
             ]
@@ -308,9 +310,13 @@ export const FOOTNOTES = {
   8: {
     number: 8,
     text:
-      'Nur die Kostenwirkung des zu genehmigenden Vorgangs, nicht die Preisliste insgesamt.',
+      'Nur die Kostenwirkung des zu genehmigenden Vorgangs, nicht die Preisanlage insgesamt. ' +
+      'Nach der Entscheidung zu Frage 37 ist das im Regelfall nichts: der Satz steht ' +
+      'vertraglich fest; zu zeigen ist ihm die Abweichung im Einzelfall (Frage 17).',
     // Ohne den Zusammenhang eines zu genehmigenden Vorgangs besteht kein
-    // Zugriff: die Preisliste als Ganzes ist für KG nicht sichtbar.
+    // Zugriff: die Preisanlage als Ganzes ist für KG nicht sichtbar. Die
+    // **Abweichung** am Einsatz sieht er dagegen über [2] — er genehmigt sie
+    // (3.7, Frage 17).
     isSatisfied: (ctx) => ctx.resource.inApprovalContext === true,
   },
   9: {
@@ -412,8 +418,12 @@ export const FOOTNOTES = {
       'Fachliche Inhalte des Angebots; Preisbestandteile nur, soweit Kapitel 2.3 und 6.4 es ' +
       'zulassen.',
     isSatisfied: (ctx) => ctx.resource.customerTenantId === ctx.subject.tenantId,
-    // 3.3 ist hier eindeutig: Kundenrollen sehen die Einkaufsseite nie — die
-    // Differenz zur Kundenpreisliste ist die Marge des Betreibers.
+    // Die Preisbestandteile des **Angebots** bleiben verdeckt, und das ist
+    // nach dem Umbau vom 03.12.2026 nicht mehr die Marge: ein abweichender
+    // Satz ist im Angebot nur eine **Anfrage** (3.5, *Frage 37*), genehmigt
+    // wird er erst am Einsatz, von beiden Seiten (*Frage 17*). Ein Preis, über
+    // den noch nichts entschieden ist, gehört nicht in die Kundensicht auf das
+    // Angebot eines einzelnen Lieferanten (2.3 Regel 4).
     fieldScope: {
       hidden: ['hourlyRate', 'rateCardItemId', 'rateCardItem', 'rateDeviationReason'],
     },

@@ -63,9 +63,11 @@ export default async function Home() {
         zurückweisen —, der Lieferantenstatus (4.6), das fachliche Protokoll (3.12), die
         Zeiterfassung (3.8, 4.4) mit Stundenjournalen, zwei Erfassungsformen, Zuschlägen samt
         Herkunft, je Kunde konfigurierten Freigabestufen und der Korrekturfassung — und die{' '}
-        <strong>Abrechnung</strong> (3.9, 4.5): Abrechnungsperiode mit Schluss, Abrechnungsbeleg
-        auf beiden Seiten, Aufstellungspositionen aus genehmigten Zeiten, Beanstandung, Klärung und
-        Storno mit Gegenbuchung — und der <strong>nächtliche Lauf</strong> (5.5.1) mit den
+        <strong>Abrechnung</strong> (3.9, 4.5): Abrechnungsperiode mit Schluss, die
+        Abrechnungsaufstellung je Periode, Entleiher und Verleiher — ein Datensatz mit zwei
+        Sichten, netto, mit ausgewiesener Gebühr —, Aufstellungspositionen je Leistungstag aus
+        genehmigten Zeiten, Beanstandung durch beide Parteien, Klärung und Storno mit
+        Gegenbuchung — und der <strong>nächtliche Lauf</strong> (5.5.1) mit den
         Benachrichtigungen aus 3.14. Aus Kapitel 5 rechnen <strong>alle elf</strong> Prüfungen P1
         bis P11. An den Übergängen greifen P1, P3, P4, P5, P6, P8, P9, P10 und P11: sie schreiben
         Fristende, angerechnete Dauer und Equal-Pay-Fälligkeit fort und sperren Ausschreibung,

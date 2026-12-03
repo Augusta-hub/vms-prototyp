@@ -193,7 +193,7 @@ function Einladung({
                 <input name="itemHeadcount" defaultValue="1" required />
               </label>
               <label className="field">
-                Verrechnungssatz je Stunde (Einkaufsseite)
+                Verrechnungssatz je Stunde
                 <input name="hourlyRate" required />
               </label>
             </div>

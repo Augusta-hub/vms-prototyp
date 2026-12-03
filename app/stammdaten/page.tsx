@@ -104,7 +104,7 @@ export default async function StammdatenPage({
       <h1>Stammdaten</h1>
       <p>
         Kunde, Standort und Kostenstelle (SPEC 3.1), Lieferant und AÜG-Erlaubnis (3.2),
-        Rahmenvertrag, Preisliste, Tarifzuordnung und Vergleichsentgelt (3.3).
+        Organisationsvertrag, Preisanlage, Tarifzuordnung und Vergleichsentgelt (3.3).
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -330,10 +330,14 @@ export default async function StammdatenPage({
         </form>
       ) : null}
 
-      <h2>Rahmenverträge (3.3)</h2>
+      <h2>Organisationsverträge (3.3)</h2>
       <p className="hint">
-        Der Prototyp kennt zwei Vertragsstrecken: Betreiber ↔ Kunde und Betreiber ↔ Lieferant. Ein
-        Direktvertrag zwischen Kunde und Lieferant ist nicht vorgesehen (3.3).
+        Drei Vertragsstrecken gibt es (3.3): der <strong>Organisationsvertrag</strong> zwischen
+        Betreiber und Kunde, derselbe zwischen Betreiber und Lieferant — beide hier — und der{' '}
+        <strong>Überlassungsvertrag</strong> zwischen Entleiher und Verleiher, auf dessen Grundlage
+        überlassen wird. Der Betreiber ist dort <strong>nicht Partei</strong>, sonst wäre es
+        Kettenverleih (§ 1 Abs. 1 Satz 3 AÜG, 1.2); er führt den Vertrag und erhält eine Gebühr vom
+        Lieferanten. Pflege und Freigabe des Überlassungsvertrags sind noch nicht gebaut (4.8.2).
       </p>
       <Liste
         rows={data.agreements}
@@ -344,17 +348,22 @@ export default async function StammdatenPage({
           ['gültig ab', 'validFrom'],
           ['gültig bis', 'validTo'],
           ['Zahlungsziel (Tage)', 'paymentTermsDays'],
+          ['Gebührensatz (%)', 'feeRatePercent'],
           ['Status', 'status'],
         ]}
       />
 
-      <h2>Preislisten (3.3)</h2>
+      <h2>Preisanlagen (3.3)</h2>
       <p className="hint">
-        Kundenrollen sehen nie die Einkaufsseite, Lieferantenrollen nie die Kundenseite (Fußnoten
-        [41] und [42]). Die Differenz ist die Marge des Betreibers.
+        Es gibt <strong>eine</strong> Anlage je Kunde, nicht je Seite: ein Verrechnungssatz je
+        Qualifikationsstufe gilt für alle Lieferanten dieses Kunden (Frage 37). Beide Parteien
+        sehen sie — der Kunde, weil er sie zahlt, der Lieferant mit aktivem Überlassungsvertrag,
+        weil er danach abrechnet ([48]). Die Fußnoten [41] und [42] zur getrennten Einkaufs- und
+        Verkaufsseite sind damit gegenstandslos; der Betreiber verdient an der{' '}
+        <strong>Gebühr</strong>, nicht an einer Spanne (1.2).
       </p>
       {data.rateCards.length === 0 ? (
-        <p className="hint">Keine Preisliste sichtbar.</p>
+        <p className="hint">Keine Preisanlage sichtbar.</p>
       ) : (
         data.rateCards.map((rateCard) => (
           <div key={rateCard.id}>

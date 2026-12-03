@@ -1,22 +1,24 @@
 /**
  * Abrechnung — SPEC 3.9 (Objekte) und 4.5 (Statusmodelle).
  *
- * Die Seite zeigt, was die gewählte Testidentität sehen und auslösen darf: der
- * Betreiber erstellt, prüft, gibt frei, klärt und storniert; `KE` beanstandet
- * die **Kundenseite** ([31]), `LD` bestätigt oder beanstandet die
- * **Lieferantenseite** ([32]). Mehr gibt die Matrix den Gegenseiten nicht —
- * und `KB` und `KG` sehen den Beleg überhaupt nicht.
+ * **Ein** Datensatz, zwei Sichten (3.9, Frage 62): die Aufstellung gehört
+ * Entleiher und Verleiher gemeinsam, der Betreiber führt sie. Er erstellt,
+ * prüft, gibt frei, klärt und storniert; **beide Parteien** beanstanden — `KE`
+ * für den Entleiher ([31]), `LD` für den Verleiher ([32]) —, und **bestätigt**
+ * wird nur von `LD`: die Rechnung stellt der Verleiher, also bestätigt er ihre
+ * Grundlage. `KB` und `KG` sehen die Aufstellung nicht.
  *
  * Vier Dinge macht die Seite ausdrücklich sichtbar, weil sie fachlich tragen:
  *
- *  - die **Herkunft jeder Menge**: jede Position nennt ihr Stundenjournal und
- *    ihren Einsatz, und nichts davon ist eine Eingabe (3.9),
- *  - die **Herkunft jedes Preises**: kommt er aus einer Preisposition (3.3)
- *    oder aus einem abweichenden Satz am Einsatz (*offene Frage 17*)?
- *  - die **Befunde** aus Kapitel 5 (Q38 bis Q40) — am Beleg **keine Sperre**,
- *    weil die Leistung erbracht ist (5.5.5),
+ *  - die **Herkunft jeder Menge**: jede Position nennt ihr Stundenjournal,
+ *    ihren Einsatz und ihren **Leistungstag**, und nichts davon ist eine
+ *    Eingabe (3.9),
+ *  - die **Herkunft jedes Preises**: kommt er aus der Preisanlage des Kunden
+ *    (3.3) oder aus einem genehmigten abweichenden Satz am Einsatz (Frage 17)?
+ *  - die **Befunde** aus Kapitel 5 (Q38 bis Q40) — an der Aufstellung **keine
+ *    Sperre**, weil die Leistung erbracht ist (5.5.5),
  *  - den **Stand der Periode**: was ihrem Schluss noch entgegensteht, steht
- *    da, statt nur einen Knopf zu verstecken (*offene Frage 24*).
+ *    da, statt nur einen Knopf zu verstecken (Frage 24).
  */
 import {
   loadBillingStatements,
@@ -37,7 +39,14 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-const EURO = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+/**
+ * Beträge mit **zwei** Nachkommastellen (Entscheidung zu Frage 53: kaufmännisch
+ * je Position, `netAmount` ist die Summe der gerundeten Positionen), Preise mit
+ * bis zu **vier** — Konditionen werden mit vier Stellen geführt (3.3), gerundet
+ * wird erst der Betrag.
+ */
+const EURO = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const SATZ = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 
 export default async function AbrechnungPage({
   searchParams,
@@ -56,7 +65,7 @@ export default async function AbrechnungPage({
     )
   }
 
-  const [documents, periods, options] = await Promise.all([
+  const [statements, periods, options] = await Promise.all([
     loadBillingStatements(identity),
     loadBillingPeriods(identity),
     loadBillingOptions(identity),
@@ -66,11 +75,13 @@ export default async function AbrechnungPage({
     <>
       <h1>Abrechnung (SPEC 3.9, 4.5)</h1>
       <p>
-        Abrechnungsperiode, Abrechnungsbeleg und Aufstellungsposition. Der Beleg bildet ab, was{' '}
-        <strong>genehmigte</strong> Zeiten und Konditionen ergeben; er ist{' '}
-        <strong>kein Zahlungsvorgang</strong> (1.4). Auf der Lieferantenseite gilt das{' '}
-        <strong>Gutschriftverfahren</strong>: der Betreiber erstellt, der Lieferant bestätigt oder
-        beanstandet (Entscheidung zu Frage 6).
+        Abrechnungsperiode, Abrechnungsaufstellung und Aufstellungsposition. Die Aufstellung
+        bildet ab, was <strong>genehmigte</strong> Zeiten und die Preisanlage ergeben; sie ist{' '}
+        <strong>kein Zahlungsvorgang</strong> und <strong>keine Rechnung</strong> (1.4) — die
+        Rechnung stellt der Verleiher dem Entleiher selbst, auf Grundlage des
+        Überlassungsvertrags (1.2). Es gibt <strong>eine</strong> Aufstellung je Periode, Kunde
+        und Lieferant, mit zwei Sichten: der Betreiber erstellt und führt sie, der Lieferant
+        bestätigt, beide Parteien beanstanden (3.9, 4.5.2).
       </p>
 
       <Meldung ok={params.ok} fehler={params.fehler} />
@@ -88,7 +99,7 @@ export default async function AbrechnungPage({
               <th>Schlusstermin</th>
               <th>Status</th>
               <th>offene Journale</th>
-              <th>nicht abgegebene Belege</th>
+              <th>nicht abgegebene Aufstellungen</th>
               <th />
             </tr>
           </thead>
@@ -124,11 +135,11 @@ export default async function AbrechnungPage({
 
       {options.mayCreate ? (
         <>
-          <h2>Beleg erstellen (4.5.2)</h2>
+          <h2>Aufstellung erstellen (4.5.2)</h2>
           {options.billable.length === 0 ? (
             <p className="hint">
               In keiner offenen Periode liegen genehmigte, noch nicht abgerechnete Stundenjournale.
-              Ein Beleg entsteht ausschließlich aus genehmigten Journalen (3.9, 4.4).
+              Eine Aufstellung entsteht ausschließlich aus genehmigten Journalen (3.9, 4.4).
             </p>
           ) : (
             <table>
@@ -169,43 +180,44 @@ export default async function AbrechnungPage({
               </select>
             </p>
             <p>
-              <label htmlFor="customerId">Kunde: </label>
-              <select id="customerId" name="customerId">
-                <option value="">—</option>
+              <label htmlFor="customerId">Entleiher: </label>
+              <select id="customerId" name="customerId" required>
                 {options.customers.map((kunde) => (
                   <option key={kunde.id} value={kunde.id}>
                     {kunde.label}
                   </option>
                 ))}
               </select>{' '}
-              <label htmlFor="supplierId">Lieferant: </label>
-              <select id="supplierId" name="supplierId">
-                <option value="">—</option>
+              <label htmlFor="supplierId">Verleiher: </label>
+              <select id="supplierId" name="supplierId" required>
                 {options.suppliers.map((lieferant) => (
                   <option key={lieferant.id} value={lieferant.id}>
                     {lieferant.label}
                   </option>
                 ))}
               </select>{' '}
-              <label htmlFor="taxRate">Steuersatz (%): </label>
-              <input id="taxRate" name="taxRate" size={5} required placeholder="19" />{' '}
-              <button type="submit">Beleg erstellen</button>
+              <button type="submit">Aufstellung erstellen</button>
             </p>
             <p className="hint">
-              Der <strong>Steuersatz</strong> ist eine Angabe am Beleg, weil kein Kapitel sagt,
-              woher er kommt (<em>offene Frage 52</em>). Ein Satz im Programm wäre ein Festwert
-              ohne Fundstelle, und 0 % wäre eine stillschweigende Behauptung über die
-              Steuerpflicht. Gerechnet wird <strong>ungerundet</strong> (<em>offene Frage 53</em>).
+              <strong>Beide Parteien sind Pflicht</strong>, denn abgerechnet wird je Periode,
+              Entleiher und Verleiher — und der <strong>Überlassungsvertrag</strong> der beiden
+              muss den Zeitraum decken, sonst entsteht keine Aufstellung (3.9, 4.5.2). Einen{' '}
+              <strong>Steuersatz gibt es nicht</strong>: die Aufstellung ist netto, die
+              Umsatzsteuer gehört auf die Rechnung des Verleihers (1.2, Frage 52 damit
+              gegenstandslos). Beträge werden <strong>je Position</strong> kaufmännisch auf zwei
+              Nachkommastellen gerundet (Frage 53).
             </p>
           </form>
         </>
       ) : null}
 
-      <h2>Abrechnungsbelege (3.9, 4.5.2)</h2>
-      {documents.length === 0 ? (
-        <p className="hint">Kein Beleg sichtbar.</p>
+      <h2>Abrechnungsaufstellungen (3.9, 4.5.2)</h2>
+      {statements.length === 0 ? (
+        <p className="hint">Keine Aufstellung sichtbar.</p>
       ) : (
-        documents.map((beleg) => <Beleg key={beleg.id} beleg={beleg} />)
+        statements.map((aufstellung) => (
+          <Aufstellung key={aufstellung.id} aufstellung={aufstellung} />
+        ))
       )}
     </>
   )
@@ -241,62 +253,63 @@ function Periode({ periode }: { readonly periode: BillingPeriodView }) {
   )
 }
 
-function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
-  const kann = (name: string) => beleg.availableTransitions.some((u) => u.name === name)
-  const beanstandet = kann('dispute')
-  const beanstandung = beleg.availableTransitions.find((u) => u.name === 'dispute')
+function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementView }) {
+  const kann = (name: string) => aufstellung.availableTransitions.some((u) => u.name === name)
+  const beanstandung = aufstellung.availableTransitions.find((u) => u.name === 'dispute')
 
   return (
     <section>
       <h3>
-        {beleg.statementNumber} <Status value={beleg.statusLabel} />
+        {aufstellung.statementNumber} <Status value={aufstellung.statusLabel} />
       </h3>
       <p>
-        {beleg.customer} ← {beleg.supplier} · Überlassungsvertrag{' '}
-        <code>{beleg.agreementNumber}</code>
+        {aufstellung.customer} ← {aufstellung.supplier} · Überlassungsvertrag{' '}
+        <code>{aufstellung.agreementNumber}</code>
         <br />
-        Periode {beleg.periodNumber} ({beleg.periodStatus === 'open' ? 'offen' : 'geschlossen'}) ·
-        Aufstellungsdatum {beleg.issueDate} · erstellt von {beleg.createdBy}
+        Periode {aufstellung.periodNumber} ({aufstellung.periodStatus === 'open' ? 'offen' : 'geschlossen'}) ·
+        Aufstellungsdatum {aufstellung.issueDate} · erstellt von {aufstellung.createdBy}
         <br />
         <strong>
-          {EURO.format(beleg.netAmount)} {beleg.currency} netto
+          {EURO.format(aufstellung.netAmount)} {aufstellung.currency} netto
         </strong>{' '}
-        — ohne Umsatzsteuer: die Rechnung stellt der Verleiher selbst (1.2). Gebühr des
-        Betreibers {EURO.format(beleg.feeAmount)} {beleg.currency} ({beleg.feeRatePercent} % von{' '}
-        {EURO.format(beleg.feeBase)}), ausgewiesen und nicht gestellt.
+        — ohne Umsatzsteuer: die Rechnung stellt der Verleiher selbst (1.2). Gebühr des Betreibers{' '}
+        {EURO.format(aufstellung.feeAmount)} {aufstellung.currency} (
+        {aufstellung.feeRatePercent} % von {EURO.format(aufstellung.feeBase)}), ausgewiesen und
+        nicht gestellt.
         <br />
-        Stundenjournal: {beleg.timesheetNumbers.join(', ')}
-        {beleg.releasedAt === null ? null : (
+        Stundenjournal: {aufstellung.timesheetNumbers.join(', ')}
+        {aufstellung.releasedAt === null ? null : (
           <>
             <br />
-            Freigegeben am {beleg.releasedAt} · Prüffrist bis <Wert value={beleg.reviewDeadline} />
-            {beleg.withinReviewDeadline
+            Freigegeben am {aufstellung.releasedAt} · Prüffrist bis <Wert value={aufstellung.reviewDeadline} />
+            {aufstellung.withinReviewDeadline
               ? ''
               : ' — abgelaufen: die Aufstellung gilt als akzeptiert, solange keine Beanstandung erfolgte (4.5.2)'}
           </>
         )}
-        {beleg.cancellationOf === null ? null : (
+        {aufstellung.cancellationOf === null ? null : (
           <>
             <br />
-            <span className="hint">Stornoaufstellung zu {beleg.cancellationOf} (3.9)</span>
+            <span className="hint">Stornoaufstellung zu {aufstellung.cancellationOf} (3.9)</span>
           </>
         )}
-        {beleg.cancelledBy === null ? null : (
+        {aufstellung.cancelledBy === null ? null : (
           <>
             <br />
-            <span className="hint">Storniert durch {beleg.cancelledBy} (3.9)</span>
+            <span className="hint">Storniert durch {aufstellung.cancelledBy} (3.9)</span>
           </>
         )}
-        {beleg.replacedTimesheets.length === 0 ? null : (
+        {aufstellung.replacedTimesheets.length === 0 ? null : (
           <>
             <br />
             <span className="fehler">
-              Ersetzte Journale: {beleg.replacedTimesheets.join(', ')} — eine Korrekturfassung ist
-              genehmigt worden. Der Beleg ist zu stornieren und neu zu erstellen (4.5.2).
+              Ersetzte Journale: {aufstellung.replacedTimesheets.join(', ')} — eine
+              Korrekturfassung ist genehmigt worden. Die Aufstellung ist zu stornieren und neu zu
+              erstellen (4.5.2).
             </span>
           </>
         )}
-        {beleg.crossTenant ? (
+        {aufstellung.crossTenant ? (
           <>
             <br />
             <span className="hint">Zugriff über die Mandantengrenze (2.3) — protokolliert</span>
@@ -306,11 +319,14 @@ function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
 
       <table>
         <caption>
-          Aufstellungspositionen (3.9) — jede Menge kommt aus einem Stundenjournal, jeder Preis aus einer
-          Preisposition oder aus einem abweichenden Satz am Einsatz.
+          Aufstellungspositionen (3.9) — eine Position je <strong>Leistungstag</strong> und
+          Leistung: jede Menge kommt aus einem Stundenjournal, jeder Preis aus der Preisanlage,
+          die an diesem Tag galt, oder aus einem genehmigten abweichenden Satz am Einsatz. Eine
+          Preisrunde wirkt damit vom Stichtag an, ohne die Tage davor zu verändern (3.3).
         </caption>
         <thead>
           <tr>
+            <th>Leistungstag</th>
             <th>Stundenjournal</th>
             <th>Einsatz</th>
             <th>Leistung</th>
@@ -322,28 +338,33 @@ function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
           </tr>
         </thead>
         <tbody>
-          {beleg.items.map((position, index) => (
-            <tr key={`${position.timesheetNumber}-${position.premium ?? 'grund'}-${index}`}>
+          {aufstellung.items.map((position, index) => (
+            <tr
+              key={`${position.timesheetNumber}-${position.serviceDate}-${
+                position.premium ?? 'grund'
+              }-${index}`}
+            >
+              <td>{position.serviceDate}</td>
               <td>{position.timesheetNumber}</td>
               <td>{position.assignmentNumber}</td>
               <td>{position.premium === null ? 'Grundleistung' : position.premium}</td>
               <td>{position.quantity.toFixed(2)} h</td>
-              <td>{EURO.format(position.unitPrice)}</td>
+              <td>{SATZ.format(position.unitPrice)}</td>
               <td>{EURO.format(position.amount)}</td>
               <td>
                 <Wert value={position.costCenter} />
               </td>
               <td>
-                <code>{position.fromRateCard ? 'Preisposition' : 'abweichender Satz'}</code>
+                <code>{position.fromRateCard ? 'Preisanlage' : 'abweichender Satz'}</code>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      {beleg.findings.length === 0 ? null : (
+      {aufstellung.findings.length === 0 ? null : (
         <ul>
-          {beleg.findings.map((befund) => (
+          {aufstellung.findings.map((befund) => (
             <li
               key={`${befund.check}-${befund.row}`}
               className={befund.satisfied ? 'hint' : 'fehler'}
@@ -357,24 +378,24 @@ function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
         </ul>
       )}
 
-      {beleg.disputeReason === null ? null : (
+      {aufstellung.disputeReason === null ? null : (
         <p className="fehler">
-          Beanstandung: {beleg.disputeReason}
-          {beleg.disputeResolutionNote === null ? null : (
+          Beanstandung: {aufstellung.disputeReason}
+          {aufstellung.disputeResolutionNote === null ? null : (
             <>
               <br />
-              Klärung: {beleg.disputeResolutionNote}
+              Klärung: {aufstellung.disputeResolutionNote}
             </>
           )}
         </p>
       )}
-      {beleg.cancellationReason === null ? null : (
-        <p className="hint">Stornogrund: {beleg.cancellationReason}</p>
+      {aufstellung.cancellationReason === null ? null : (
+        <p className="hint">Stornogrund: {aufstellung.cancellationReason}</p>
       )}
 
       {kann('review') || kann('release') || kann('confirm') ? (
         <form action={transitionStatementAction}>
-          <input type="hidden" name="billingStatementId" value={beleg.id} />
+          <input type="hidden" name="billingStatementId" value={aufstellung.id} />
           <p>
             {kann('review') ? (
               <>
@@ -393,44 +414,45 @@ function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
             {kann('confirm') ? (
               <>
                 <button type="submit" name="transition" value="confirm">
-                  Gutschrift bestätigen ([32])
+                  Aufstellung bestätigen ([32])
                 </button>{' '}
               </>
             ) : null}
           </p>
           {kann('release') ? (
             <p className="hint">
-              Die Freigabe trägt das Vier-Augen-Prinzip: wer den Beleg erstellt hat, gibt ihn nicht
-              frei ([30], 2.4 Regel 5). Dem Ersteller wird der Knopf deshalb nicht angeboten.
+              Die Freigabe trägt das Vier-Augen-Prinzip: wer die Aufstellung erstellt hat, gibt
+              sie nicht frei ([30], 2.4 Regel 5). Dem Ersteller wird der Knopf deshalb nicht
+              angeboten.
             </p>
           ) : null}
         </form>
       ) : null}
 
-      {beanstandet && beanstandung !== undefined ? (
+      {beanstandung === undefined ? null : (
         <form action={transitionStatementAction}>
-          <input type="hidden" name="billingStatementId" value={beleg.id} />
+          <input type="hidden" name="billingStatementId" value={aufstellung.id} />
           <input type="hidden" name="transition" value={beanstandung.name} />
           <p>
-            <label htmlFor={`disputeReason-${beleg.id}`}>Beanstandungsgrund: </label>
-            <input id={`disputeReason-${beleg.id}`} name="disputeReason" size={32} required />{' '}
+            <label htmlFor={`disputeReason-${aufstellung.id}`}>Beanstandungsgrund: </label>
+            <input id={`disputeReason-${aufstellung.id}`} name="disputeReason" size={32} required />{' '}
             <button type="submit">{beanstandung.label}</button>
           </p>
           <p className="hint">
-            Die Statusführung des Belegs bleibt beim Betreiber ([31], [32]) — die Gegenseite
-            beanstandet, sie führt den Beleg nicht. Nach Ablauf der Prüffrist ist das nicht mehr
-            möglich (4.5.2).
+            Die Statusführung bleibt beim Betreiber ([31], [32]) — eine Partei beanstandet, sie
+            führt die Aufstellung nicht. Nach Ablauf der Prüffrist ist das nicht mehr möglich
+            (4.5.2).
           </p>
         </form>
-      ) : null}
+      )}
 
       {kann('clarify') ? (
         <form action={transitionStatementAction}>
-          <input type="hidden" name="billingStatementId" value={beleg.id} />
+          <input type="hidden" name="billingStatementId" value={aufstellung.id} />
           <input type="hidden" name="transition" value="clarify" />
           <p>
-            <label htmlFor={`resolution-${beleg.id}`}>Klärung: </label>
-            <input id={`resolution-${beleg.id}`} name="disputeResolutionNote" size={32} required />{' '}
+            <label htmlFor={`resolution-${aufstellung.id}`}>Klärung: </label>
+            <input id={`resolution-${aufstellung.id}`} name="disputeResolutionNote" size={32} required />{' '}
             <button type="submit">Beanstandung klären (4.5.2)</button>
           </p>
           <p className="hint">
@@ -443,11 +465,11 @@ function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
 
       {kann('cancel') ? (
         <form action={cancelStatementAction}>
-          <input type="hidden" name="billingStatementId" value={beleg.id} />
+          <input type="hidden" name="billingStatementId" value={aufstellung.id} />
           <p>
-            <label htmlFor={`cancellationReason-${beleg.id}`}>Stornogrund: </label>
+            <label htmlFor={`cancellationReason-${aufstellung.id}`}>Stornogrund: </label>
             <input
-              id={`cancellationReason-${beleg.id}`}
+              id={`cancellationReason-${aufstellung.id}`}
               name="cancellationReason"
               size={32}
               required
@@ -455,9 +477,10 @@ function Beleg({ beleg }: { readonly beleg: BillingStatementView }) {
             <button type="submit">stornieren (4.5.2)</button>
           </p>
           <p className="hint">
-            Der Storno erzeugt einen <strong>neuen</strong> Beleg mit der Gegenbuchung; der alte
-            bleibt erhalten, und die Belegnummern bleiben lückenlos (3.9). Die Stundenjournale sind
-            danach wieder abrechenbar.
+            Der Storno erzeugt eine <strong>neue</strong> Aufstellung mit der Gegenbuchung — auch
+            Nettosumme, Gebührenbemessung und Gebühr kehren das Vorzeichen; die alte bleibt
+            erhalten, und die Nummern bleiben lückenlos (3.9). Die Stundenjournale sind danach
+            wieder abrechenbar.
           </p>
         </form>
       ) : null}

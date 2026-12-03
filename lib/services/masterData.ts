@@ -145,6 +145,12 @@ export interface AgreementFields {
   readonly validFrom: string
   readonly validTo: string | null
   readonly paymentTermsDays: string | null
+  /**
+   * Der Gebührensatz des Betreibers (1.2, 3.3) — nur am
+   * **Lieferanten**-Organisationsvertrag, denn der Lieferant trägt die Gebühr.
+   * Am Kundenvertrag leer.
+   */
+  readonly feeRatePercent: string | null
   readonly status: string
 }
 
@@ -375,6 +381,7 @@ export async function loadMasterData(identity: LoadedIdentity): Promise<MasterDa
         validFrom: REQUIRED_DATE(agreement.validFrom),
         validTo: DATE(agreement.validTo),
         paymentTermsDays: agreement.paymentTermsDays?.toString() ?? null,
+        feeRatePercent: agreement.feeRatePercent?.toString() ?? null,
         status: agreement.status,
       },
     })),

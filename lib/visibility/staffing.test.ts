@@ -49,8 +49,9 @@ const ASSIGNMENT = {
   supplier: 'Elbe Zeitarbeit GmbH',
   candidate: 'Ruth Delfs',
   activityDescription: 'Innerbetrieblicher Transport mit Frontstapler',
+  qualificationLevel: 'Fachkraft Lager',
   agreedHourlyRate: '21.4000 EUR',
-  customerHourlyRate: '27.4000 EUR',
+  rateDeviationReason: 'Mangelberuf, Sonderschicht',
   comparableWage: '17.8500 EUR',
   workerIdentityId: 'PI-0004',
 }
@@ -318,27 +319,30 @@ describe('3.7 — der Einsatz ist beiden Seiten zugänglich, jedem im eigenen Um
     expect(project(ASSIGNMENT, decision)?.candidate).toBe('Ruth Delfs')
   })
 
-  it('der Lieferant sieht **nicht** die Kostenstelle und nicht die Verkaufsseite (3.7, [42])', () => {
+  it('der Lieferant sieht **nicht** die Kostenstelle, aber den Satz, den er abrechnet (3.7, [7])', () => {
     const decision = checkPermission(subject('supplierCoordinator'), 'read', assignmentRef())
     const visible = project(ASSIGNMENT, decision)
     if (visible === null) throw new Error('Der eigene Einsatz muss lesbar sein.')
+    // Die Kostenstelle ist eine Angabe des Entleihers; sie bleibt verdeckt.
     expect(shows(visible, 'costCenterNumber')).toBe(false)
-    expect(shows(visible, 'customerHourlyRate')).toBe(false)
-    // Den eigenen Verrechnungssatz sieht er dagegen.
+    // Den abweichenden Satz sieht er: er stellt ihn in Rechnung ([48]).
     expect(visible.agreedHourlyRate).toBe('21.4000 EUR')
+    expect(visible.qualificationLevel).toBe('Fachkraft Lager')
   })
 
-  it('der Kunde sieht **nicht** die Einkaufsseite ([41], 3.3), aber den Lieferanten (Frage 11)', () => {
+  it('der Kunde sieht den abweichenden Satz und seinen Grund — er genehmigt sie (Frage 17, [48])', () => {
     const decision = checkPermission(subject('demandOwner'), 'read', assignmentRef())
     const visible = project(ASSIGNMENT, decision)
     if (visible === null) throw new Error('Der eigene Einsatz muss lesbar sein.')
-    // Die Marge des Betreibers bleibt verdeckt …
-    expect(shows(visible, 'agreedHourlyRate')).toBe(false)
-    // … der Verleiher nicht: der Überlassungsvertrag nennt ihn ohnehin
+    // **Umbau vom 03.12.2026** (Frage 62): es gibt keine Einkaufsseite und
+    // keine Marge mehr. Einen Satz, den der Genehmiger des Kunden genehmigen
+    // muss, darf er nicht erst auf der Rechnung erfahren ([48], 3.3).
+    expect(visible.agreedHourlyRate).toBe('21.4000 EUR')
+    expect(visible.rateDeviationReason).toBe('Mangelberuf, Sonderschicht')
+    // Der Verleiher ist sichtbar: der Überlassungsvertrag nennt ihn ohnehin
     // (§ 1 AÜG, Frage 11).
     expect(shows(visible, 'supplier')).toBe(true)
-    // Die Kundenseite und die Kostenstelle sind seine eigenen Angaben.
-    expect(visible.customerHourlyRate).toBe('27.4000 EUR')
+    // Die Kostenstelle ist seine eigene Angabe.
     expect(visible.costCenterNumber).toBe('KST-9100')
   })
 

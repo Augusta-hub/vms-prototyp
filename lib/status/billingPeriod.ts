@@ -97,11 +97,11 @@ const allTimesheetsDecided: BillingPeriodPrecondition = {
  * Hand: `created` und `inReview` sind nicht abgegeben, `disputed` ist
  * widersprochen. Eine Periode mit einer solchen Aufstellung zu schließen hieße, den
  * Vorgang offen zu lassen und ihm die Grundlage zu nehmen — denn in einer
- * geschlossenen Periode entsteht kein Nachbeleg mehr (4.5.2).
+ * geschlossenen Periode entsteht keine Nachtragsaufstellung mehr (4.5.2).
  */
-const allDocumentsFinished: BillingPeriodPrecondition = {
+const allStatementsFinished: BillingPeriodPrecondition = {
   description:
-    'Jeder Abrechnungsbeleg der Periode steht auf „freigegeben", „bestätigt" oder ' +
+    'Jede Abrechnungsaufstellung der Periode steht auf „freigegeben", „bestätigt" oder ' +
     '„storniert" (4.5.2).',
   specReference: 'SPEC 4.5.1, open → closed',
   isSatisfied: (facts) => facts.unfinishedStatements === 0,
@@ -147,7 +147,7 @@ const TRANSITIONS = {
     label: 'Abrechnungsperiode schließen',
     roles: ['operatorCoordinator', 'operatorAdmin'],
     specReference: 'SPEC 4.5.1, open → closed',
-    preconditions: [allTimesheetsDecided, allDocumentsFinished],
+    preconditions: [allTimesheetsDecided, allStatementsFinished],
   },
 } as const satisfies Readonly<Record<string, BillingPeriodTransition>>
 

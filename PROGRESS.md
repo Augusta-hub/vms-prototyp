@@ -5,6 +5,100 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Die Oberfläche auf die Aufstellung umgebaut, am laufenden Stand bewiesen
+
+### Gemacht
+
+Der Umbau vom Vormittag hatte die **Oberfläche** nicht erreicht: die Dienste
+rechneten netto mit Gebühr, die Seite `/abrechnung` fragte weiter nach einem
+**Steuersatz** und nannte das Ergebnis „Beleg". Das ist nachgezogen — und
+dabei kamen zwei Stellen heraus, an denen nicht nur der Text, sondern das
+**Verhalten** noch dem alten Zwei-Seiten-Modell folgte.
+
+**Die Abrechnungsseite** (`app/abrechnung/page.tsx`): Aufstellung statt Beleg,
+Entleiher und Verleiher als **Pflichtangaben** (es gibt eine Aufstellung je
+Periode und Paar), kein Steuersatzfeld mehr, eine Spalte **Leistungstag** in
+der Positionstabelle, „Preisanlage" statt „Preisposition" als Preisherkunft,
+und zwei Zahlenformate statt einem: Beträge mit zwei, Preise mit bis zu vier
+Nachkommastellen (Frage 53 gegenüber 3.3).
+
+**Die Stammdatenseite**: „Organisationsverträge" mit einer Spalte
+**Gebührensatz**, „Preisanlagen" statt „Preislisten". Der Hinweis dort sagte
+bis heute, es gebe **zwei** Vertragsstrecken und „ein Direktvertrag zwischen
+Kunde und Lieferant ist nicht vorgesehen" — das Gegenteil von 1.2: genau
+dieser Vertrag ist der Überlassungsvertrag, und ohne ihn wäre der Betreiber
+Partei der Überlassungskette. Dazu die Startseite, die Nachweisseite und die
+Zeitenseite, auf der noch „Gerundet wird nicht (offene Frage 48)" stand.
+
+### Zwei Verhaltensfehler, keine Textfehler
+
+**1. Fußnote [2] verdeckte dem Kunden den Satz, den er genehmigen muss.** Die
+Fußnote hing `agreedHourlyRate`, `agreedRateCardItemRef` und
+`rateDeviationReason` in ihre verdeckte Feldliste, begründet mit der
+**Marge**: die Differenz zwischen Einkaufs- und Verkaufsseite ging
+Kundenrollen nichts an. Die Marge gibt es nicht mehr ([48] an der Stelle von
+[41] und [42]), und die Abweichung nach oben genehmigt nach *Frage 17* der
+**Genehmiger des Kunden selbst**. Ein Feld zu verdecken, das dieselbe Rolle
+genehmigen muss, ist kein Schutz, sondern ein Widerspruch. Verdeckt bleibt nur
+noch die Personenidentität ([43]).
+
+**2. Fußnote [7] verdeckte Felder, die es nicht mehr gibt.**
+`customerRateCardItemRef` und `customerHourlyRate` sind mit der Migration vom
+03.12.2026 verschwunden; die Kostenstelle bleibt verdeckt (3.7, [14]).
+
+Beide Stellen sind mitsamt ihren Tests in `lib/visibility/staffing.test.ts`
+berichtigt — die Tests prüften die alte Sichtbarkeit und wären sonst zum
+Beweis einer entfallenen Regel geworden. (Das sind Tests **neben** dem Code;
+die AÜG-Tests in `tests/aueg/` sind unberührt.) Dazu kleiner: das
+Periodenmodell sagt „Abrechnungsaufstellung" statt „Abrechnungsbeleg" in der
+Vorbedingung, die auch in der Oberfläche erscheint.
+
+### Am laufenden Stand bewiesen
+
+Die Migration ist auf die Entwicklungsdatenbank angewandt (eigener Eintrag
+unten), und der ganze Weg ist danach **durch die Oberfläche** gegangen:
+Stundenjournal zu Einsatz E-2026-0005 angelegt, zwei Zeitpositionen
+(Tagessumme 8 h am 02.11., Nachtschicht 22:00–06:30 mit 30 min Pause am
+03.11., daraus **ein abgeleiteter** Nachtzuschlag), eingereicht, in zwei
+Stufen genehmigt (Bedarfsträgerin des Kunden, dann Betreiberkoordinator),
+Aufstellung erstellt:
+
+| | |
+|---|---|
+| Aufstellung | AS-000001, Nordwerk Metall ← Rheinpersonal, Überlassungsvertrag AUEV-1001-2001 |
+| Positionen | 3, je Leistungstag und Leistung: 02.11. Grundleistung 8 h × 31,90 = 255,20 · 03.11. NACHT 7 h × 7,975 = **55,83** · 03.11. Grundleistung 8 h × 31,90 = 255,20 |
+| Nettosumme | 566,23 EUR — die Summe der **gerundeten** Positionen (Frage 53) |
+| Gebühr | 16,99 EUR = 3 % von 566,23, ausgewiesen und nicht gestellt |
+
+Der Zuschlagsbetrag ist der Beweis für die Rundungsregel: 7 × 7,975 = 55,825,
+kaufmännisch 55,83 — und der Preis steht mit vier Stellen daneben, ungerundet.
+
+**Ein Datensatz, zwei Sichten** — geprüft: dieselbe Aufstellung beim
+Lieferanten (`LD`, Rheinpersonal) zeigt dieselben Beträge und dieselben drei
+Positionen, aber die **Kostenstelle leer**, dazu den Vermerk „Zugriff über die
+Mandantengrenze (2.3) — protokolliert".
+
+### Entschieden
+
+*Frage 53* ist in Kapitel 7 von „Umsetzung offen" auf **umgesetzt** gesetzt:
+`runde2` in `lib/billing/items.ts` rundet je Position, `netAmount` ist die
+Summe der gerundeten Positionen. *Frage 17* bleibt „Umsetzung offen" — die
+Felder stehen im Schema, aber kein Dienst verlangt die beiden
+Genehmigungsvermerke, und die Oberfläche bietet sie nicht an.
+
+### Offen
+
+- **Die Genehmigung der Satzabweichung** (*Frage 17*): Felder ja, Ablauf nein.
+- Die übrigen Punkte aus dem Eintrag unten stehen unverändert: die Urkunde zur
+  Textform (4.8.2), die Stundenrundung mit dem Zeitmodell, die Abwicklungsfrist
+  nach § 12 Abs. 2 AÜG.
+- Kommentarstellen in `lib/` beschreiben an einigen Stellen weiter das
+  Zwei-Seiten-Modell (`lib/notifications/uebergaenge.ts`,
+  `lib/authz/matrix.ts`, `lib/nightly/befunde.ts`). Sie sind ohne Wirkung auf
+  das Verhalten und werden mit der jeweiligen Einheit mitgezogen.
+
+---
+
 ## 2026-12-03 — Der Code auf Frage 62 umgebaut
 
 ### Gemacht

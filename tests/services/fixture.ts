@@ -618,9 +618,10 @@ export async function legeEinsatzAn(
      */
     readonly angelegtAm?: Date
     /**
-     * `agreedRateCardItemRef` (3.7). Ohne Angabe die Preisposition zum
-     * Rahmenvertrag des ersten Lieferanten; bei einem anderen Lieferanten ist
-     * **dessen** Position zu nennen, sonst trägt die Kennzeichnung nicht (K1).
+     * `temporaryWorkAgreementRef` (3.7). Ohne Angabe der Überlassungsvertrag
+     * zwischen dem Kunden und dem **ersten** Lieferanten des Fixtures; bei
+     * einem anderen Lieferanten ist **dessen** Vertrag zu nennen, sonst trägt
+     * die Kennzeichnung nicht (K1, § 1 Abs. 1 Satz 5 AÜG).
      */
     readonly ueberlassungsvertrag?: string
     /**
