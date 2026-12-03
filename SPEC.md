@@ -68,13 +68,21 @@ sondern zwei Vorbereitungen:
 Beides deckt sich mit den drei Schnittstellen der Entscheidung zu *Frage 7*:
 Stundeneingang vom Kunden, Verteilung an die Lieferanten, Rechnungsvorschau.
 
-> **Die Kapitel 3.3, 3.7, 3.9 und 4.5 sind an dieser Stelle veraltet.** Sie
-> führen eine **Einkaufs- und eine Verkaufsseite**, zwei Preislisten je
+> **Umgesetzt am 03.12.2026 (Frage 62).** Die Kapitel 3.3, 3.7, 3.9 und 4.5
+> führten bis dahin eine **Einkaufs- und eine Verkaufsseite**, zwei Preislisten je
 > Qualifikation und ein **Gutschriftverfahren** des Betreibers gegenüber dem
-> Lieferanten (Entscheidung zu *Frage 6*) — genau das oben ausgeschlossene
-> Kettenmodell. Jedes der vier Kapitel trägt dazu einen Hinweis; der Umbau ist
-> eine eigene Arbeitseinheit. Bis dahin gilt dieser Abschnitt, und die
-> Entscheidung zu *Frage 6* ist **gegenstandslos**.
+> Lieferanten — genau das oben ausgeschlossene Kettenmodell. Sie sind jetzt auf
+> dieses Kapitel umgestellt: der **Überlassungsvertrag** als eigenes Objekt
+> (3.3), **eine** Preisanlage je Kunde (3.3), die **Abrechnungsaufstellung**
+> anstelle des Belegs (3.9, 4.5) und ein Statusmodell für die Verträge (4.8).
+> Die Entscheidung zu *Frage 6* (Gutschriftverfahren) bleibt
+> **gegenstandslos**.
+>
+> **Der gebaute Code folgt noch dem alten Modell** — `lib/services/billing.ts`,
+> `lib/billing/items.ts`, `lib/status/billingDocument.ts`,
+> `lib/aueg/regeln/p8Konkretisierung.ts`, `lib/services/common.ts` und das
+> Datenbankschema. Der Umbau ist die nächste Arbeitseinheit; bis dahin ist die
+> Spezifikation führend und die Abweichung benannt, nicht stillschweigend.
 
 ### 1.5 Glossar DE → EN
 
@@ -143,11 +151,12 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | AÜG-Erlaubnis | `supplierPermit` | Erlaubnis zur Arbeitnehmerüberlassung eines Lieferanten (Kapitel 3.2) |
 | Erlaubnisnummer | `permitNumber` | Aktenzeichen der Erlaubnis |
 | Erlaubnisbehörde | `issuingAuthority` | ausstellende Agentur für Arbeit |
-| Rahmenvertrag | `masterAgreement` | Vertragsrahmen zwischen Betreiber und einem Kunden oder Lieferanten (Kapitel 3.3) |
-| Preisliste | `rateCard` | Satz von Konditionen zu einem Rahmenvertrag (Kapitel 3.3) |
-| Preisposition | `rateCardItem` | eine Kondition der Preisliste (Grundsatz oder Zuschlagssatz) |
+| Organisationsvertrag | `masterAgreement` | Vertrag zwischen Betreiber und einem Kunden oder Lieferanten über die Organisation des Geschäfts (Kapitel 3.3) |
+| Arbeitnehmerüberlassungsvertrag (AÜV) · Überlassungsvertrag | `temporaryWorkAgreement` | Vertrag zwischen Entleiher und Verleiher, aus dem überlassen wird (§ 12 AÜG, Kapitel 3.3) — der **maßgebliche** Vertrag (1.2) |
+| Preisanlage („Anlage 1“) | `rateCard` | Verrechnungssätze und Zuschlagssätze eines Kunden, gültig ab einem Stichtag (Kapitel 3.3) |
+| Preisposition | `rateCardItem` | eine Kondition der Preisanlage (Grundsatz oder Zuschlagssatz) |
 | Verrechnungssatz | `hourlyRate` | Stundensatz einer Preisposition |
-| Einkaufspreisliste | `supplierRateCard` | Konditionen Betreiber ↔ Lieferant |
+| ~~Einkaufspreisliste~~ | ~~`supplierRateCard`~~ | **gegenstandslos (02.12.2026)** — es gibt keine zwei Preisseiten (1.2, 3.3) |
 | Kundenpreisliste | `customerRateCard` | Konditionen Betreiber ↔ Kunde |
 | Tarifzuordnung | `collectiveAgreementAssignment` | anzuwendender Tarifvertrag für Lieferant, Kunde oder Standort (Kapitel 3.3) |
 | Tarifvertrag | `collectiveAgreement` | Katalogwert (iGZ, BAP, Branchenzuschlagstarif …); der Katalog ist Konfiguration (3.3) |
@@ -196,11 +205,13 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | Ableitungsgrundlage | `derivationBasis` | woraus sich die Stunden einer Zuschlagsart rechnen (3.8) |
 | Herkunft eines Zuschlags | `derived` / `declared` | gerechnet oder von Hand angegeben (3.8) |
 | Abrechnungsperiode | `billingPeriod` | Zeitraum, für den abgerechnet wird (Kapitel 3.9) |
-| Abrechnungsbeleg | `billingDocument` | kaufmännischer Beleg über Überlassungsleistung (Kapitel 3.9) |
-| Belegposition | `billingDocumentItem` | eine Position eines Abrechnungsbelegs |
-| Gutschrift | `creditNote` | Belegart im Gutschriftverfahren — im Prototyp das Verfahren der Lieferantenseite (3.9) |
-| Rechnung | `invoice` | Belegart im Rechnungseingangsverfahren — dokumentiert, im Prototyp nicht umgesetzt (3.9) |
-| Beanstandung | `dispute` | Widerspruch gegen einen Abrechnungsbeleg (Kapitel 4.5) |
+| Abrechnungsaufstellung | `billingStatement` | Aufstellung der abgerechneten Zeiten und Beträge einer Periode je Kunde und Lieferant — Rechnungsvorschau für den Lieferanten, Prüfliste für den Kunden (Kapitel 3.9) |
+| Aufstellungsposition | `billingStatementItem` | eine Position einer Abrechnungsaufstellung |
+| Gebührenbemessungsgrundlage | `feeBase` | Nettosumme, auf die der Gebührensatz des Betreibers angewandt wird (1.2, Kapitel 3.9) |
+| Rechnungsvorschau | `invoicePreview` | die Lieferantensicht auf die Abrechnungsaufstellung — Grundlage seiner Rechnung an den Entleiher (3.9) |
+| Prüfliste | `customerReviewList` | die Kundensicht auf die Abrechnungsaufstellungen einer Periode (3.9, 3.15) |
+| Gebührensatz | `feeRatePercent` | Anteil der Nettosumme, den der Betreiber vom Lieferanten erhält (1.2, 3.3) |
+| Beanstandung | `dispute` | Widerspruch gegen eine Abrechnungsaufstellung (Kapitel 4.5) |
 | Dokument / Nachweis | `document` | hinterlegtes Schriftstück mit Nachweisfunktion (Kapitel 3.10) |
 | Nachweisart | `documentCategory` | Katalogwert der Dokumentart |
 | Pflichtnachweis | `mandatory` | Nachweis, den der Pflichtkatalog in 5.4 verlangt |
@@ -209,7 +220,7 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | Unterweisung | `safetyBriefing` | Arbeitsschutzunterweisung am Einsatzort |
 | Qualifikationsnachweis | `qualificationCertificate` | Nachweis einer Qualifikation |
 | Unbedenklichkeitsbescheinigung | `clearanceCertificate` | Bescheinigung über abgeführte Beiträge und Steuern |
-| Vertragsunterlage | `agreementDocument` | Nachweisart für Unterlagen zum Rahmenvertrag |
+| Vertragsunterlage | `agreementDocument` | Nachweisart für Unterlagen zu einem Vertrag (3.3) |
 | Arbeitserlaubnis | `workPermit` | aufenthalts- und arbeitsrechtlicher Nachweis eines Kandidaten |
 | Anerkennung (Nachweis) | `verificationStatus` | `submitted`, `accepted`, `rejected` (Kapitel 5.4) |
 | Benutzer | `user` | Person mit Zugang zum System (Kapitel 3.11) |
@@ -236,14 +247,14 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | Information (Ergebnisart) | `info` | Übergang findet statt, Ergebnis wird vermerkt (4.7) |
 | Warnung (Ergebnisart) | `warning` | Übergang findet statt, erzeugt Benachrichtigung und Eskalationsanlass (4.7) |
 | Sperre (Ergebnisart) | `block` | Übergang findet nicht statt; Übersteuerung nur nach 5.5 (4.7) |
-| Entwurf | `draft` | Anfangszustand: Bedarfsanfrage (4.1), Angebot und Profilvorschlag (4.2), Rahmenvertrag und Preisliste (3.3) |
+| Entwurf | `draft` | Anfangszustand: Bedarfsanfrage (4.1), Angebot und Profilvorschlag (4.2), Verträge und Preisanlage (4.8) |
 | Eingereicht | `submitted` | zur Entscheidung vorgelegt: Bedarfsanfrage, Angebot, Profilvorschlag, Stundenjournal (4.1, 4.2, 4.4); auch Anerkennungsstatus eines Nachweises (5.4) |
 | Freigegeben / genehmigt | `approved` | kundenseitig entschieden: Bedarfsanfrage (4.1), Verlängerung (4.3), Stundenjournal (4.4); auch Anerkennungsstatus eines Nachweises (5.4) |
 | Ausgeschrieben | `tendered` | Bedarfsanfrage ist an Lieferanten verteilt (4.1) |
 | In Auswahl | `inSelection` | mindestens ein Profil ist dem Kunden vorgelegt (4.1) |
 | Besetzt | `filled` | so viele Einsätze wie `headcount` (4.1) |
-| Storniert | `cancelled` | Vorgang aufgehoben: Bedarfsanfrage (4.1), Abrechnungsbeleg (4.5) |
-| Abgelaufen | `expired` | Frist verstrichen, ohne dass etwas zustande kam: Bedarfsanfrage, Einladung, Angebot (4.1, 4.2); auch Preisliste und Rahmenvertrag (3.3) |
+| Storniert | `cancelled` | Vorgang aufgehoben: Bedarfsanfrage (4.1), Abrechnungsaufstellung (4.5) |
+| Abgelaufen | `expired` | Frist verstrichen, ohne dass etwas zustande kam: Bedarfsanfrage, Einladung, Angebot (4.1, 4.2); auch Preisanlage und Verträge (4.8) |
 | Eingeladen | `invited` | Einladung zugestellt (4.2) |
 | Zur Kenntnis genommen | `viewed` | Einladung geöffnet (4.2) |
 | Angebot abgegeben | `offerSubmitted` | Einladung ist mit einem Angebot beantwortet (4.2) |
@@ -255,7 +266,7 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | Abgelehnt | `rejected` | Absage mit Begründung: Angebot, Profilvorschlag, Verlängerung, Stundenjournal (4.2–4.4); auch Anerkennungsstatus eines Nachweises (5.4) |
 | Zurückgezogen | `withdrawn` | durch den Einreicher beendet: Angebot, Profilvorschlag, Verlängerung (4.2, 4.3) |
 | Geplant | `planned` | Einsatz angelegt, Überlassung nicht begonnen (4.3) |
-| Aktiv | `active` | läuft: Einsatz (4.3), Lieferant (4.6); auch Preisliste und Rahmenvertrag (3.3) |
+| Aktiv | `active` | läuft: Einsatz (4.3), Lieferant (4.6); auch Preisanlage und Verträge (4.8) |
 | Unterbrochen | `interrupted` | dokumentierte Unterbrechung der Überlassung läuft (4.3) |
 | Beendet | `completed` | Einsatz regulär zum geplanten Ende abgelaufen (4.3) |
 | Vorzeitig beendet | `terminatedEarly` | Einsatz endet vor dem geplanten Ende (4.3) |
@@ -265,17 +276,18 @@ trägt er einen anderen Namen (4.0, Namenskonvention).
 | In Prüfung (Stundenjournal) | `inApproval` | mindestens ein Freigabeschritt offen (4.4) |
 | Korrigiert | `corrected` | Stundenjournal durch eine genehmigte Korrekturfassung ersetzt (4.4) |
 | Korrekturfassung | `correctionOf` | neues Stundenjournal, das ein genehmigtes ersetzt (3.8, 4.4) |
-| Offen (Periode) | `open` | Abrechnungsperiode nimmt Zeiten und Belege auf (4.5) |
+| Offen (Periode) | `open` | Abrechnungsperiode nimmt Zeiten und Aufstellungen auf (4.5) |
 | Geschlossen (Periode) | `closed` | Abrechnungsperiode abgeschlossen (4.5) |
-| Erstellt | `created` | Abrechnungsbeleg erzeugt, nicht abgegeben (4.5) |
-| In Prüfung (Beleg) | `inReview` | Abrechnungsbeleg wird vor der Freigabe geprüft (4.5) |
-| Freigegeben (Beleg) | `released` | Vier-Augen-Freigabe erfolgt, Beleg abgegeben (4.5) |
-| Beanstandet | `disputed` | Gegenseite widerspricht dem Beleg (4.5) |
-| Bestätigt | `confirmed` | Gegenseite bestätigt den Beleg; nur Einkaufsseite (4.5) |
+| Erstellt | `created` | Abrechnungsaufstellung erzeugt, nicht abgegeben (4.5) |
+| In Prüfung (Aufstellung) | `inReview` | Abrechnungsaufstellung wird vor der Freigabe geprüft (4.5) |
+| Freigegeben (Aufstellung) | `released` | Vier-Augen-Freigabe erfolgt, Aufstellung für beide Parteien sichtbar (4.5) |
+| Beanstandet | `disputed` | Eine Partei widerspricht der Aufstellung (4.5) |
+| Bestätigt | `confirmed` | Der Lieferant hat die Aufstellung als Rechnungsgrundlage bestätigt (4.5) |
+| In Freigabe | `inRelease` | Überlassungsvertrag ist zur Freigabe durch beide Parteien gegeben (4.8) |
 | Onboarding | `onboarding` | Lieferant angelegt, Voraussetzungen unvollständig (4.6) |
 | Gesperrt | `blocked` | Teilnahme des Lieferanten ausgesetzt (4.6) |
 | Inaktiv | `inactive` | Beauftragung des Lieferanten beendet (4.6); auch Kandidat (3.6) |
-| Gekündigt | `terminated` | Rahmenvertrag beendet (3.3); Statusmodell noch nicht geführt (4.0) |
+| Gekündigt | `terminated` | Vertrag vorzeitig beendet (4.8) |
 | Höchstüberlassungsprüfung | `maxDurationCheck` | Prüfung P1 (4.7, 5.1) |
 | Unterbrechungsprüfung | `interruptionResetCheck` | Prüfung P2 (4.7, 5.1) |
 | Equal-Pay-Fristprüfung | `equalPayDeadlineCheck` | Prüfung P3 (4.7, 5.2) |
@@ -360,7 +372,8 @@ Lieferanten.
 
 - Kunden, Lieferanten, Standorte und Kostenstellen anlegen und pflegen
 - Benutzer, Rollen und Mandantenzuordnungen verwalten (Kapitel 3.11)
-- Rahmenverträge, Preislisten und Tarifzuordnungen hinterlegen (Kapitel 3.3)
+- Organisations- und Überlassungsverträge, Preisanlagen und Tarifzuordnungen
+  hinterlegen (Kapitel 3.3)
 - Lieferanten freischalten, sperren und entsperren (Kapitel 4.6)
 - Schwellen, Fristen und Regelverhalten des AÜG-Regelwerks konfigurieren
   (Kapitel 5.5)
@@ -386,7 +399,7 @@ Besetzung → Einsatz → Abrechnung für die ihm zugeordneten Kunden.
   vorlegen, Zu- und Absagen gegenüber dem Lieferanten führen (Kapitel 3.6)
 - Einsätze anlegen, verlängern, beenden (Kapitel 3.7)
 - Stundenjournale überwachen, Korrekturen mit Begründung erfassen (Kapitel 3.8)
-- Abrechnungsbelege erstellen, Beanstandungen klären (Kapitel 3.9)
+- Abrechnungsaufstellungen erstellen, Beanstandungen klären (Kapitel 3.9)
 - AÜG-Prüfergebnisse bearbeiten und eskalieren (Kapitel 5)
 
 **Abgrenzung.** Gegenüber dem MSP-Administrator: keine Stammdaten-, Vertrags-
@@ -413,7 +426,7 @@ fachlich über die vorgeschlagenen Kandidaten.
 **Abgrenzung.** Gegenüber dem Genehmiger: er beantragt, er genehmigt nicht —
 weder Budget noch Zeiten, soweit Kapitel 4 die Freigabe dem Genehmiger
 zuweist. Gegenüber Einkauf/Controlling: keine Sicht auf Konditionen und
-Preislisten. Gegenüber dem MSP-Disponenten: keine Kommunikation mit dem
+Preisanlagen. Gegenüber dem MSP-Disponenten: keine Kommunikation mit dem
 Lieferanten und keine Statusführung des Angebots.
 
 #### Kunde: Genehmiger (`approver`)
@@ -444,9 +457,10 @@ des Volumens auf Kundenseite.
 
 **Typische Aufgaben**
 
-- Rahmenvertrag, Preisliste und Konditionen des eigenen Kunden einsehen
+- Organisationsvertrag, Überlassungsverträge, Preisanlage und Konditionen des
+  eigenen Kunden einsehen
 - Kostenstellen und Standorte des eigenen Kunden pflegen
-- Abrechnungsbelege prüfen und beanstanden (Kapitel 4.5)
+- Abrechnungsaufstellungen prüfen und beanstanden (Kapitel 4.5)
 - Volumen, Laufzeiten und Kennzahlen des eigenen Kunden auswerten
 - Gültigkeitsstatus der AÜG-Erlaubnis der beauftragten Lieferanten verfolgen
   (Kapitel 5.4)
@@ -489,7 +503,7 @@ Stammdaten, Nachweise, Benutzer.
   (Kapitel 5.4)
 - Benutzer und Rollen der eigenen Organisation verwalten, Vertretungen
   einrichten
-- Eigene Angebote, Einsätze und Belege lesend überblicken
+- Eigene Angebote, Einsätze und Abrechnungsaufstellungen lesend überblicken
 
 **Abgrenzung.** Gegenüber dem Lieferantendisponenten: keine operative
 Bearbeitung von Anfragen, Angeboten und Kandidaten. Gegenüber dem
@@ -509,7 +523,7 @@ eingeräumt wird — die eigenen Zeiten.
 - Eigenes Profil einsehen
 
 **Abgrenzung.** Keine Sicht auf andere Leiharbeitnehmer, auf Konditionen,
-Preise, Kundendaten über den eigenen Einsatz hinaus oder auf Abrechnungsbelege.
+Preise, Kundendaten über den eigenen Einsatz hinaus oder auf Abrechnungsaufstellungen.
 Diese Rolle ist nicht vertretbar (Kapitel 2.4). Ohne eigenen Zugang übernimmt
 der Lieferantendisponent alle hier genannten Vorgänge in seinem Namen; die
 übrigen Regeln dieses Kapitels bleiben unverändert.
@@ -547,13 +561,14 @@ Tabelle.
   (Kapitel 6.6).
 - Die Matrix bleibt auf der Objektgranularität von Kapitel 3. Mit der
   Ausarbeitung von Kapitel 3 sind die Zeilen zu 3.2 (AÜG-Erlaubnis), 3.3
-  (Rahmenvertrag, Preisliste, Tarifzuordnung), 3.6 (Personenidentität), 3.8
+  (Verträge, Preisanlage, Tarifzuordnung), 3.6 (Personenidentität), 3.8
   (Stundenjournal, Zeitposition) und 3.11 (Vertretung) verfeinert worden; die
   dort getroffenen Entscheidungen bleiben unverändert.
 - **Unterobjekte teilen die Zeile ihres Hauptobjekts**, wo Kapitel 3 das
   ausdrücklich sagt: Angebotsposition zum Lieferantenangebot, Verlängerung und
-  Unterbrechung zum Einsatz, Freigabeschritt zum Stundenjournal, Belegposition
-  zum Abrechnungsbeleg, Preisposition zur Preisliste.
+  Unterbrechung zum Einsatz, Freigabeschritt zum Stundenjournal,
+  Aufstellungsposition zur Abrechnungsaufstellung, Preisposition zur
+  Preisanlage.
 
 | Objekt (Kap.) | MA | MD | KB | KG | KE | LD | LA | AN |
 |---|---|---|---|---|---|---|---|---|
@@ -562,8 +577,9 @@ Tabelle.
 | Kostenstelle (3.1) | A L Ä X | L | L[2] | L[2] | A[2] L[2] Ä[2] X[2] | – | – | – |
 | Lieferant / Verleiher (3.2) | A L Ä S X | L Ä[1] S[5] | L[6] | – | L[6] | L[7] | L[7] Ä[7] | – |
 | AÜG-Erlaubnis (3.2) | A L Ä S X | L S[34] | – | – | L[36] | L[7] | A[7] L[7] Ä[37] S[20] | – |
-| Rahmenvertrag (3.3) | A L Ä S X | L | – | – | L[2] | L[40] | L[40] | – |
-| Preisliste, Preisposition (3.3) | A L Ä S X | L | – | L[8] | L[2] L[41] | L[9] L[42] | L[9] L[42] | – |
+| Organisationsvertrag (3.3) | A L Ä S X | L | – | – | L[2] | L[40] | L[40] | – |
+| Überlassungsvertrag (3.3) | A L Ä S X | L | – | – | L[2] S[49] | L[49] S[49] | L[49] S[49] | – |
+| Preisanlage, Preisposition (3.3) | A L Ä S X | L | – | L[8] | L[2] L[48] | L[48] | L[48] | – |
 | Tarifzuordnung (3.3) | A L Ä S X | L | – | – | L[2] | L[7] | L[7] | – |
 | Vergleichsentgelt (3.3) | A L Ä X | L | – | L[8] | A[2] L[2] Ä[2] X[2] | – | – | – |
 | Bedarfsanfrage (3.4) | A L Ä S X | A[10] L Ä S | A L[2] Ä[11] S[12] | L[2] S[13] | L[2] | L[14] | – | – |
@@ -575,7 +591,7 @@ Tabelle.
 | Stundenjournal, Freigabeschritt (3.8) | A L Ä S X | A[27] L Ä[28] S | L[2] S[29] | L[2] S[29] | L[2] | A[27] L[7] Ä[28] S[20] | L[7] | A[4] L[4] Ä[4] S[4] |
 | Zeitposition (3.8) | A L Ä X[44] | A[27] L Ä[28] | L[2] | L[2] | L[2] | A[27] L[7] Ä[28] | L[7] | A[4] L[4] Ä[4] |
 | Zuschlagsart (Katalog, 3.8) | A L Ä X | L | – | – | L[2] | L[9] | – | – |
-| Abrechnungsbeleg, Belegposition (3.9) | A L Ä S X | A L S[30] | – | – | L[2] S[31] | L[7] S[32] | L[7] | – |
+| Abrechnungsaufstellung, Aufstellungsposition (3.9) | A L Ä S X | A L S[30] | – | – | L[2] S[31] | L[7] S[32] | L[7] | – |
 | Abrechnungsperiode (3.9) | A L Ä S X | L S[33] | – | – | L[2] | L[7] | L[7] | – |
 | Dokument / Nachweis (3.10) | A L Ä S X | L S[34] | L[35] | – | L[36] | A L[7] Ä[37] | A L[7] Ä[37] X[37] | L[4] |
 | Benutzer, Rollenzuweisung, Mandantenzuordnung, Zuständigkeit (3.11) | A L Ä S X | L[38] | – | – | L[2] | – | A[7] L[7] Ä[7] S[7] X[7] | – |
@@ -594,7 +610,7 @@ Tabelle.
 | [5] | Sperren ja, Entsperren nein; Entsperrung und Reaktivierung nur durch MA (Vier-Augen-Prinzip, Kapitel 2.4). |
 | [6] | Nur Lieferanten mit Beauftragung für den eigenen Kunden. Die Lieferantenidentität wird dem Kunden angezeigt (Frage 11). |
 | [7] | Nur die eigene Lieferantenorganisation. |
-| [8] | Nur die Kostenwirkung des zu genehmigenden Vorgangs, nicht die Preisliste insgesamt. |
+| [8] | Nur die Kostenwirkung des zu genehmigenden Vorgangs, nicht die Preisanlage insgesamt. Nach der Entscheidung zu *Frage 37* ist das im Regelfall **nichts**: der Satz steht vertraglich fest; zu zeigen ist ihm die **Abweichung** im Einzelfall (*Frage 17*). |
 | [9] | Nur die eigenen Konditionen, nie die eines anderen Lieferanten (Kapitel 2.3). |
 | [10] | Anlegen im Auftrag des Kunden, mit Kennzeichnung des Auftraggebers. |
 | [11] | Nur eigene Anfragen bzw. Anfragen des eigenen Fachbereichs und nur im Status Entwurf. |
@@ -616,9 +632,9 @@ Tabelle.
 | [27] | Erfassung im Namen des Leiharbeitnehmers; er hat keinen eigenen Zugang (Frage 4). |
 | [28] | Korrektur nur mit Begründung und Protokolleintrag (Kapitel 3.12); genehmigte Zeiten nur über eine Korrekturfassung (Kapitel 4.4). |
 | [29] | Genehmigen oder ablehnen, und nur die Stufe, die `timesheetApprovalConfig` (3.1) dieser Rolle zuweist. Anzahl und Reihenfolge der Stufen sind Konfiguration je Kunde (4.4); wer das Journal erfasst oder eingereicht hat, entscheidet keine Stufe (2.4, Regel 5). |
-| [30] | Freigabe nicht durch dieselbe Person, die den Beleg erstellt hat (Vier-Augen-Prinzip, Kapitel 2.4). |
-| [31] | Beanstandung; die Statusführung des Belegs bleibt beim Betreiber. |
-| [32] | Bestätigen oder beanstanden. Im Gutschriftverfahren (Entscheidung zu offener Frage 6) legt der Lieferant keinen Beleg an — deshalb trägt die Zeile kein `A`. |
+| [30] | Freigabe nicht durch dieselbe Person, die die Abrechnungsaufstellung erstellt hat (Vier-Augen-Prinzip, Kapitel 2.4). |
+| [31] | Beanstandung; die Statusführung der Aufstellung bleibt beim Betreiber. Eine **Bestätigung** hat der Kunde nicht: seine Prüfliste ist ein Vorlauf, keine Abnahme (4.5.2). |
+| [32] | Bestätigen oder beanstanden. Der Lieferant legt keine Aufstellung an — seine **Rechnung** schreibt er selbst und außerhalb des Systems (1.2); deshalb trägt die Zeile kein `A`. |
 | [33] | Öffnen und Schließen einer Abrechnungsperiode. |
 | [34] | Nachweis anerkennen oder zurückweisen (Kapitel 5.4). |
 | [35] | Nur einsatzbezogene Nachweise zum eigenen Kunden (z. B. Unterweisung, Qualifikation), keine Vertragsunterlagen des Lieferanten. |
@@ -626,13 +642,15 @@ Tabelle.
 | [37] | Nur solange der Nachweis nicht anerkannt ist. |
 | [38] | Nur lesend, zur Zuordnung von Vorgängen; die Rollenvergabe bleibt bei MA bzw. LA. Die kundenseitige Benutzerverwaltung liegt beim Betreiber (Frage 12). |
 | [39] | Nur Einträge zu Objekten der eigenen Organisation bzw. des betreuten Kunden. Audit-Einträge entstehen ausschließlich durch das System und sind für jede Rolle unveränderlich — deshalb trägt die Zeile kein `Ä` und kein `X`. |
-| [40] | Nur der eigene Rahmenvertrag mit dem Betreiber; der Rahmenvertrag eines anderen Mandanten ist nie sichtbar. Für KG entfällt die Zeile, weil [8] ausdrücklich nur die Kostenwirkung des Einzelvorgangs meint. |
-| [41] | Nur die Kundenpreisliste des eigenen Kunden (Betreiber ↔ Kunde). Die Einkaufskonditionen des Betreibers gegenüber Lieferanten sind für Kundenrollen nicht sichtbar. |
-| [42] | Nur die eigene Einkaufspreisliste (Betreiber ↔ eigener Lieferant); die Kundenpreisliste ist nie sichtbar. |
+| [40] | Nur der eigene Organisationsvertrag mit dem Betreiber; der eines anderen Mandanten ist nie sichtbar. Der **Gebührensatz** steht nur im Lieferantenvertrag und ist für Kundenrollen nicht sichtbar (3.3). Für KG entfällt die Zeile, weil [8] ausdrücklich nur die Kostenwirkung des Einzelvorgangs meint. |
+| [41] | **Gegenstandslos (02.12.2026).** Hier stand: „Nur die Kundenpreisliste des eigenen Kunden (Betreiber ↔ Kunde). Die Einkaufskonditionen des Betreibers gegenüber Lieferanten sind für Kundenrollen nicht sichtbar.“ Es gibt keine zwei Preisseiten (1.2); an die Stelle tritt [48]. Die Nummer bleibt, damit ältere Verweise nicht ins Leere zeigen. |
+| [42] | **Gegenstandslos (02.12.2026).** Hier stand: „Nur die eigene Einkaufspreisliste (Betreiber ↔ eigener Lieferant); die Kundenpreisliste ist nie sichtbar.“ Siehe [41] und [48]. |
 | [43] | Zusammenführen und Trennen von Kandidatensätzen derselben Person. Das Objekt ist ausschließlich beim Betreiber geführt; Kunden und Lieferanten sehen es und seine Existenz nicht (Kapitel 2.3, Regel 4). Dass es geführt wird, ist entschieden; der Merkmalssatz ist in 3.6 abschließend festgelegt. |
 | [44] | Die Zeitposition trägt keinen eigenen Status; genehmigt wird das Stundenjournal (Kapitel 4.4). `X` meint das Entfernen einer Position vor der Einreichung; Korrekturen genehmigter Zeiten laufen über eine Korrekturfassung ([28]). |
 | [45] | Nur die eigene Vertretung für eine eigene Rollenzuweisung bei geplanter Abwesenheit (Kapitel 2.4, Regel 7). Unvorhergesehene Abwesenheit richtet der Administrator der eigenen Organisation ein (LA bzw. kundenseitig der Betreiber, Frage 12). Keine Rechteerweiterung, keine Ketten; `Ä` fehlt, weil eine laufende Vertretung beendet (`X`) und neu angelegt wird. Für AN entfällt die Zeile: die Rolle ist nicht vertretbar (Kapitel 2.4, Regel 8). |
 | [46] | Nur die Absage der **eigenen** Einladung (`declined` mit `declineReason`, Kapitel 4.2.1), analog [20]. Keine weitere Statusführung: Annahme, Fristverlängerung und der Fortschritt der Ausschreibung bleiben beim Betreiber. Entscheidung zu *offener Frage 23*. |
+| [48] | Die Preisanlage eines Kunden ist für **beide** Parteien sichtbar: für die Kundenrollen des Kunden und für die Lieferantenrollen jedes Lieferanten mit **aktivem Überlassungsvertrag** bei diesem Kunden — und dort nur die Positionen, die für die eigenen Einsätze gelten können. Es gibt nur **einen** Satz je Qualifikation (3.3): der Verleiher stellt ihn in Rechnung, der Entleiher zahlt ihn, keiner von beiden darf ihn erst auf der Rechnung erfahren. Preisanlagen **anderer** Kunden bleiben unsichtbar (2.3). Ersetzt [41] und [42]. |
+| [49] | Der Überlassungsvertrag ist der Vertrag der **beiden Parteien**, nicht der des Betreibers: `KE` und `LD`/`LA` lesen jeder den eigenen Vertrag (nie den eines anderen Mandanten) und tragen die **eigene Freigabe** — den einen Statuswechsel, den 4.8 ihnen zuweist. Anlegen, ändern und kündigen bleibt beim Betreiber (`MA`), weil er das Verfahren organisiert und die Preisanlage führt. |
 | [47] | Nur Benachrichtigungen, die an eine Rollenzuweisung des Zugreifenden gerichtet sind (Rolle **und** Mandant, Kapitel 3.14). Eine Benachrichtigung trägt keine eigene Entscheidung; sie wird gelesen und sonst nichts — deshalb trägt die Zeile kein `A`, kein `Ä`, kein `S` und kein `X`, auch nicht für MA. Für MA entfällt die Fußnote: er sieht das Benachrichtigungsaufkommen des Betriebs, wie er das Protokoll sieht ([39]). |
 
 ### 2.3 Sichtbarkeitsregeln
@@ -688,8 +706,9 @@ Daraus folgen Regeln, die über die reine Objektsichtbarkeit hinausgehen:
 #### Zwischen Kunden eines MSP
 
 Ein Kunde sieht ausschließlich seine eigene Organisation. Nicht sichtbar sind
-Bedarfe, Ausschreibungen, Kandidaten, Einsätze, Stundenjournale, Belege,
-Konditionen, Preislisten und Kennzahlen anderer Kunden — einschließlich der
+Bedarfe, Ausschreibungen, Kandidaten, Einsätze, Stundenjournale,
+Abrechnungsaufstellungen, Konditionen, Preisanlagen und Kennzahlen anderer
+Kunden — einschließlich der
 Information, **dass** ein anderer Kunde existiert, soweit sie nicht ohnehin
 bekannt ist.
 
@@ -727,7 +746,7 @@ keine Lücke. Er ist dabei an drei Bedingungen gebunden:
 Auch ohne eigenen Zugang (Frage 4)
 gilt: ein Leiharbeitnehmer sieht nur die eigenen Daten — eigenen Einsatz,
 eigene Zeiten, eigene Nachweise, eigenes Profil. Nie sichtbar sind andere
-Leiharbeitnehmer, Konditionen, Preise, Abrechnungsbelege und Kundendaten über
+Leiharbeitnehmer, Konditionen, Preise, Abrechnungsaufstellungen und Kundendaten über
 den eigenen Einsatz hinaus. Ohne eigenen Zugang entfällt die Regel nicht, sie
 betrifft dann die Auskunft an den Leiharbeitnehmer über andere Wege
 (Kapitel 6.7).
@@ -764,7 +783,7 @@ eine andere Person. Sie löst Abwesenheit, nicht fehlende Zuständigkeit.
 4. **Keine Vertretungsketten.** Ein Vertreter kann keinen Untervertreter
    bestimmen.
 5. **Vier-Augen-Prinzip bleibt.** Wer einen Vorgang erstellt hat, darf ihn auch
-   als Vertreter nicht freigeben. Das betrifft insbesondere Abrechnungsbelege
+   als Vertreter nicht freigeben. Das betrifft insbesondere Abrechnungsaufstellungen
    (Fußnote [30] in Kapitel 2.2) und die Entsperrung eines Lieferanten
    (Fußnote [5]).
 6. **Sichtbarer Vertretungsvermerk.** Jede Handlung in Vertretung trägt die
@@ -811,7 +830,7 @@ ist, an eine weitere Stelle. Sie ändert ihn nicht.
 6. **Stufenabstand.** Die **erste** Stufe entsteht mit dem Befund. Jede
    weitere folgt, wenn seit dem Befund ein **Stufenabstand** verstrichen ist.
    Er gilt **je Anlass** — eine Rückmeldung zu einem Profil drängt anders als
-   die Prüfung eines Abrechnungsbelegs — und ist wie jeder Fristwert je Kunde
+   die Prüfung einer Abrechnungsaufstellung — und ist wie jeder Fristwert je Kunde
    konfigurierbar (Regel 5); die Vorbelegungen stehen in 4.0. Die Stufen sind
    **kumulativ**: die höhere Stelle tritt hinzu, die zuständige bleibt
    adressiert, denn sie ist es, die entscheiden muss. Mehr Stufen als die
@@ -832,7 +851,7 @@ ist, an eine weitere Stelle. Sie ändert ihn nicht.
 | AÜG-Erlaubnis läuft ab oder Nachweis fehlt | LA | LD → MD → MA | 5.4 |
 | Warnschwelle Höchstüberlassungsdauer erreicht | MD | MA, zusätzlich Information an KB | 5.1 |
 | Equal-Pay-Frist erreicht, Vergleichsentgelt fehlt | MD | MA, zusätzlich Information an KE | 5.2 |
-| Abrechnungsbeleg beanstandet und nicht geklärt | MD | MA | 4.5 |
+| Abrechnungsaufstellung beanstandet und nicht geklärt | MD | MA | 4.5 |
 | AÜG-Sperre blockiert einen Vorgang | MD | MA | 5.5, offene Frage 10 |
 | Nächtlicher Lauf ausgeblieben | MD | MA | 5.5.1 |
 
@@ -875,7 +894,8 @@ Attributtabellen nicht wiederholt.
 
 1. **Geldbeträge** werden als Dezimalwert mit Währung geführt (`currency`,
    ISO 4217; im Prototyp `EUR`). Rundungs- und Nachkommaregeln gehören zu
-   Kapitel 3.9 und sind dort je Belegart zu entscheiden.
+   Kapitel 3.9 und sind dort für die Abrechnungsaufstellung entschieden
+   (*Frage 53*).
 2. **Gültigkeitszeiträume** werden als `validFrom` / `validTo` geführt, halb
    offen: `validTo` leer heißt unbefristet. Stammdaten werden nicht
    überschrieben, wenn sich der Wert mit Wirkung für die Zukunft ändert —
@@ -1004,7 +1024,7 @@ Standorte nur im Umfang der eigenen Beauftragung (Fußnote [3]).
 #### Kostenstelle (`costCenter`)
 
 **Zweck.** Die kaufmännische Zuordnung eines Bedarfs, Einsatzes oder einer
-Belegposition innerhalb der Kundenorganisation. **Abgrenzung:** sie ist eine
+Aufstellungsposition innerhalb der Kundenorganisation. **Abgrenzung:** sie ist eine
 interne Zuordnung des Kunden und für Lieferanten **nie** sichtbar
 (Fußnote [14] in 2.2).
 
@@ -1022,7 +1042,7 @@ interne Zuordnung des Kunden und für Lieferanten **nie** sichtbar
 **Mandant und Eigentümer.** Kundenmandant; Pflege durch `KE` und `MA`.
 
 **Beziehungen.** 1 Kostenstelle : n Bedarfsanfragen · 1 Kostenstelle :
-n Einsätze · 1 Kostenstelle : n Belegpositionen (3.9) · 1 Kostenstelle :
+n Einsätze · 1 Kostenstelle : n Aufstellungspositionen (3.9) · 1 Kostenstelle :
 n Zeitpositionen bei abweichender Zuordnung (3.8).
 
 **Statusmodell.** Keines in Kapitel 4.
@@ -1115,28 +1135,50 @@ Bearbeitungsvermerken (`verifiedBy`).
 
 #### Vertragsrahmen
 
-Der Vertragsrahmen eines Lieferanten besteht aus Rahmenvertrag, Preisliste und
-Tarifzuordnung und ist in **3.3** beschrieben, weil er für Kunden und
-Lieferanten dieselbe Struktur hat.
+Der Vertragsrahmen eines Lieferanten besteht aus dem Organisationsvertrag mit
+dem Betreiber, dem Überlassungsvertrag mit **jedem** Kunden, bei dem er
+überlässt, und der Tarifzuordnung. Beschrieben ist er in **3.3**, weil die
+Objekte für Kunden und Lieferanten dieselben sind. Die **Preisanlage** steht
+nicht hier: sie hängt am Kunden und gilt für alle seine Lieferanten gleich
+(3.3).
 
-### 3.3 Rahmenvertrag, Preisliste / Konditionen, Tarifzuordnung, Vergleichsentgelt
+### 3.3 Verträge, Preisanlage, Tarifzuordnung, Vergleichsentgelt
 
-#### Rahmenvertrag (`masterAgreement`)
+**Drei Vertragsstrecken, zwei Objekte.** 1.2 nennt drei Strecken: den
+Organisationsvertrag des Betreibers mit dem Kunden, den mit dem Lieferanten und
+den **Arbeitnehmerüberlassungsvertrag** zwischen Kunde und Lieferant. Die beiden
+Organisationsverträge haben denselben Feldsatz und sind **ein** Objekt
+(`masterAgreement`, unterschieden durch `agreementType`). Der
+Überlassungsvertrag ist ein **eigenes** Objekt (`temporaryWorkAgreement`): andere
+Parteien, anderer Feldsatz (§ 12 AÜG), andere Freigabe — und fachlich das
+Gegenteil, nämlich der Vertrag, aus dem überlassen wird.
+
+**Wo die Preise stehen** *(Entscheidung zu Frage 62, 03.12.2026)*. Der
+Verrechnungssatz je Qualifikation gilt **für alle Lieferanten eines Kunden
+gleich** (*Frage 37*). Geführt wird er deshalb **einmal je Kunde** — in der
+**Preisanlage**, der „Anlage 1" zum Kundenvertrag — und nicht je Lieferant. Jeder
+Überlassungsvertrag **nimmt die jeweils gültige Preisanlage seines Kunden in
+Bezug**; eine eigene Preisangabe trägt er nicht. Eine Pflege je
+Kunde-Lieferant-Paar würde genau das möglich machen, was ausgeschlossen ist:
+zwei Lieferanten desselben Kunden mit verschiedenen Sätzen für dieselbe
+Qualifikation.
+
+#### Organisationsvertrag (`masterAgreement`)
 
 **Zweck.** Die vertragliche Grundlage zwischen dem Betreiber und **einem**
-anderen Mandanten — der **Organisationsvertrag** (1.2). **Abgrenzung:** Er ist
-**nicht** der Vertrag, aus dem überlassen wird. Das ist der
-Arbeitnehmerüberlassungsvertrag zwischen Kunde und Lieferant; er trägt die
-Verrechnungssätze und die Zuschläge und ist damit der maßgebliche Vertrag (1.2).
+anderen Mandanten: die Beauftragung des Betreibers durch den Kunden bzw. die
+Teilnahme des Lieferanten am Verfahren und die Grundlage seiner Gebühr (1.2).
+**Abgrenzung:** Er ist **nicht** der Vertrag, aus dem überlassen wird, und er
+trägt **nicht** die Verrechnungssätze. Beides gehört zum Überlassungsvertrag
+bzw. zur Preisanlage des Kunden.
 
 > **Korrektur (02.12.2026).** Hier stand: „Ein Direktvertrag zwischen Kunde und
 > Lieferant ist **nicht** vorgesehen." Das stellte das Modell auf den Kopf — der
 > Vertrag zwischen Entleiher und Verleiher ist der **wichtigste**, und das
 > Verhältnis zwischen beiden soll über das System geregelt werden (fachliche
-> Prüfung, 02.12.2026). Der Feldsatz des AÜV und die Verlagerung der Preisanlage
-> auf ihn sind eine eigene Arbeitseinheit und stehen als *Frage 62* in
-> Kapitel 7; bis dahin hängen die Preislisten unten noch am
-> Organisationsvertrag.
+> Prüfung, 02.12.2026). Mit *Frage 62* ist er als eigenes Objekt unten
+> spezifiziert; die Preisanlage hängt nicht mehr an diesem Vertrag, sondern am
+> Kunden.
 
 | Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
 |---|---|---|---|---|
@@ -1145,88 +1187,188 @@ Verrechnungssätze und die Zuschläge und ist damit der maßgebliche Vertrag (1.
 | Gegenpartei | `counterpartyRef` | Verweis auf `customer` oder `supplier` | Pflicht | genau eine |
 | Laufzeit | `validFrom` / `validTo` | Zeitraum | `validFrom` Pflicht | `validTo` leer = unbefristet |
 | Kündigungsfrist | `noticePeriodDays` | Ganzzahl, Tage | optional | |
-| Zahlungsziel | `paymentTermsDays` | Ganzzahl, Tage | optional | kaufmännische Angabe, keine Zahlungsabwicklung (1.4) |
+| Zahlungsziel | `paymentTermsDays` | Ganzzahl, Tage | optional | kaufmännische Angabe zur **Gebührenrechnung**, keine Zahlungsabwicklung (1.4); das Zahlungsziel der Überlassungsrechnung steht im Überlassungsvertrag |
+| Gebührensatz | `feeRatePercent` | Prozentsatz | Pflicht bei `supplierAgreement` | Anteil der abgerechneten Nettosumme, den der Betreiber erhält (1.2); vorbelegt mit 3 %. **Konfiguration, kein Festwert im Code** — der Satz ist je Lieferant vereinbar |
 | Vertragsunterlage | `documentRefs` | Liste von Verweisen (3.10) | optional | Nachweisart `agreementDocument` |
-| Vertragsstatus | `status` | `draft`, `active`, `expired`, `terminated` | Pflicht | siehe Hinweis unten |
+| Vertragsstatus | `status` | `draft`, `active`, `expired`, `terminated` | Pflicht | → 4.8 |
 | Fremdsystemkennung | `externalReference` | Text | optional | Kennung im Fremdsystem; im Prototyp keine Anbindung an ERP oder HR4YOU (Frage 7) |
 
-**Mandant und Eigentümer.** Der Rahmenvertrag gehört dem **Betreiber**
+**Mandant und Eigentümer.** Der Organisationsvertrag gehört dem **Betreiber**
 (`tenantType = operator`) und ist der Gegenpartei zugeordnet. Pflege nur durch
 `MA`; `KE` liest den eigenen Kundenvertrag, `LD`/`LA` den eigenen
-Lieferantenvertrag ([40]).
+Lieferantenvertrag ([40]). **Der Gebührensatz ist für Kundenrollen nicht
+sichtbar:** er steht im Lieferantenvertrag, und was der Betreiber mit dem
+Lieferanten vereinbart, gehört nicht in die Kundensicht.
 
-**Beziehungen.** 1 Rahmenvertrag : n Preislisten · 1 Rahmenvertrag :
-n Dokumente · n Rahmenverträge : 1 Gegenpartei (zeitlich aufeinanderfolgend
-oder nach Leistungsart getrennt).
+**Beziehungen.** 1 Kundenvertrag : n Preisanlagen · 1 Organisationsvertrag :
+n Dokumente · n Organisationsverträge : 1 Gegenpartei (zeitlich
+aufeinanderfolgend oder nach Leistungsart getrennt). **Keine** Beziehung zum
+Überlassungsvertrag: der entsteht zwischen Kunde und Lieferant und setzt beide
+Organisationsverträge voraus, ohne auf sie zu verweisen (4.8).
 
-**Statusmodell.** Kapitel 4 führt heute **kein** Modell für den Rahmenvertrag.
-Die vier oben genannten Werte sind der fachlich benötigte Mindestumfang; ein
-vollständiges Modell mit Übergängen und auslösenden Rollen gehört nach
-Kapitel 4 und ist dort nachzutragen.
+**Statusmodell.** → **4.8**.
 
 **Datenkategorie (→ 6.3).** Keine personenbezogenen Daten.
 
-#### Preisliste (`rateCard`) und Preisposition (`rateCardItem`)
+#### Überlassungsvertrag (`temporaryWorkAgreement`) — der AÜV
 
-**Zweck.** Die Konditionen zu einem Rahmenvertrag: Verrechnungssätze je
-Qualifikation und Zuschlagssätze je Zuschlagsart. **Abgrenzung:** Die Preisliste
-sagt, *was ein Satz kostet*; was tatsächlich abgerechnet wird, entsteht aus den
-Zeiten (3.8) und steht im Beleg (3.9).
+**Zweck.** Der Vertrag, aus dem überlassen wird: zwischen **einem** Kunden
+(Entleiher) und **einem** Lieferanten (Verleiher), geschlossen für alle
+Überlassungen dieses Paares (§ 12 AÜG). Er ist dreierlei zugleich:
 
-**Die Seitentrennung ist wesentlich:** eine Preisliste ist entweder
-**Einkaufspreisliste** (Betreiber ↔ Lieferant) oder **Kundenpreisliste**
-(Betreiber ↔ Kunde). Kundenrollen sehen nie die Einkaufsseite, Lieferantenrollen
-nie die Kundenseite (Fußnoten [41] und [42] in 2.2). Die Differenz ist die
-Marge des Betreibers und für beide Gegenseiten unsichtbar.
+1. die **Beauftragung** im Sinne von 2.2 und 2.3 — ohne ihn keine Einladung zu
+   einer Ausschreibung (Entscheidung zu *Frage 36*);
+2. die **Kennzeichnung** der Überlassung als Arbeitnehmerüberlassung, auf die
+   sich Kriterium K1 in 5.3.3 stützt (§ 1 Abs. 1 Satz 5 AÜG);
+3. die Grundlage der **Abrechnung** zwischen den beiden Parteien (3.9).
 
-**Preisliste**
+**Abgrenzung:** Er regelt das Verhältnis der Parteien, nicht den einzelnen
+Einsatz. Die **Person** wird nicht hier benannt, sondern im Einsatz (3.7) — das
+ist die Konkretisierung nach § 1 Abs. 1 Satz 6 AÜG, und sie ist der Grund, warum
+ein Rahmen allein nicht genügt.
 
 | Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
 |---|---|---|---|---|
-| Preislistennummer | `rateCardNumber` | Text | Pflicht | |
-| Rahmenvertrag | `masterAgreementRef` | Verweis | Pflicht | bestimmt die Gegenpartei |
-| Seite | `rateCardScope` | `supplierRateCard`, `customerRateCard` | Pflicht | muss zur Vertragsart passen |
-| Laufzeit | `validFrom` / `validTo` | Zeitraum | `validFrom` Pflicht | Preisrunden erzeugen neue Listen, keine Änderung der alten |
+| Vertragsnummer | `agreementNumber` | Text, betreiberweit eindeutig | Pflicht | |
+| Kunde (Entleiher) | `customerRef` | Verweis (3.1) | Pflicht | |
+| Lieferant (Verleiher) | `supplierRef` | Verweis (3.2) | Pflicht | |
+| Laufzeit | `validFrom` / `validTo` | Zeitraum | `validFrom` Pflicht | `validTo` leer = unbefristet |
+| Bezeichnung als Arbeitnehmerüberlassung | `designatedAsTemporaryWork` | Wahrheitswert | Pflicht, **muss gesetzt sein** | § 1 Abs. 1 Satz 5 AÜG. Ohne sie ist der Vertrag nicht freigebbar (4.8) und K1 nicht erfüllt (5.3.3) — das Feld ist kein Haken, sondern die Bestätigung, dass der Vertragstext die Überlassung ausdrücklich so bezeichnet |
+| Erlaubniserklärung des Verleihers | `permitDeclaredRef` | Verweis auf `supplierPermit` (3.2) | Pflicht | § 12 Abs. 1 Satz 2 AÜG — der Verleiher erklärt in der Urkunde, dass er die Erlaubnis besitzt. Der Verweis bindet die Erklärung an den geführten Erlaubnissatz, damit P9 (5.4) sie prüfen kann statt sie zu glauben |
+| Tätigkeitsmerkmale | `activityRequirements` | Text | Pflicht | § 12 Abs. 1 Satz 3 AÜG — Angabe des **Entleihers**: besondere Merkmale der vorgesehenen Tätigkeit |
+| Erforderliche Qualifikation | `requiredQualification` | Katalogwert | Pflicht | dito; derselbe Katalog wie `qualificationLevel` in 3.4, 3.7 und in der Preisanlage |
+| Wesentliche Arbeitsbedingungen | `essentialWorkingConditions` | Text | Pflicht | dito, **einschließlich Arbeitsentgelt** eines vergleichbaren Arbeitnehmers des Entleihers; der Betrag kommt aus dem Vergleichsentgelt (unten) |
+| Angaben zum Arbeitsschutz | `safetyConditionsNote` | Text | Pflicht | § 12 Abs. 2 AÜG — Besonderheiten der Tätigkeit und die dafür erforderliche Qualifikation der Arbeitsschutzunterweisung |
+| Zuschlagsvereinbarung | `premiumTerms` | Text | optional | die Zuschläge sind im Vertrag vereinbart (fachliche Prüfung, 02.12.2026); **maschinenlesbar** stehen sie in der Preisanlage |
+| Stundenrundung | `hourRoundingUnit` / `hourRoundingMode` / `hourRoundingLevel` | Katalogwerte | Pflicht | Entscheidung zu *Frage 48*: vorbelegt Viertelstunde, kaufmännisch, je Kalendertag. Wirkt nur bei Erfassungsart `actualMinutes` (3.8) — bei `shiftSchedule` sind die Stunden die Sollzeiten des Zeitmodells |
+| Zahlungsziel | `paymentTermsDays` | Ganzzahl, Tage | optional | Zahlungsziel der Rechnung des Verleihers an den Entleiher; keine Zahlungsabwicklung (1.4) |
+| Kündigungsfrist | `noticePeriodDays` | Ganzzahl, Tage | optional | |
+| Vertragsunterlage | `documentRefs` | Liste von Verweisen (3.10) | optional | Nachweisart `agreementDocument`; hier liegt die Urkunde, falls sie außerhalb des Systems geführt wird |
+| Freigabe Kunde | `customerReleasedAt` / `customerReleasedById` | Zeitpunkt / Verweis auf `user` | Pflicht ab Freigabe | `KE` ([49]) |
+| Freigabe Lieferant | `supplierReleasedAt` / `supplierReleasedById` | Zeitpunkt / Verweis auf `user` | Pflicht ab Freigabe | `LD` oder `LA` ([49]) |
+| Kündigung | `terminatedAt` / `terminatedById` / `terminationReason` | Zeitpunkt / Verweis auf `user` / Text | Pflicht bei Kündigung | |
+| Kündigung beantragt von | `terminationRequestedByRef` | Verweis auf `customer` oder `supplier` | Pflicht bei Kündigung | **welche Partei** gekündigt hat; erfasst wird die Kündigung vom Betreiber, wie die Beendigung eines Einsatzes (3.7, *Frage 39*) |
+| Status | `status` | siehe 4.8 | Pflicht | |
+| Fremdsystemkennung | `externalReference` | Text | optional | |
+
+**Rundung umgezogen.** Die Entscheidung zu *Frage 48* hatte Einheit und Richtung
+der Stundenrundung „am Rahmenvertrag" verortet — geschrieben, als es nur
+Organisationsverträge gab. Die Rundung hat unmittelbare Geldwirkung **zwischen
+Entleiher und Verleiher**; sie gehört in deren Vertrag. Die Entscheidung selbst
+(Viertelstunde, kaufmännisch, je Tag) ist unverändert, nur ihr Ort ist richtig
+gestellt.
+
+**Textform.** § 12 Abs. 1 Satz 1 AÜG verlangt für den Vertrag Textform
+(Schriftform bis zum Bürokratieentlastungsgesetz IV). Ob die Freigabe beider
+Parteien im System dieser Form genügt oder daneben eine Urkunde außerhalb zu
+führen ist, ist **juristisch zu klären** (*Frage 64*) — nicht hier zu raten. Der
+Feldsatz trägt beide Fälle: `documentRefs` nimmt die Urkunde auf, die
+Freigabevermerke bleiben davon unberührt.
+
+**Mandant und Eigentümer.** Der Vertrag gehört dem **Betreibermandanten**: `MA`
+legt ihn an, pflegt und kündigt ihn, weil der Betreiber das Verfahren
+organisiert und die Preisanlage führt. **Wirksam** wird er aber erst mit der
+Freigabe **beider Parteien** ([49]) — es ist ihr Vertrag, nicht der des
+Betreibers. Das ist die Antwort auf das „vermutlich der Betreiber" in *Frage 62*:
+anlegen ja, in Kraft setzen nein.
+
+**Beziehungen.** 1 Kunde : n Überlassungsverträge (je Lieferant einer gültig,
+zeitlich aufeinanderfolgend) · 1 Lieferant : n Überlassungsverträge ·
+1 Überlassungsvertrag : n Einsätze (3.7) · 1 Überlassungsvertrag :
+n Abrechnungsaufstellungen (3.9) · 1 Überlassungsvertrag : n Dokumente (3.10).
+
+**Statusmodell.** → **4.8** (Entwurf → freigegeben durch beide Parteien → aktiv
+→ abgelaufen oder gekündigt).
+
+**Datenkategorie (→ 6.3).** Keine personenbezogenen Daten der
+Leiharbeitnehmer. `essentialWorkingConditions` enthält **Entgeltangaben zur
+Stammbelegschaft des Entleihers** — und zwar sichtbar für den Verleiher, weil
+§ 12 Abs. 1 Satz 3 AÜG genau das verlangt. Das ist kein Bruch der engen
+Zugriffsregel beim Vergleichsentgelt (unten): verdeckt bleibt das *Entgeltgefüge
+insgesamt*, offengelegt wird der Wert zur vereinbarten Tätigkeit.
+
+#### Preisanlage (`rateCard`) und Preisposition (`rateCardItem`)
+
+**Zweck.** Die „Anlage 1" zum Kundenvertrag: der Verrechnungssatz je
+Qualifikation und die Zuschlagssätze je Zuschlagsart, gültig **ab einem
+Stichtag** für alle Lieferanten dieses Kunden. **Abgrenzung:** Die Preisanlage
+sagt, *was ein Satz kostet*; was tatsächlich abgerechnet wird, entsteht aus den
+Zeiten (3.8) und steht in der Abrechnungsaufstellung (3.9).
+
+> **Die Seitentrennung ist entfallen (02.12.2026).** Hier stand: „Die
+> Seitentrennung ist wesentlich: eine Preisliste ist entweder
+> **Einkaufspreisliste** (Betreiber ↔ Lieferant) oder **Kundenpreisliste**
+> (Betreiber ↔ Kunde). … Die Differenz ist die Marge des Betreibers und für beide
+> Gegenseiten unsichtbar." Es gibt keine Marge und keine zwei Seiten (1.2) — es
+> gibt **einen** Satz, den beide Parteien kennen müssen, weil der Verleiher ihn
+> in Rechnung stellt und der Entleiher ihn zahlt. Die Fußnoten [41] und [42] in
+> 2.2 sind gegenstandslos; an ihre Stelle tritt [48].
+
+**Eine Preisrunde erzeugt eine neue Anlage** und ändert die alte nicht. Die neue
+Anlage gilt **ab ihrem `validFrom` für alle Einsätze**, auch für laufende
+(fachliche Prüfung, 02.12.2026: „eine Preisänderung gilt ab dem vereinbarten
+Zeitpunkt für alle Einsätze"). Maßgeblich für einen Leistungstag ist die Anlage,
+die **an diesem Tag** gültig war; eine abgeschlossene Periode rechnet damit
+weiter mit dem Satz ihrer Zeit, ohne dass irgendwo ein Preis konserviert wird.
+Daraus folgt unmittelbar: **der Einsatz speichert keinen Satz**, sondern seine
+Qualifikationsstufe (3.7), und der Satz wird je Leistungstag aufgelöst (3.9).
+
+Unveränderte Zuschlagssätze werden in die neue Anlage **übernommen**, nicht aus
+der alten gelesen. Jede Anlage ist damit für sich lesbar — was eine
+Vertragsanlage sein muss, denn sie wird als Dokument ausgetauscht, nicht als
+Datenbanksicht.
+
+**Preisanlage**
+
+| Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
+|---|---|---|---|---|
+| Anlagennummer | `rateCardNumber` | Text | Pflicht | z. B. „Anlage 1, Fassung 2026-03" |
+| Kundenvertrag | `masterAgreementRef` | Verweis | Pflicht | muss `agreementType = customerAgreement` sein — eine Preisanlage zu einem Lieferantenvertrag ist ein Datenfehler |
+| Gilt ab / bis | `validFrom` / `validTo` | Zeitraum | `validFrom` Pflicht | `validTo` wird gesetzt, wenn eine Nachfolgeanlage beginnt; **je Kunde ist an einem Tag genau eine Anlage gültig** |
 | Währung | `currency` | ISO 4217 | Pflicht | Prototyp `EUR` |
-| Status | `status` | `draft`, `active`, `expired` | Pflicht | kein Modell in Kapitel 4; nachzutragen wie beim Rahmenvertrag |
+| Status | `status` | `draft`, `active`, `expired` | Pflicht | → 4.8 |
 
 **Preisposition**
 
 | Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
 |---|---|---|---|---|
-| Preisliste | `rateCardRef` | Verweis | Pflicht | |
+| Preisanlage | `rateCardRef` | Verweis | Pflicht | |
 | Positionsart | `itemType` | `baseRate`, `premiumRate` | Pflicht | trennt Grundsatz von Zuschlagssatz |
-| Qualifikationsstufe | `qualificationLevel` | Katalogwert | Pflicht bei `baseRate` | |
+| Qualifikationsstufe | `qualificationLevel` | Katalogwert | Pflicht bei `baseRate` | je Anlage, Stufe und Standort **höchstens eine** Position — sonst ist der Satz nicht eindeutig auflösbar |
 | Tätigkeit | `activityDescription` | Text | optional | engere Fassung als die Qualifikationsstufe |
-| Standort | `siteRef` | Verweis (3.1) | optional | standortabhängige Sätze |
+| Standort | `siteRef` | Verweis (3.1) | optional | standortabhängige Sätze; leer = gilt für alle Standorte des Kunden |
 | Zuschlagsart | `premiumTypeRef` | Verweis (3.8) | Pflicht bei `premiumRate` | |
-| Verrechnungssatz | `hourlyRate` | Betrag je Stunde | Pflicht bei `baseRate` | |
+| Verrechnungssatz | `hourlyRate` | Betrag je Stunde, vier Nachkommastellen | Pflicht bei `baseRate` | der **eine** Satz, für beide Parteien sichtbar ([48]) |
 | Zuschlagswert | `premiumValue` | Prozentsatz oder Betrag | Pflicht bei `premiumRate` | Berechnungsart kommt aus der Zuschlagsart |
-| Mindestabrechnung | `minimumHours` | Dezimalzahl | **entfällt** | es gibt keine Mindestabrechnung (Entscheidung zu *Frage 54*); das Feld wird nicht angewandt und mit dem Umbau (*Frage 62*) entfernt |
-| Laufzeit | `validFrom` / `validTo` | Zeitraum | optional | abweichend von der Preisliste |
 
-**Mandant und Eigentümer.** Betreibermandant, über den Rahmenvertrag der
-Gegenpartei zugeordnet. Pflege nur durch `MA`.
+**Entfallene Felder.** `rateCardScope` (die Seite) — es gibt keine zwei Seiten.
+`minimumHours` (Mindestabrechnung) — es gibt keine, der Entleiher zahlt nur
+geleistete Stunden (Entscheidung zu *Frage 54*). Die **positionsbezogene
+Laufzeit** — sie würde die Regel „je Kunde an einem Tag genau eine gültige
+Anlage" aushöhlen; eine abweichend befristete Kondition ist eine eigene Anlage.
 
-**Beziehungen.** 1 Preisliste : n Preispositionen · 1 Preisposition :
-n Einsätze (als vereinbarter Satz, 3.7) · 1 Zuschlagsart : n Preispositionen.
+**Mandant und Eigentümer.** Betreibermandant, über den Kundenvertrag dem Kunden
+zugeordnet. Pflege nur durch `MA`; sichtbar für beide Parteien ([48]).
 
-**Statusmodell.** Keines in Kapitel 4 (siehe oben).
+**Beziehungen.** 1 Preisanlage : n Preispositionen · 1 Kundenvertrag :
+n Preisanlagen (zeitlich aufeinanderfolgend) · 1 Zuschlagsart :
+n Preispositionen · 1 Preisposition : n Aufstellungspositionen (3.9, als
+Herkunft des Einzelpreises). **Keine** Beziehung Preisposition : Einsatz — der
+Einsatz verweist bewusst nicht auf einen Preis (oben).
+
+**Statusmodell.** → **4.8**.
 
 **Datenkategorie (→ 6.3).** Keine personenbezogenen Daten.
 
-> *(Frage 17, neu gefasst am 02.12.2026)* Der Verrechnungssatz je
-> Qualifikation steht **vertraglich fest** und gilt für alle Lieferanten (1.2).
-> Ein abweichender Satz ist im Einzelfall **zulässig** — mit Pflichtbegründung,
+> *(Frage 17, Stand 03.12.2026)* Der Verrechnungssatz je Qualifikation steht
+> **vertraglich fest** und gilt für alle Lieferanten des Kunden. Ein abweichender
+> Satz ist im Einzelfall **zulässig** — nur **nach oben**, mit Pflichtbegründung,
 > protokolliert (3.12) und genehmigt von **beiden Seiten**: dem Genehmiger des
-> Kunden, weil er ihn zahlt, und dem Betreiberadministrator. Der Einsatz (3.7)
-> verweist mit `agreedRateCardItemRef` auf eine Preisposition und führt daneben
-> `agreedHourlyRate` und `rateDeviationReason`; Felder für die beiden
-> Genehmigungen fehlen noch.
->
-> *Zuvor stand hier: „Der Kunde genehmigt die Abweichung nicht mit — die
-> Kondition ist zwischen Betreiber und Gegenpartei vereinbart." Das folgte dem
-> Modell mit Ein- und Verkaufsseite und ist mit 1.2 entfallen.*
+> Kunden, weil er ihn zahlt, und dem Betreiberadministrator. Die Felder dafür
+> stehen jetzt am Einsatz (3.7): `agreedHourlyRate`, `rateDeviationReason` und
+> die beiden Genehmigungsvermerke. Was mit einer genehmigten Abweichung
+> geschieht, wenn eine Preisrunde den Regelsatz **über** sie hinaushebt, ist
+> *Frage 63*.
 
 #### Tarifzuordnung (`collectiveAgreementAssignment`)
 
@@ -1441,9 +1583,9 @@ nachreichbar sein.
 | Angebot | `supplierOfferRef` | Verweis | Pflicht | |
 | Qualifikationsstufe | `qualificationLevel` | Katalogwert | Pflicht | |
 | Anzahl | `headcount` | Ganzzahl ≥ 1 | Pflicht | |
-| Verrechnungssatz | `hourlyRate` | Betrag je Stunde | Pflicht | Einkaufsseite |
-| Preisposition | `rateCardItemRef` | Verweis (3.3) | optional | gesetzt, wenn der Satz aus der Einkaufspreisliste kommt |
-| Abweichungsgrund | `rateDeviationReason` | Text | Pflicht bei Abweichung von der Preisliste | genehmigt `MA` (Frage 17) |
+| Verrechnungssatz | `hourlyRate` | Betrag je Stunde | Pflicht | der Satz der am Angebotstag gültigen Preisanlage des Kunden (3.3) — **vorbelegt, nicht frei gewählt**: der Preis steht vertraglich fest, das Angebot bietet Verfügbarkeit und Kandidaten an |
+| Preisposition | `rateCardItemRef` | Verweis (3.3) | Pflicht | die Position, aus der der Satz kommt |
+| Abweichungsgrund | `rateDeviationReason` | Text | Pflicht bei Abweichung | eine Abweichung ist nur **nach oben** möglich und im Angebot nur eine **Anfrage** (*Frage 37*: „In Einzelfällen können höhere Preise angefragt werden"); genehmigt wird sie erst am Einsatz, von beiden Seiten (*Frage 17*, 3.7) |
 | Zuschläge | `premiumRates` | Liste (Zuschlagsart, Wert) | optional | Zuschlagsarten aus 3.8 |
 
 **Mandant und Eigentümer.** Lieferantenmandant. Der `LD` legt an, ändert bis
@@ -1634,10 +1776,12 @@ Standort. Mehrere Köpfe einer Anfrage ergeben mehrere Einsätze.
 | Tatsächlicher Beginn / Ende | `actualStartDate` / `actualEndDate` | Datum | optional | |
 | Wochenstunden | `weeklyHours` | Dezimalzahl | Pflicht | |
 | Schichtmodell | `shiftModel` | Katalogwert | optional | |
-| Vereinbarte Preisposition | `agreedRateCardItemRef` | Verweis (3.3) | Pflicht | Einkaufsseite |
-| Abweichender Satz | `agreedHourlyRate` | Betrag je Stunde | optional | zulässig mit Begründung, genehmigt von `MA` (Frage 17) |
-| Abweichungsgrund | `rateDeviationReason` | Text | Pflicht bei Abweichung | genehmigt `MA` (Frage 17) |
-| Kundenseitige Preisposition | `customerRateCardItemRef` | Verweis (3.3) | Pflicht | Verkaufsseite; für Lieferanten nie sichtbar ([42]) |
+| Überlassungsvertrag | `temporaryWorkAgreementRef` | Verweis (3.3) | Pflicht | der AÜV zwischen `customerRef` und `supplierRef`; der Einsatz ist dessen **Konkretisierung** (§ 1 Abs. 1 Satz 6 AÜG) und stützt damit K1 in 5.3.3 |
+| Qualifikationsstufe | `qualificationLevel` | Katalogwert | Pflicht | bestimmt zusammen mit `siteRef` die Preisposition in der jeweils gültigen Preisanlage des Kunden (3.3). **Ein Satz wird am Einsatz nicht gespeichert** — er wird je Leistungstag aufgelöst, weil eine Preisrunde ab Stichtag für alle Einsätze gilt |
+| Abweichender Satz | `agreedHourlyRate` | Betrag je Stunde | optional | nur **nach oben**, mit Begründung, von beiden Seiten genehmigt (*Frage 17*); gilt dann anstelle der Preisanlage |
+| Abweichungsgrund | `rateDeviationReason` | Text | Pflicht bei Abweichung | |
+| Abweichung genehmigt (Kunde) | `rateDeviationApprovedAt` / `rateDeviationApprovedById` | Zeitpunkt / Verweis auf `user` | Pflicht bei Abweichung | `KG` — er zahlt sie (*Frage 17*) |
+| Abweichung genehmigt (Betreiber) | `rateDeviationOperatorApprovedAt` / `rateDeviationOperatorApprovedById` | Zeitpunkt / Verweis auf `user` | Pflicht bei Abweichung | `MA`; **nicht** dieselbe Person wie die Kundengenehmigung, schon weil sie verschiedenen Mandanten gehören |
 | Vergleichsentgelt | `comparableWage` | Betrag je Stunde | Pflicht ab `equalPayDueDate` | erbt beim Anlegen aus dem Vergleichsentgelt des Standorts zur Tätigkeit (3.3); eine Abweichung ist mit Begründung möglich und wird protokolliert |
 | Equal-Pay-Fälligkeit | `equalPayDueDate` | Datum | *abgeleitet* | Ergebnis aus 5.2 |
 | Fristende Höchstüberlassung | `maxDurationEndDate` | Datum | *abgeleitet* | Ergebnis aus 5.1 |
@@ -1648,13 +1792,13 @@ Standort. Mehrere Köpfe einer Anfrage ergeben mehrere Einsätze.
 | Status | `status` | siehe 4.3 | Pflicht | |
 | Fremdsystemkennung | `externalReference` | Text | optional | Kennung im Fremdsystem; im Prototyp keine Anbindung an ERP oder HR4YOU (Frage 7) |
 
-> **Veraltet: zwei Preisseiten (02.12.2026).** Die Zeilen „Vereinbarte
-> Preisposition" (Einkaufsseite) und „Kundenseitige Preisposition"
-> (Verkaufsseite) setzen voraus, dass der Betreiber Stunden einkauft und
-> weiterverkauft. Das tut er nicht (1.2). Es gibt **einen** Verrechnungssatz je
-> Qualifikation, vereinbart im AÜV zwischen Kunde und Lieferant; eine Abweichung
-> im Einzelfall genehmigen **beide** Seiten (*Frage 17*). Der Umbau ist eine
-> eigene Arbeitseinheit (*Frage 62*).
+> **Umgebaut (03.12.2026, Frage 62).** Hier standen zwei Preiszeilen —
+> „Vereinbarte Preisposition" (Einkaufsseite) und „Kundenseitige Preisposition"
+> (Verkaufsseite). Sie setzten voraus, dass der Betreiber Stunden einkauft und
+> weiterverkauft; das tut er nicht (1.2). An ihre Stelle treten der
+> **Überlassungsvertrag** und die **Qualifikationsstufe**: der Einsatz sagt, *wer
+> unter welchem Vertrag welche Qualifikation* erbringt, und der Preis kommt aus
+> der Preisanlage des Kunden — je Leistungstag, nicht einmal beim Anlegen.
 
 **Mandant und Eigentümer.** Der Einsatz ist das Objekt an der Nahtstelle und
 gehört dem **Betreibermandanten**; er ist gleichzeitig dem Kunden und dem
@@ -1665,7 +1809,8 @@ beantragen ([25]), der Kunde genehmigt im Rahmen von 4.3 ([26]).
 **Beziehungen.** n Einsätze : 1 Bedarfsanfrage · 1 Einsatz : 0..1
 Profilvorschlag · n Einsätze : 1 Kandidat · 1 Einsatz : n Verlängerungen ·
 1 Einsatz : n Unterbrechungen · 1 Einsatz : n Stundenjournale (3.8) · 1 Einsatz :
-n Belegpositionen (3.9) · 1 Einsatz : n Dokumente (3.10, z. B. Unterweisung).
+n Aufstellungspositionen (3.9) · 1 Einsatz : n Dokumente (3.10, z. B.
+Unterweisung) · n Einsätze : 1 Überlassungsvertrag (3.3).
 
 **Statusmodell.** → **4.3** (geplant → aktiv → unterbrochen → verlängert →
 beendet → vorzeitig beendet).
@@ -1793,7 +1938,7 @@ einstempelt; mal minutengenaue Zeiterfassung"):
 | Erfassungsart | Was gilt als Stunde | Rundung |
 |---|---|---|
 | `shiftSchedule` | die **Sollzeit** des Fensters abzüglich der Pausenfenster — unabhängig davon, wann eingestempelt wurde | **keine**: es gibt nichts zu runden, die Zahl kommt aus dem Modell |
-| `actualMinutes` | die **tatsächliche** Zeit der Position (Ende − Beginn − Pause) | nach der Vereinbarung am Rahmenvertrag, vorbelegt Viertelstunde, kaufmännisch, je Kalendertag (3.3, *Frage 48*) |
+| `actualMinutes` | die **tatsächliche** Zeit der Position (Ende − Beginn − Pause) | nach der Vereinbarung im Überlassungsvertrag, vorbelegt Viertelstunde, kaufmännisch, je Kalendertag (3.3, *Frage 48*) |
 
 Damit ist die Rundungsfrage **an die richtige Stelle gerückt**: sie stellt sich
 nur bei minutengenauer Erfassung. Ein Schichtmodell rundet nicht — es
@@ -1835,7 +1980,7 @@ Stundenjournal wird genehmigt, nicht die einzelne Zeitposition
 | Erfasst von | `recordedBy` | Verweis auf `user` | Pflicht | `LD` im Namen des Leiharbeitnehmers ([27]); dieser hat keinen eigenen Zugang (Frage 4) |
 | Eingereicht am / von | `submittedAt` / `submittedBy` | Zeitpunkt / Verweis | Pflicht ab Status „eingereicht" | |
 | Summe Stunden | `totalHours` | Dezimalzahl | *abgeleitet* | Summe der Zeitpositionen |
-| Summe je Zuschlagsart | `totalPremiumHours` | Liste (Zuschlagsart, Stunden) | *abgeleitet* | Grundlage der Belegpositionen (3.9) |
+| Summe je Zuschlagsart | `totalPremiumHours` | Liste (Zuschlagsart, Stunden) | *abgeleitet* | Grundlage der Aufstellungspositionen (3.9) |
 | Freigabeschritte | `approvals` | Liste von `timesheetApproval` | Pflicht ab Einreichung | erzeugt aus `timesheetApprovalConfig` des Kunden (3.1); Vorbelegung zwei Stufen, Kundenseite dann Betreiber (4.4) |
 | Journaleingang | `journalReceiptRef` | Verweis auf `journalReceipt` | Pflicht bei `customerApprovalMode = journalReceipt` | der Beleg, der die **Kundenstufe** erfüllt (4.4, *Frage 47*) |
 | Endgültig genehmigt am / von | `approvedAt` / `approvedBy` | Zeitpunkt / Verweis | Pflicht ab Status „genehmigt" | der letzte Freigabeschritt |
@@ -1852,7 +1997,7 @@ Korrekturen nur mit Begründung und Protokolleintrag ([28]).
 
 **Beziehungen.** n Stundenjournale : 1 Einsatz · n Stundenjournale :
 1 Abrechnungsperiode · 1 Stundenjournal : n Zeitpositionen · 1 Stundenjournal :
-n Freigabeschritte · 1 Stundenjournal : n Belegpositionen (3.9) ·
+n Freigabeschritte · 1 Stundenjournal : n Aufstellungspositionen (3.9) ·
 1 Stundenjournal : 0..1 Korrekturfassung.
 
 **Statusmodell.** → **4.4** (erfasst → eingereicht → in Prüfung → genehmigt →
@@ -1966,7 +2111,7 @@ Hand angegeben, weil die Grundlage fehlt — der Regelfall bei einer Tagessumme
 mit Nachtzuschlag.
 
 Die Unterscheidung steht hier und nicht in der Oberfläche, weil sie bis in den
-Abrechnungsbeleg trägt (3.9): wer einen Betrag prüft, muss sehen, ob die
+Abrechnungsaufstellung trägt (3.9): wer einen Betrag prüft, muss sehen, ob die
 Zuschlagsstunden aus einer Uhrzeit folgen oder ob jemand sie eingetragen hat.
 Ein `declared`-Zuschlag ist zulässig und keine Beanstandung — aber er ist eine
 **Angabe**, und die freigebende Stufe entscheidet über sie mit (4.4).
@@ -2039,13 +2184,13 @@ Der Lieferant sieht nur Zuschlagsarten, die in seinen eigenen Konditionen
 vorkommen ([9]).
 
 **Beziehungen.** 1 Zuschlagsart : n Preispositionen (3.3) · 1 Zuschlagsart :
-n Zeitpositionszuschläge · 1 Zuschlagsart : n Belegpositionen (3.9).
+n Zeitpositionszuschläge · 1 Zuschlagsart : n Aufstellungspositionen (3.9).
 
 **Statusmodell.** Keines.
 
 **Datenkategorie (→ 6.3).** Keine personenbezogenen Daten.
 
-### 3.9 Abrechnungsbeleg (Gutschrift / Rechnung), Abrechnungsperiode
+### 3.9 Abrechnungsperiode, Abrechnungsaufstellung
 
 #### Abrechnungsperiode (`billingPeriod`)
 
@@ -2069,113 +2214,134 @@ eine **Erinnerung nach Tagen** ab Periodenende (2.4).
 schließt ([33]).
 
 **Beziehungen.** 1 Abrechnungsperiode : n Stundenjournale (3.8) ·
-1 Abrechnungsperiode : n Abrechnungsbelege.
+1 Abrechnungsperiode : n Abrechnungsaufstellungen.
 
 **Statusmodell.** → **4.5.1** (offen → geschlossen). Die beiden Werte sind der
-fachliche Mindestumfang; das Modell neben dem Beleg ist dort nachgetragen.
+fachliche Mindestumfang; das Modell neben der Aufstellung ist dort nachgetragen.
 
 **Datenkategorie (→ 6.3).** Nur Bearbeitungsvermerke.
 
-#### Abrechnungsbeleg (`billingDocument`) und Belegposition (`billingDocumentItem`)
+#### Abrechnungsaufstellung (`billingStatement`) und Aufstellungsposition (`billingStatementItem`)
 
-**Zweck.** Der kaufmännische Beleg über erbrachte Überlassungsleistung.
-**Abgrenzung:** Der Beleg bildet ab, was genehmigte Zeiten und Konditionen
-ergeben; er ist kein Zahlungsvorgang (Zahlungsabwicklung und Mahnwesen sind
-nach 1.4 nicht im Umfang).
+**Zweck.** Die Aufstellung dessen, was eine Abrechnungsperiode für **ein**
+Kunde-Lieferant-Paar ergibt: genehmigte Stunden, Sätze, Zuschläge, Nettosumme —
+und die Bemessungsgrundlage der Gebühr. **Abgrenzung:** Sie ist **kein
+kaufmännischer Beleg über Überlassungsleistung**. Einen solchen Beleg stellt der
+Betreiber nicht aus, weil er nicht überlässt (1.2). Die Rechnung schreibt der
+**Verleiher selbst an den Entleiher**; die Aufstellung ist ihre Grundlage.
 
-> **Dieses Kapitel ist veraltet (02.12.2026).** Es beschreibt zwei Belegseiten
-> — eine **Kundenseite** (der Betreiber stellt dem Kunden) und eine
-> **Lieferantenseite** im **Gutschriftverfahren** (der Betreiber gutschreibt dem
-> Lieferanten, Entscheidung zu *Frage 6*). Beides setzt voraus, dass der
-> Betreiber Stunden einkauft und verkauft; das ist Kettenverleih und
-> ausgeschlossen (1.2). Richtig ist: der **Verleiher stellt dem Entleiher die
-> Rechnung selbst**. Das System erzeugt dafür die **Rechnungsvorschau für den
-> Lieferanten** und die **Prüfliste für den Kunden** und weist die
-> Bemessungsgrundlage der Gebühr aus (1.2). Die Entscheidung zu *Frage 6* ist
-> damit gegenstandslos.
->
-> Der Feldsatz und das Statusmodell unten beschreiben bis zum Umbau noch das
-> alte Modell — ebenso der gebaute Code (`lib/services/billing.ts`,
-> `lib/billing/items.ts`, `lib/status/billingDocument.ts`). Der Umbau ist eine
-> eigene Arbeitseinheit (*Frage 62*).
+> **Umgebaut (03.12.2026, Frage 62).** Hier standen zwei Belegseiten — eine
+> Kundenseite (der Betreiber stellt dem Kunden) und eine Lieferantenseite im
+> **Gutschriftverfahren** (der Betreiber gutschreibt dem Lieferanten,
+> Entscheidung zu *Frage 6*). Beides setzte voraus, dass der Betreiber Stunden
+> einkauft und verkauft; das ist Kettenverleih und ausgeschlossen (1.2). Die
+> Entscheidung zu *Frage 6* bleibt **gegenstandslos** — nicht ersetzt durch eine
+> andere Antwort, sondern durch den Wegfall der Frage.
 
-**Beleg**
+**Ein Datensatz, zwei Sichten.** Die Aufstellung ist dasselbe Objekt für beide
+Parteien:
+
+| Sicht | Wer | Was sie ist |
+|---|---|---|
+| **Rechnungsvorschau** | der Lieferant (`LD`) | seine Stunden bei diesem Kunden, mit Sätzen und Summe: die Grundlage seiner Rechnung an den Kunden |
+| **Prüfliste** | der Kunde (`KE`) | die Aufstellungen **aller** seiner Lieferanten einer Periode: was er freigegeben hat und was ihn erwartet, bevor die Rechnungen eintreffen |
+
+Beides ist **eine** Datenhaltung. Zwei Objekte wären zwei Wahrheiten über
+dieselben Stunden, und die Beanstandung — der eigentliche Zweck des Vorlaufs —
+hätte dann zwei Gegenstände. Die Prüfliste des Kunden ist deshalb kein Objekt,
+sondern die Liste seiner Aufstellungen; sie ist in 3.15 b) als Auswertung
+geführt. Was der Lieferant **nicht** sieht, ist die Kostenstelle: sie steht an
+der Position, bleibt für Lieferantenrollen aber verdeckt, genau wie am Einsatz
+(3.7).
+
+**Aufstellung**
 
 | Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
 |---|---|---|---|---|
-| Belegnummer | `documentNumber` | Text, lückenlos je Nummernkreis | Pflicht | Nummernkreise je Belegart |
-| Belegart | `documentType` | `customerInvoice`, `supplierCreditNote`, `supplierInvoice` | Pflicht | die beiden Lieferantenarten schließen sich aus; im Prototyp wird nur `supplierCreditNote` verwendet (Gutschriftverfahren) |
-| Seite | `direction` | `sales`, `purchase` | Pflicht | folgt der Belegart |
-| Kunde | `customerRef` | Verweis (3.1) | Pflicht bei `sales` | |
-| Lieferant | `supplierRef` | Verweis (3.2) | Pflicht bei `purchase` | |
+| Aufstellungsnummer | `statementNumber` | Text, betreiberweit eindeutig | Pflicht | kein steuerlicher Nummernkreis — die Aufstellung ist kein Beleg; eindeutig muss sie sein, lückenlos nicht |
 | Abrechnungsperiode | `billingPeriodRef` | Verweis | Pflicht | |
-| Belegdatum | `issueDate` | Datum | Pflicht | |
-| Netto / Steuer / Brutto | `netAmount` / `taxAmount` / `grossAmount` | Betrag | Pflicht | *abgeleitet* aus den Positionen |
-| Steuersatz | `taxRate` | Prozentsatz | Pflicht | Grundlage von `taxAmount`; **woher er kommt, ist *offene Frage 52*** — bis zur Antwort eine Angabe am Beleg, kein Festwert im Code |
-| Währung | `currency` | ISO 4217 | Pflicht | |
+| Kunde | `customerRef` | Verweis (3.1) | Pflicht | |
+| Lieferant | `supplierRef` | Verweis (3.2) | Pflicht | |
+| Überlassungsvertrag | `temporaryWorkAgreementRef` | Verweis (3.3) | Pflicht | der AÜV, auf dessen Grundlage abgerechnet wird; muss im Leistungszeitraum gültig gewesen sein (4.5.2) |
+| Aufstellungsdatum | `issueDate` | Datum | Pflicht | |
+| Nettosumme | `netAmount` | Betrag | Pflicht | *abgeleitet*: Summe der gerundeten Positionen (unten) |
+| Währung | `currency` | ISO 4217 | Pflicht | Prototyp `EUR` |
+| Gebührensatz | `feeRatePercent` | Prozentsatz | Pflicht | übernommen aus dem Lieferantenvertrag (3.3) **zum Aufstellungsdatum**, nicht zur Laufzeit gelesen: eine Satzänderung darf abgeschlossene Perioden nicht rückwirkend verschieben |
+| Gebührenbemessungsgrundlage | `feeBase` | Betrag | Pflicht | *abgeleitet*: `netAmount` — Grundleistung und Zuschläge, **ohne Umsatzsteuer** (1.2) |
+| Gebührenbetrag | `feeAmount` | Betrag | Pflicht | *abgeleitet*: `feeBase` × `feeRatePercent`. **Nur ausgewiesen, nicht gestellt** — die Gebührenrechnung entsteht außerhalb des Systems (1.2) |
 | Zugrunde liegende Stundenjournale | `basedOnTimesheets` | Liste von Verweisen (3.8) | mindestens einer | nur **genehmigte** Journale (4.4) |
 | Erstellt von | `createdBy` | Verweis auf `user` | Pflicht | |
 | Freigegeben am / von | `releasedAt` / `releasedBy` | Zeitpunkt / Verweis | Pflicht ab Freigabe | **nicht** dieselbe Person wie `createdBy` ([30], 2.4 Regel 5) |
 | Beanstandung | `disputeReason` | Text | Pflicht bei Beanstandung | `KE` ([31]) bzw. `LD` ([32]) |
 | Beanstandet am / von | `disputedAt` / `disputedBy` | Zeitpunkt / Verweis | Pflicht bei Beanstandung | |
 | Klärung der Beanstandung | `disputeResolutionNote` | Text | Pflicht bei Rückführung aus `disputed` | 4.5.2 verlangt „Klärung dokumentiert" |
-| Bestätigt am / von | `confirmedAt` / `confirmedBy` | Zeitpunkt / Verweis | Pflicht bei Bestätigung | nur Einkaufsseite ([32]) |
+| Bestätigt am / von | `confirmedAt` / `confirmedBy` | Zeitpunkt / Verweis | Pflicht bei Bestätigung | `LD` — „so rechne ich ab" ([32]) |
 | Storniert am / von | `cancelledAt` / `cancelledBy` | Zeitpunkt / Verweis | Pflicht bei Storno | |
-| Stornogrund | `cancellationReason` | Text | Pflicht bei Storno | 4.5.2 verlangt „Begründung Pflicht" |
-| Storno zu | `cancellationOf` | Verweis auf `billingDocument` | optional | Storno erzeugt einen neuen Beleg, der alte bleibt |
-| Status | `status` | siehe 4.5 | Pflicht | |
-| Fremdsystemkennung | `externalReference` | Text | optional | Kennung im Fremdsystem; keine ERP-Anbindung im Prototyp (Frage 7) — für eine spätere Übergabe besonders relevant |
+| Stornogrund | `cancellationReason` | Text | Pflicht bei Storno | |
+| Storno zu | `cancellationOf` | Verweis auf `billingStatement` | optional | Storno erzeugt eine neue Aufstellung, die alte bleibt |
+| Status | `status` | siehe 4.5.2 | Pflicht | |
+| Fremdsystemkennung | `externalReference` | Text | optional | keine ERP-Anbindung im Prototyp (Frage 7) |
 
-**Belegposition**
+**Aufstellungsposition**
 
 | Deutsch | Bezeichner | Typ / Wertebereich | Pflicht | Bemerkung |
 |---|---|---|---|---|
-| Beleg | `billingDocumentRef` | Verweis | Pflicht | |
+| Aufstellung | `billingStatementRef` | Verweis | Pflicht | |
 | Einsatz | `assignmentRef` | Verweis (3.7) | Pflicht | |
 | Stundenjournal | `timesheetRef` | Verweis (3.8) | Pflicht | Nachvollziehbarkeit bis zur Zeiterfassung |
+| Leistungstag | `serviceDate` | Datum | Pflicht | bestimmt, **welche Preisanlage gilt** (3.3) — ohne ihn ist der Satz bei einer Preisrunde innerhalb der Periode nicht auflösbar |
 | Zuschlagsart | `premiumTypeRef` | Verweis (3.8) | optional | leer = Grundleistung |
-| Menge | `quantity` | Dezimalzahl | Pflicht | |
+| Menge | `quantity` | Dezimalzahl | Pflicht | gerundet nach der Vereinbarung im Überlassungsvertrag (3.3, *Frage 48*) |
 | Einheit | `unit` | `hour` | Pflicht | im Prototyp nur Stunden |
-| Einzelpreis | `unitPrice` | Betrag | Pflicht | aus der jeweiligen Preisseite (3.3) |
-| Preisposition | `rateCardItemRef` | Verweis (3.3) | optional | Herkunft des Einzelpreises; leer, wenn ein abweichender Satz am Einsatz gilt (`agreedHourlyRate`, *offene Frage 17*) |
+| Einzelpreis | `unitPrice` | Betrag | Pflicht | aus der am `serviceDate` gültigen Preisanlage des Kunden (3.3) oder aus `agreedHourlyRate` am Einsatz |
+| Preisposition | `rateCardItemRef` | Verweis (3.3) | optional | Herkunft des Einzelpreises; **leer bei genehmigter Abweichung** (`agreedHourlyRate`, *Frage 17*) |
 | Betrag | `amount` | Betrag | Pflicht | *abgeleitet* |
-| Kostenstelle | `costCenterRef` | Verweis (3.1) | Pflicht bei `sales` | aus Einsatz oder Zeitposition |
+| Kostenstelle | `costCenterRef` | Verweis (3.1) | Pflicht | aus Einsatz oder Zeitposition; für Lieferantenrollen nicht sichtbar |
 
-**Mandant und Eigentümer.** Betreibermandant; der Betreiber erstellt beide
-Seiten. `KE` prüft und beanstandet die Kundenseite ([31]), `LD` bestätigt oder
-beanstandet die Lieferantenseite ([32]). Die Statusführung bleibt in jedem Fall
-beim Betreiber — im Gutschriftverfahren legt der Lieferant keinen Beleg an.
+**Entfallene Felder.** `documentType` (`customerInvoice`, `supplierCreditNote`,
+`supplierInvoice`) und `direction` (`sales`, `purchase`) — es gibt keine zwei
+Seiten und keine Belegarten. Dazu `taxRate`, `taxAmount` und `grossAmount`:
 
-**Rundung der Beträge** (Frage 53). Jede **Belegposition** wird auf zwei
+> **Die Aufstellung ist netto.** Umsatzsteuer gehört auf die Rechnung des
+> Verleihers und ist seine Sache — er kennt seinen Steuerstatus, das System
+> nicht. Die Bemessungsgrundlage der Gebühr ist ausdrücklich „alles ohne Steuer"
+> (1.2). Damit entfällt das einzige Feld, das *Frage 52* („woher kommt der
+> Steuersatz?") gespeist hat; die Frage ist **gegenstandslos**. Ihre Antwort —
+> eine betreiberweite Einstellung — bleibt für den Fall notiert, dass auf der
+> Rechnungsvorschau später eine Steuerzeile zur Information gewünscht wird.
+
+**Rundung der Beträge** (Frage 53). Jede **Aufstellungsposition** wird auf zwei
 Nachkommastellen kaufmännisch gerundet; `netAmount` ist die **Summe der
 gerundeten Positionen**, nicht die gerundete Summe. Maßgeblich ist die
-Nachprüfbarkeit: der Empfänger rechnet jede Zeile nach, und die Summe muss
-stimmen. Die **Konditionen** bleiben mit vier Nachkommastellen geführt (3.3) —
-gerundet wird erst der Betrag, nie der Preis. Für die **Stunden** gilt die
-Rundung aus Frage 48: Einheit und Richtung sind am Rahmenvertrag vereinbart,
-vorbelegt die Viertelstunde, kaufmännisch, je Kalendertag.
+Nachprüfbarkeit: der Lieferant übernimmt jede Zeile in seine Rechnung, der Kunde
+rechnet sie nach, und die Summe muss stimmen. Die **Konditionen** bleiben mit
+vier Nachkommastellen geführt (3.3) — gerundet wird erst der Betrag, nie der
+Preis. Für die **Stunden** gilt die Rundung aus Frage 48: Einheit, Richtung und
+Ebene sind im Überlassungsvertrag vereinbart (3.3), vorbelegt die Viertelstunde,
+kaufmännisch, je Kalendertag.
 
-**Beziehungen.** n Belege : 1 Abrechnungsperiode · 1 Beleg :
-n Belegpositionen · n Belegpositionen : 1 Stundenjournal · n Belegpositionen :
-1 Einsatz · 1 Beleg : 0..1 Storno.
+**Mandant und Eigentümer.** Betreibermandant; der Betreiber erstellt und gibt
+frei. `KE` prüft und beanstandet ([31]), `LD` bestätigt oder beanstandet ([32]).
+Die Statusführung bleibt beim Betreiber — keine der beiden Parteien legt eine
+Aufstellung an.
 
-**Statusmodell.** → **4.5** (offen → erstellt → geprüft → freigegeben →
-storniert).
+**Beziehungen.** n Aufstellungen : 1 Abrechnungsperiode · 1 Aufstellung :
+n Aufstellungspositionen · n Aufstellungspositionen : 1 Stundenjournal ·
+n Aufstellungspositionen : 1 Einsatz · n Aufstellungen : 1 Überlassungsvertrag ·
+1 Aufstellung : 0..1 Storno. **Je Periode, Kunde und Lieferant höchstens eine
+nicht stornierte Aufstellung** — sonst gibt es zwei Rechnungsgrundlagen für
+dieselben Stunden.
+
+**Statusmodell.** → **4.5.2** (erstellt → in Prüfung → freigegeben →
+beanstandet / bestätigt / storniert).
 
 **Datenkategorie (→ 6.3).** Mittelbar personenbezogen: über Einsatz und
-Stundenjournal ist jede Position einer Person zuzuordnen. **Wichtig für 6.5:**
-Belege unterliegen handels- und steuerrechtlichen Aufbewahrungspflichten; sie
-sind von der Löschung personenbezogener Daten gesondert zu behandeln
-(Löschkonzept 6.6).
-
-> **Entschieden (vormals offene Frage 6).** Für den Prototyp gilt das
-> **Gutschriftverfahren**: der Betreiber erstellt `supplierCreditNote`, der
-> Lieferant bestätigt oder beanstandet. Der Rechnungseingang
-> (`supplierInvoice`, vom Lieferanten eingereicht) bleibt als Belegart im
-> Katalog und im Statusmodell 4.5 beschrieben, wird im Prototyp aber **nicht**
-> umgesetzt — damit entfällt auch die Matrixänderung, die er verlangt hätte
-> (ein `A[7]` für `LD`). Die Belegpositionen und ihre Herleitung aus den
-> Stundenjournalen sind in beiden Verfahren gleich.
+Stundenjournal ist jede Position einer Person zuzuordnen. **Für 6.5:** Die
+Aufstellung ist selbst kein steuerlicher Beleg und unterliegt nicht den
+handelsrechtlichen Aufbewahrungsfristen — diese treffen die Rechnung des
+Verleihers, die außerhalb des Systems entsteht. Sie ist aber der **Nachweis der
+Gebührenbemessung** und als solcher aufzubewahren; die Frist gehört ins
+Löschkonzept (6.6) und ist dort zu bestimmen.
 
 ### 3.10 Dokument / Nachweis (Erlaubnisurkunde, Unterweisung, Qualifikation)
 
@@ -2215,7 +2381,8 @@ Kunden ([35]) und beim Lieferanten nur den Gültigkeitsstatus der AÜG-Erlaubnis
 ohne Urkundeninhalte ([36]).
 
 **Beziehungen.** n Dokumente : 1 Bezugsobjekt (Lieferant, Kunde, Kandidat,
-Einsatz, Standort oder Rahmenvertrag) · 1 Erlaubnisurkunde : 1 AÜG-Erlaubnis
+Einsatz, Standort, Organisationsvertrag oder Überlassungsvertrag) ·
+1 Erlaubnisurkunde : 1 AÜG-Erlaubnis
 (3.2).
 
 **Statusmodell.** Kapitel 4 führt **kein** Modell. Die Anerkennung
@@ -2483,9 +2650,12 @@ Das Datenmodell hat vier Stränge, die sich am Einsatz (3.7) treffen.
 ein Kunde oder ein Lieferant. Zu jedem Kunden gehören beliebig viele Standorte
 und Kostenstellen, zu jedem Lieferanten beliebig viele AÜG-Erlaubnissätze
 (historisiert, nicht überschrieben). Je Gegenpartei gibt es einen oder mehrere
-Rahmenverträge, zu jedem Rahmenvertrag eine oder mehrere Preislisten und zu
-jeder Preisliste viele Preispositionen. Die Tarifzuordnung hängt an Lieferant,
-Kunde oder Standort und liefert die Parameter für 5.1 und 5.2.
+**Organisationsverträge** mit dem Betreiber; zu jedem Kundenvertrag gehören eine
+oder mehrere **Preisanlagen** — je Tag genau eine gültige — und zu jeder Anlage
+viele Preispositionen. Quer dazu steht der **Überlassungsvertrag**: je
+Kunde-Lieferant-Paar einer gültig, ohne Verweis auf die Organisationsverträge
+und ohne eigene Preise. Die Tarifzuordnung hängt an Lieferant, Kunde oder
+Standort und liefert die Parameter für 5.1 und 5.2.
 
 **2. Der Kernprozess.** Eine Bedarfsanfrage gehört zu genau einem Kunden, einem
 Standort und einer Kostenstelle. Aus ihr gehen eine oder mehrere
@@ -2501,13 +2671,14 @@ mehreren Einsätzen.
 Verlängerungen, beliebig viele Unterbrechungen und beliebig viele
 Stundenjournale — je Abrechnungsperiode eines. Ein Stundenjournal hat beliebig
 viele Zeitpositionen und einen oder mehrere Freigabeschritte; jede Zeitposition
-kann mehrere Zuschlagsarten tragen. Ein Abrechnungsbeleg gehört zu genau einer
-Abrechnungsperiode und hat beliebig viele Belegpositionen; jede Position
+kann mehrere Zuschlagsarten tragen. Eine Abrechnungsaufstellung gehört zu genau
+einer Abrechnungsperiode, einem Kunden, einem Lieferanten und deren
+Überlassungsvertrag und hat beliebig viele Aufstellungspositionen; jede Position
 verweist auf genau ein Stundenjournal und genau einen Einsatz, sodass jeder
 Betrag bis zur Zeiterfassung zurückverfolgbar ist.
 
 **4. Querschnitt.** Dokumente hängen polymorph an Lieferant, Kunde, Kandidat,
-Einsatz, Standort oder Rahmenvertrag. Benutzer gehören zu genau einem Mandanten
+Einsatz, Standort, Organisationsvertrag oder Überlassungsvertrag. Benutzer gehören zu genau einem Mandanten
 und tragen beliebig viele Rollenzuweisungen, die ihrerseits Zuständigkeiten und
 Vertretungen tragen. Audit-Einträge hängen an einem Benutzer, einer
 Rollenzuweisung und einem beliebigen Objekt. Die Personenidentität steht
@@ -2523,7 +2694,7 @@ Merkmalssatz und enger Zweckbindung (3.6).
 | Einladung : Angebot | 1 : 0..1 | Ein Lieferant gibt je Einladung höchstens **ein** Angebot ab; eine zweite Chance ist eine neue Ausschreibungsrunde. So bleibt die Angebotshistorie eindeutig. |
 | Kandidat : Profilvorschlag | 1 : n | Derselbe Kandidat darf auf viele Anfragen vorgeschlagen werden, mit **eigenem** Status und eigener Offenlegungsstufe je Vorschlag (6.4). |
 | Einsatz : Stundenjournal | 1 : n, je Periode 1 | Genau ein Journal je Einsatz und Abrechnungsperiode; Korrekturen laufen über eine Korrekturfassung, nicht über ein zweites Journal ([28], 4.4). |
-| Belegposition : Stundenjournal | n : 1 | Jeder abgerechnete Betrag ist bis zur genehmigten Zeit zurückverfolgbar — Voraussetzung für die Beanstandung (4.5). |
+| Aufstellungsposition : Stundenjournal | n : 1 | Jeder abgerechnete Betrag ist bis zur genehmigten Zeit zurückverfolgbar — Voraussetzung für die Beanstandung (4.5). |
 | Personenidentität : Kandidat | 1 : n | Der einzige mandantenübergreifende Knoten; ohne ihn keine Zählung über Lieferanten hinweg (5.1). Jede Verknüpfung wird manuell bestätigt (3.6). |
 
 #### Übersichtsdiagramm
@@ -2545,9 +2716,12 @@ erDiagram
 
     CUSTOMER ||--o{ MASTER_AGREEMENT : "Vertragsstrecke Kunde"
     SUPPLIER ||--o{ MASTER_AGREEMENT : "Vertragsstrecke Lieferant"
-    MASTER_AGREEMENT ||--o{ RATE_CARD : "hat"
+    MASTER_AGREEMENT ||--o{ RATE_CARD : "Preisanlage je Kundenvertrag"
     RATE_CARD ||--|{ RATE_CARD_ITEM : "enthaelt"
     PREMIUM_TYPE ||--o{ RATE_CARD_ITEM : "bewertet"
+    CUSTOMER ||--o{ TEMPORARY_WORK_AGREEMENT : "Entleiher"
+    SUPPLIER ||--o{ TEMPORARY_WORK_AGREEMENT : "Verleiher"
+    SUPPLIER_PERMIT ||--o{ TEMPORARY_WORK_AGREEMENT : "Erlaubniserklaerung"
     SUPPLIER ||--o{ COLLECTIVE_AGREEMENT_ASSIGNMENT : "Verleihertarif"
     CUSTOMER ||--o{ COLLECTIVE_AGREEMENT_ASSIGNMENT : "Entleihertarif"
     SITE ||--o{ COLLECTIVE_AGREEMENT_ASSIGNMENT : "Branchenzuschlag"
@@ -2573,7 +2747,7 @@ erDiagram
     COST_CENTER ||--o{ ASSIGNMENT : "belastet"
     SUPPLIER ||--o{ ASSIGNMENT : "verleiht"
     CANDIDATE ||--o{ ASSIGNMENT : "ist eingesetzt"
-    RATE_CARD_ITEM ||--o{ ASSIGNMENT : "vereinbarter Satz"
+    TEMPORARY_WORK_AGREEMENT ||--o{ ASSIGNMENT : "konkretisiert durch"
     ASSIGNMENT ||--o{ ASSIGNMENT_EXTENSION : "verlaengert"
     ASSIGNMENT ||--o{ ASSIGNMENT_INTERRUPTION : "unterbrochen"
 
@@ -2584,11 +2758,13 @@ erDiagram
     TIME_ENTRY }o--o{ PREMIUM_TYPE : "Zuschlaege"
     TIMESHEET ||--o| TIMESHEET : "Korrekturfassung"
 
-    BILLING_PERIOD ||--o{ BILLING_DOCUMENT : "Belege"
-    BILLING_DOCUMENT ||--|{ BILLING_DOCUMENT_ITEM : "enthaelt"
-    TIMESHEET ||--o{ BILLING_DOCUMENT_ITEM : "Grundlage"
-    ASSIGNMENT ||--o{ BILLING_DOCUMENT_ITEM : "abgerechnet"
-    BILLING_DOCUMENT ||--o| BILLING_DOCUMENT : "Storno zu"
+    BILLING_PERIOD ||--o{ BILLING_STATEMENT : "Aufstellungen"
+    TEMPORARY_WORK_AGREEMENT ||--o{ BILLING_STATEMENT : "Grundlage"
+    BILLING_STATEMENT ||--|{ BILLING_STATEMENT_ITEM : "enthaelt"
+    TIMESHEET ||--o{ BILLING_STATEMENT_ITEM : "Grundlage"
+    ASSIGNMENT ||--o{ BILLING_STATEMENT_ITEM : "abgerechnet"
+    RATE_CARD_ITEM ||--o{ BILLING_STATEMENT_ITEM : "Herkunft des Preises"
+    BILLING_STATEMENT ||--o| BILLING_STATEMENT : "Storno zu"
 
     SUPPLIER_PERMIT ||--|| DOCUMENT : "Urkunde"
     SUPPLIER ||--o{ DOCUMENT : "Nachweise"
@@ -2664,7 +2840,7 @@ Eine Benachrichtigung **aus einem Übergang** trägt keinen Lauftag und
 unterliegt der Bedingung nicht. Sie entsteht genau einmal, nämlich mit ihrem
 Übergang, und derselbe Übergang kann an demselben Vorgang mehrfach
 stattfinden: 4.4 führt `inApproval` → `inApproval` je Freigabestufe, und ein
-Beleg kann nach einer geklärten Beanstandung erneut freigegeben und erneut
+Eine Aufstellung kann nach einer geklärten Beanstandung erneut freigegeben und erneut
 beanstandet werden (4.5). Eine Eindeutigkeitsbedingung ohne Lauftag würde
 genau diese zweite Nachricht unterdrücken — also die, auf die jemand wartet.
 
@@ -2686,7 +2862,7 @@ eine `information` auf Stufe 1. `escalation` trägt sie nur, wo Kapitel 4 das
 Wort selbst benutzt: `active` → `blocked` in 4.6 nennt „Benachrichtigung an
 `LA`; **Eskalation** an `MA`" — die zweite Stufe desselben Anlasses. Ein
 Eskalations*anlass*, den die Spalte nennt (4.2.1 „Ausschreibung ohne Angebot",
-4.5 „Beleg beanstandet und nicht geklärt", 5.4 „Nachweis fehlt"), ist dagegen
+4.5 „Aufstellung beanstandet und nicht geklärt", 5.4 „Nachweis fehlt"), ist dagegen
 **keine** Eskalation dieses Übergangs: er läuft nach Zeit und gehört dem
 nächtlichen Lauf (5.5.1 c, 2.4 Regel 2).
 
@@ -2701,8 +2877,8 @@ Rollenkürzel, sondern aus dem Vorgang heraus. Sie lösen sich so auf:
 | „an alle Beteiligten" | `KB`, `KG`, `KE`, `LD` und `MD` — die Rollen, die 4.3 am Einsatz und an seiner Verlängerung nennt | 4.3 |
 | „an die Rolle der ersten / nächsten Stufe" | das **kopierte** Rollenkürzel des offenen Freigabeschritts | 4.4, 3.1 |
 | „an die erfassende Seite" | die Rolle, die das Journal eingereicht hat | 4.4 |
-| „an `KE` bzw. `LD`", „an die Gegenseite" (Beleg) | `KE` auf der Verkaufs-, `LD` auf der Einkaufsseite | 4.5 |
-| „an `KE` bzw. `LD`" (Korrekturfassung) | **beide** — die Korrektur storniert Belegpositionen auf der Verkaufs- und auf der Einkaufsseite; das Journal selbst hat keine Seite | 4.4 |
+| „an `KE` bzw. `LD`", „an beide Parteien" (Aufstellung) | **beide** — die Aufstellung hat keine Seiten mehr, sie wird für Kunde und Lieferant gleichzeitig sichtbar (4.5.2) | 4.5 |
+| „an `KE` bzw. `LD`" (Korrekturfassung) | **beide** — die Korrektur storniert die Aufstellungspositionen, die beide Parteien betreffen | 4.4 |
 | „an die beanstandende Seite" | die Seite, von der die Beanstandung kam | 4.5 |
 | „an den Einsteller" | die Rolle, die den Nachweis eingestellt hat | 5.4 |
 
@@ -2922,9 +3098,15 @@ Kunde sieht seine Zahlen, der Lieferant seine, der Betreiber die Quersicht.
 
 Festgelegt ist die Gruppe, nicht die Rechnung: Besetzungsquote je Lieferant,
 Zeit von der Bedarfsanfrage bis zur Besetzung, Angebotsquote je Ausschreibung,
-Deckungsbeitrag je Einsatz. **Die Definitionen fehlen** — was „besetzt" zählt,
-ab wann die Zeit läuft und welche Kosten in den Deckungsbeitrag gehen, ist je
-Haus verschieden. Sie werden hier nachgetragen, bevor eine Zahl gerechnet wird;
+**Gebührenvolumen** je Lieferant und Periode (Summe der `feeAmount` der
+bestätigten Aufstellungen, 3.9). Dazu die **Prüfliste des Kunden**: seine
+Abrechnungsaufstellungen einer Periode, gegliedert je Lieferant und Einsatz, mit
+Stunden, Zuschlägen und Nettosumme — keine eigene Datenhaltung, sondern die
+Kundensicht auf 3.9. **Die Definitionen fehlen** — was „besetzt" zählt,
+ab wann die Zeit läuft, ist je Haus verschieden. Einen **Deckungsbeitrag je
+Einsatz** führt die Gruppe nicht mehr: er setzte eine Spanne zwischen Einkauf
+und Verkauf voraus, die es nicht gibt (1.2). An seine Stelle tritt das
+Gebührenvolumen. Sie werden hier nachgetragen, bevor eine Zahl gerechnet wird;
 eine Kennzahl ohne Definition ist eine Zahl ohne Aussage.
 
 ## 4. Statusmodelle
@@ -2938,9 +3120,10 @@ und ihre Felder stehen in Kapitel 3 und werden hier nicht erweitert.
 - 4.2 Einladung, Lieferantenangebot, Profilvorschlag
 - 4.3 Einsatz und Verlängerung
 - 4.4 Stundenjournale und Freigabeschritte
-- 4.5 Abrechnungsperiode und Abrechnungsbeleg
+- 4.5 Abrechnungsperiode und Abrechnungsaufstellung
 - 4.6 Lieferantenstatus
 - 4.7 Querschnitt: Statusübergang → AÜG-Prüfung → Ergebnisart
+- 4.8 Verträge und Preisanlage
 
 ### 4.0 Konventionen für alle Statusmodelle
 
@@ -2974,7 +3157,7 @@ den einzelnen Abschnitten nicht wiederholt.
 6. **Vier-Augen-Prinzip.** Wo ein Übergang eine Freigabe ist, darf er nicht von
    derselben Person ausgelöst werden, die den Vorgang erstellt oder beantragt
    hat — auch nicht in Vertretung (2.4, Regel 5). Das betrifft die Freigabe der
-   Bedarfsanfrage (4.1), die Freigabe des Abrechnungsbelegs (4.5, Fußnote [30])
+   Bedarfsanfrage (4.1), die Freigabe der Abrechnungsaufstellung (4.5, Fußnote [30])
    und die Entsperrung eines Lieferanten (4.6, Fußnote [5]).
 7. **Der Betreiber ersetzt keine Kundenentscheidung.** Kein Übergang, den
    dieses Kapitel einer Kundenrolle zuweist, darf vom Betreiber vollzogen
@@ -2993,7 +3176,7 @@ den einzelnen Abschnitten nicht wiederholt.
     System. Der Audit-Eintrag führt dann ein Systemkennzeichen statt eines
     Benutzers (3.12).
 
-    Es gibt **vier**, und sie stehen in diesem Kapitel, nicht in Kapitel 5:
+    Es gibt **sieben**, und sie stehen in diesem Kapitel, nicht in Kapitel 5:
 
     | Übergang | Auslöser | Folge |
     |---|---|---|
@@ -3001,6 +3184,9 @@ den einzelnen Abschnitten nicht wiederholt.
     | Angebot `submitted`/`reviewed` → `expired` (4.2.2) | `offerValidUntil` verstrichen, keine Entscheidung | Benachrichtigung an `LD` und `MD`; seine offenen Vorschläge werden abgelehnt |
     | Profilvorschlag → `rejected` (4.2.3) | **abgeleitet**: das Angebot ist `expired` | Fristbegründung ohne Fremdbezug; Benachrichtigung an `LD` über `MD` |
     | Bedarfsanfrage → `expired` (4.1) | Bedarfsbeginn verstrichen, ohne Besetzung | Benachrichtigung an `KB` und `MD`; offene Vorschläge schließt `MD` mit Begründung (4.2.3) |
+    | Organisationsvertrag `active` → `expired` (4.8) | `validTo` verstrichen | Keine neue Ausschreibung des Kunden bzw. keine neue Einladung an den Lieferanten; laufende Einsätze laufen weiter; Benachrichtigung an `MA` |
+    | Überlassungsvertrag `active` → `expired` (4.8) | `validTo` verstrichen | Kein neuer Einsatz und keine neue Abrechnungsaufstellung zu diesem Kunde-Lieferant-Paar; laufende Einsätze laufen weiter (K1 ergibt dann eine Warnung, 5.3.3); Benachrichtigung an `MA`, `KE` und `LD` |
+    | Preisanlage `active` → `expired` (4.8) | eine Nachfolgeanlage desselben Kunden hat begonnen | Die Nachfolgeanlage gilt ab ihrem `validFrom`; für frühere Leistungstage bleibt die abgelaufene maßgeblich (3.3); Benachrichtigung an `MA` |
 
     **Entzogen wird, nie gewährt** (Regel 4): jeder dieser Übergänge nimmt eine
     Möglichkeit, keiner genehmigt, besetzt oder verlängert etwas.
@@ -3035,7 +3221,7 @@ Kapitel 5. Fristablauf löst Erinnerung und Eskalation aus, nie einen Übergang
 | Entscheidung über eine Verlängerung | `extensionApprovalDeadlineDays`, `extensionApprovalLatestDaysBeforeEnd` | 5 Arbeitstage ab `requested`, spätestens 10 Kalendertage vor Einsatzende — es gilt der **frühere** der beiden Termine | `extensionApprovalEscalationStepDays` — 2 Arbeitstage | Eskalation KG → Vertretung → KE → MD |
 | Einreichung eines Stundenjournals | `timesheetSubmissionDeadlineDays` | 3 Kalendertage nach `periodTo` | `timesheetSubmissionEscalationStepDays` — 1 Kalendertag | Eskalation LD → LA → MD (2.4) |
 | Genehmigung eines Stundenjournals | `timesheetApprovalDeadlineDays` | `reminderAfterDays` Tage nach `periodTo` der Abrechnungsperiode (3.9) — einen festen Schlusstermin gibt es nicht (*Frage 55*) | `timesheetApprovalEscalationStepDays` — 1 Kalendertag | Eskalation; **keine** Genehmigungsfiktion |
-| Prüfung eines Abrechnungsbelegs | `billingReviewDeadlineDays` | 14 Kalendertage ab `released` | `billingReviewEscalationStepDays` — 7 Kalendertage | Erinnerung, dann Eskalation; **keine** Bestätigungsfiktion |
+| Prüfung einer Abrechnungsaufstellung | `billingReviewDeadlineDays` | 14 Kalendertage ab `released` | `billingReviewEscalationStepDays` — 7 Kalendertage | Erinnerung, dann Eskalation; **keine** Bestätigungsfiktion |
 | Klärung einer Beanstandung | — keine Frist: der Befund entsteht mit der Beanstandung (4.5.2) | — | `billingDisputeEscalationStepDays` — 7 Kalendertage | Eskalation MD → MA (2.4); **keine** Bestätigungsfiktion |
 | Vorlauf vor Ablauf eines Nachweises | → Kapitel 5.4 | **festgelegt in 5.4.4**, je Nachweisart gestuft; keine Prozessfrist, sondern Festwert des Regelwerks (5.0) | — (Stufe aus der Restzeit, 5.4.4) | Information, Warnung, Eskalation nach Stufenfolge (5.4.4); **kein** Übergang |
 
@@ -3120,8 +3306,9 @@ nach, fünf bleiben offen:
 |---|---|
 | Einladung (3.5) | **nachgetragen** in 4.2 |
 | Abrechnungsperiode (3.9) | **nachgetragen** in 4.5 |
-| Rahmenvertrag (3.3) | offen — `draft` / `active` / `expired` / `terminated`, Pflege ausschließlich `MA`; gehört in ein eigenes Unterkapitel |
-| Preisliste (3.3) | offen — `draft` / `active` / `expired`, dito |
+| Organisationsvertrag (3.3) | **nachgetragen** in 4.8.1 |
+| Überlassungsvertrag (3.3) | **nachgetragen** in 4.8.2 |
+| Preisanlage (3.3) | **nachgetragen** in 4.8.3 |
 | Ausschreibung (3.5) | kein eigenes Modell nötig: offen bis `closedAt`, der Fortschritt ergibt sich aus 4.1 und den Einladungen |
 | Dokument / Nachweis (3.10) | **nachgetragen in 5.4.3** (Anerkennung mit Fristen und Sperrwirkung), nicht in diesem Kapitel |
 | Kunde, Standort, Kostenstelle (3.1) | kein Modell; aktiv/inaktiv über `validTo` und `deactivatedAt`. Die Matrix hält `S` für `MA` frei, damit ein Onboarding-Modell analog 4.6 nachgetragen werden kann |
@@ -3630,7 +3817,7 @@ Freigabeschritt (3.8)" in 2.2; der Freigabeschritt teilt die Zeile.
 > Preisposition und Periode prüft, bevor beide Belegseiten daraus entstehen
 > (4.5). Die erste Stufe trägt in der Vorbelegung **`KB`** (Frage 47): sie
 > bestätigt die Leistung, nicht das Budget. Die Stunden werden auf die am
-> Rahmenvertrag vereinbarte Einheit gerundet, vorbelegt die **Viertelstunde,
+> Überlassungsvertrag vereinbarte Einheit gerundet, vorbelegt die **Viertelstunde,
 > kaufmännisch, je Kalendertag** — aber **nur bei minutengenauer Erfassung**:
 > ein Schichtmodell liefert Sollzeiten und rundet nicht (3.8, Zeitmodell,
 > *Frage 48*).
@@ -3677,7 +3864,7 @@ Freigabeschritt (3.8)" in 2.2; der Freigabeschritt teilt die Zeile.
 | Erfasst | `recorded` | Zeiten werden erfasst oder nachgearbeitet. Der **einzige** Zustand, in dem Zeitpositionen frei angelegt, geändert und entfernt werden dürfen ([44]). |
 | Eingereicht | `submitted` | Das Journal liegt zur Genehmigung vor; `submittedAt` / `submittedBy` gesetzt. Keine Änderung durch die erfassende Seite mehr. |
 | In Prüfung | `inApproval` | Mindestens ein Freigabeschritt ist offen. Bei mehreren Stufen bleibt das Journal so lange hier, bis die letzte Stufe entschieden ist. |
-| Genehmigt | `approved` | Alle Stufen haben zugestimmt; `approvedAt` / `approvedBy` tragen die **letzte** Stufe. Grundlage für Abrechnungsbelege (4.5). |
+| Genehmigt | `approved` | Alle Stufen haben zugestimmt; `approvedAt` / `approvedBy` tragen die **letzte** Stufe. Grundlage für die Abrechnungsaufstellung (4.5). |
 | Abgelehnt | `rejected` | Eine Stufe hat abgelehnt; `rejectionReason` ist Pflicht. Das Journal ist zur Nacharbeit freigegeben. |
 | Korrigiert | `corrected` | Eine genehmigte Korrekturfassung hat dieses Journal ersetzt (`correctionOf` am neuen Journal). **Endzustand.** |
 
@@ -3692,10 +3879,10 @@ das Journal; die Zeitpositionen folgen seinem Zustand.
 | `recorded` | `submitted` | `LD` ([20]), `MD` — `AN` hat keinen Zugang (Frage 4) | Mindestens eine Zeitposition; Summen abgeleitet; Zeitpositionen liegen innerhalb `periodFrom` / `periodTo` und außerhalb einer laufenden Unterbrechung (4.3); jede Position erfüllt die vier Invarianten aus 3.8 | Freigabeschritte werden aus `timesheetApprovalConfig` des Kunden erzeugt (3.1), mit **kopiertem** Rollenkürzel je Stufe; Benachrichtigung an die Rolle der ersten Stufe; AÜG-Prüfungen P1 und P4. Die Einreichung ist zugleich die **Erklärung**, dass der Zeitraum vollständig erfasst ist — ableitbar ist das nicht (3.8, Entscheidung zu *Frage 21*) |
 | `submitted` | `inApproval` | System | Mindestens ein Freigabeschritt vorhanden | Erste Stufe wird geöffnet; `timesheetApprovalDeadlineDays` läuft gegen die Erinnerung der Periode (`reminderAfterDays`, 3.9) |
 | `inApproval` | `inApproval` | Rolle der offenen Stufe ([29]) — kundenseitig `KB` oder `KG`, betreiberseitig `MD` oder `MA` | Entscheidung `approved` am Freigabeschritt; weitere Stufen offen; der Entscheidende hat das Journal weder erfasst noch eingereicht (2.4, Regel 5) | Nächste Stufe wird geöffnet; Benachrichtigung an deren Rolle; **kein** Statuswechsel des Journals |
-| `inApproval` | `approved` | Rolle der **letzten** Stufe ([29]) | Alle Stufen `approved`, darunter **mindestens eine Kundenstufe**; P4 ohne Sperre (Q36); P1 als **Warnung mit Pflicht-Eskalation** zulässig — Zeiten nach Fristende sperren die Genehmigung nicht, weil sie erbracht sind (5.5.5, Q35) | `approvedAt` / `approvedBy` gesetzt; Zeitpositionen sind gesperrt — Änderungen nur über eine Korrekturfassung ([28]); das Journal wird für die Belegerstellung verfügbar (4.5); Benachrichtigung an `MD` und `LD` |
+| `inApproval` | `approved` | Rolle der **letzten** Stufe ([29]) | Alle Stufen `approved`, darunter **mindestens eine Kundenstufe**; P4 ohne Sperre (Q36); P1 als **Warnung mit Pflicht-Eskalation** zulässig — Zeiten nach Fristende sperren die Genehmigung nicht, weil sie erbracht sind (5.5.5, Q35) | `approvedAt` / `approvedBy` gesetzt; Zeitpositionen sind gesperrt — Änderungen nur über eine Korrekturfassung ([28]); das Journal wird für die Abrechnungsaufstellung verfügbar (4.5); Benachrichtigung an `MD` und `LD` |
 | `inApproval` | `rejected` | Rolle einer offenen Stufe ([29]) | `rejectionReason` Pflicht | Noch offene Stufen entfallen; Benachrichtigung an die erfassende Seite mit Begründung; Protokolleintrag mit Begründung |
 | `rejected` | `recorded` | **nur** `MD`, `MA` — **nicht** `LD` (Frage 49), `AN` hat keinen Zugang (Frage 4) | Abrechnungsperiode noch `open` (4.5); **Grundlage der Nacharbeit** liegt vor: Zustimmung des Kunden **oder** ein neues, korrigiertes Stundenjournal des Kunden (Frage 49) | Vorhandene Freigabeschritte werden verworfen und bei der nächsten Einreichung neu erzeugt; die Grundlage wird mit Vermerk protokolliert, Korrekturen tragen Begründung und Protokolleintrag ([28]) |
-| `approved` | `corrected` | System, als Folge der Genehmigung einer Korrekturfassung | Neues Journal mit `correctionOf` auf dieses Journal ist `approved` | Belegpositionen, die auf diesem Journal beruhen, sind zu stornieren und neu zu erstellen (4.5); Benachrichtigung an `KE` bzw. `LD` |
+| `approved` | `corrected` | System, als Folge der Genehmigung einer Korrekturfassung | Neues Journal mit `correctionOf` auf dieses Journal ist `approved` | Aufstellungspositionen, die auf diesem Journal beruhen, sind zu stornieren und neu zu erstellen (4.5); Benachrichtigung an `KE` bzw. `LD` |
 
 **Eine Sperre an der letzten Stufe nimmt die früheren nicht zurück.** Erreicht
 das Journal die letzte Stufe und sperrt dort eine Prüfung aus Kapitel 5 — Q36
@@ -3749,7 +3936,7 @@ keine Korrekturfassung genehmigt wird.
   blockieren — das ist beabsichtigt.
 - **Kein** `approved` → `recorded` und **kein** `approved` → `rejected`.
   Nachträgliche Änderungen laufen ausschließlich über die Korrekturfassung.
-- **Kein** `corrected` → irgendwohin. Das ersetzte Journal bleibt als Beleg der
+- **Kein** `corrected` → irgendwohin. Das ersetzte Journal bleibt als Nachweis der
   Historie stehen.
 - **Keine** Erfassung von Zeiten für einen Zeitraum, in dem der Einsatz
   `interrupted` war, und keine Erfassung in einer geschlossenen
@@ -3778,47 +3965,49 @@ stateDiagram-v2
 | `submitted` → `inApproval` | P3 Equal-Pay-Fälligkeit im Zeitraum erreicht? | 5.2 |
 | `inApproval` → `approved` | P1 als Warnung mit Pflicht-Eskalation für Zeiten nach Fristende (**geändert**, 5.5.5); P4 Vergleichsentgelt bei erreichter Fälligkeit **mit Sperrwirkung**; P10 Unterweisungsnachweis für den Standort als Warnung | 5.1, 5.2, 5.4 |
 
-### 4.5 Abrechnungsperiode und Abrechnungsbeleg
+### 4.5 Abrechnungsperiode und Abrechnungsaufstellung
 
-Zwei Modelle: die Abrechnungsperiode (`billingPeriod`, 3.9) und der
-Abrechnungsbeleg (`billingDocument`, 3.9). Die Belegposition teilt die
-Matrixzeile des Belegs.
+Zwei Modelle: die Abrechnungsperiode (`billingPeriod`, 3.9) und die
+Abrechnungsaufstellung (`billingStatement`, 3.9). Die Aufstellungsposition teilt
+die Matrixzeile der Aufstellung.
 
-> **Gegenstandslos (02.12.2026) — vormals die Entscheidung zu Frage 6.** Das
-> **Gutschriftverfahren** setzt voraus, dass der Betreiber Stunden beim
+> **Umgebaut (03.12.2026, Frage 62) — vormals die Entscheidung zu Frage 6.** Das
+> **Gutschriftverfahren** setzte voraus, dass der Betreiber Stunden beim
 > Lieferanten einkauft. Das tut er nicht: der Verleiher rechnet selbst mit dem
 > Entleiher ab, der Betreiber erhält eine Gebühr (1.2). Es gibt damit weder eine
 > Einkaufs- noch eine Verkaufsseite und keinen Beleg des Betreibers über
-> Überlassungsleistung. Das Modell unten ist bis zum Umbau unverändert
-> dokumentiert und so auch gebaut; der Umbau ist eine eigene Arbeitseinheit
-> (*Frage 62*).
+> Überlassungsleistung, sondern **eine** Aufstellung je Periode,
+> Kunde-Lieferant-Paar und Überlassungsvertrag (3.9). Die Entscheidung zu
+> *Frage 6* ist gegenstandslos.
 >
-> *Der vorherige Wortlaut:* Die Lieferantenseite läuft im
-> **Gutschriftverfahren**: der Betreiber erstellt `supplierCreditNote`, der
-> Lieferant bestätigt oder beanstandet. Für den Prototyp sind damit nur die
-> Varianten **Verkauf** und **Einkauf A** umzusetzen. Die Spalte
-> „Seite / Variante" der Übergangstabelle führt **Einkauf B**
-> (Rechnungseingang) weiter mit, weil die Zustände identisch sind und sich nur
-> die auslösende Rolle unterscheidet — als dokumentierte, nicht umgesetzte
-> Variante.
+> **Das Modell selbst ist geblieben.** Die Zustände sind dieselben; weggefallen
+> ist die Spalte „Seite / Variante" samt der dokumentierten, nie umgesetzten
+> Variante **Einkauf B** (Rechnungseingang). Das ist kein Zufall: zu prüfen,
+> freizugeben, zu beanstanden und zu stornieren ist an einer
+> Abrechnungsgrundlage dasselbe wie an einem Beleg — falsch war nicht der
+> Lebenszyklus, sondern wer den Beleg ausstellt.
+>
+> Der gebaute Code (`lib/services/billing.ts`, `lib/billing/items.ts`,
+> `lib/status/billingDocument.ts`) führt noch das alte Modell; der Umbau folgt
+> dieser Fassung.
 
 #### 4.5.1 Abrechnungsperiode
 
 | Deutsch | Bezeichner | Fachliche Bedeutung |
 |---|---|---|
-| Offen | `open` | Zeiten dürfen erfasst, eingereicht und genehmigt werden; Belege dürfen entstehen. |
-| Geschlossen | `closed` | Die Periode ist abgeschlossen; keine neuen Journale und keine neuen Belege zu dieser Periode. **Endzustand.** |
+| Offen | `open` | Zeiten dürfen erfasst, eingereicht und genehmigt werden; Aufstellungen dürfen entstehen. |
+| Geschlossen | `closed` | Die Periode ist abgeschlossen; keine neuen Journale und keine neuen Aufstellungen zu dieser Periode. **Endzustand.** |
 
 | Von | Nach | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
 |---|---|---|---|---|
 | — | `open` | `MA` (anlegen), `MD` öffnet ([33]) | `periodFrom` und `periodTo` gesetzt; keine überlappende offene Periode für denselben Kunden — `closingDate` ist **nicht** verlangt (*Frage 55*) | Stundenjournale können angelegt werden (4.4); Benachrichtigung an `LD` der beteiligten Lieferanten |
-| `open` | `closed` | `MD` ([33]), `MA` | Kein Stundenjournal der Periode in `recorded`, `submitted` oder `inApproval`; alle Belege der Periode in `released`, `confirmed` oder `cancelled` — *(Frage 24: bleibt so entschieden)* | Keine neuen Journale und Belege; `closedAt` / `closedBy` gesetzt; Benachrichtigung an `KE` und `LD` |
+| `open` | `closed` | `MD` ([33]), `MA` | Kein Stundenjournal der Periode in `recorded`, `submitted` oder `inApproval`; alle Aufstellungen der Periode in `released`, `confirmed` oder `cancelled` — *(Frage 24: bleibt so entschieden)* | Keine neuen Journale und Aufstellungen; `closedAt` / `closedBy` gesetzt; Benachrichtigung an `KE` und `LD` |
 
 **Ausgeschlossen:**
 
 - **Kein** `closed` → `open`. Nachträgliche Zeiten laufen über eine
   Korrekturfassung (4.4) in der **nächsten** offenen Periode, nachträgliche
-  Beträge über Storno und Nachbeleg (4.5.2). Ein Wiederöffnen wäre eine
+  Beträge über Storno und Nachaufstellung (4.5.2). Ein Wiederöffnen wäre eine
   Änderung dieses Kapitels, kein Sonderfall im Betrieb.
 - **Kein** Schließen durch Fristablauf. Das Erreichen der Erinnerungsfrist
   (`reminderAfterDays`, 3.9) erzeugt Erinnerung und Eskalation (2.4), nicht den
@@ -3841,44 +4030,48 @@ stateDiagram-v2
 > (Schließen mit Übertrag der offenen Journale in die nächste Periode) ist eine
 > kaufmännische Festlegung und wird hier **nicht** geraten.
 
-#### 4.5.2 Abrechnungsbeleg
+#### 4.5.2 Abrechnungsaufstellung
 
 | Deutsch | Bezeichner | Fachliche Bedeutung |
 |---|---|---|
-| Erstellt | `created` | Der Beleg ist aus genehmigten Stundenjournalen erzeugt, aber nicht abgegeben. Eine inhaltliche Änderung kann nur `MA` vornehmen — `MD` trägt in 2.2 kein `Ä` auf dieser Zeile; der Regelfall ist Storno und Neuerstellung. |
-| In Prüfung | `inReview` | Der Beleg wird geprüft: auf der Verkaufsseite betreiberintern vor der Freigabe, auf der Einkaufsseite in Variante B die eingegangene Lieferantenrechnung. |
-| Freigegeben | `released` | Vier-Augen-Freigabe erfolgt ([30]); der Beleg gilt als abgegeben. Auf der Verkaufsseite der Ruhezustand, solange keine Beanstandung erfolgt. |
-| Beanstandet | `disputed` | Die Gegenseite widerspricht; `disputeReason`, `disputedAt` / `disputedBy` Pflicht. Eskalationsanlass (2.4). |
-| Bestätigt | `confirmed` | Die Gegenseite hat ausdrücklich bestätigt ([32]). **Nur auf der Einkaufsseite** — die Verkaufsseite kennt keine Bestätigung. **Endzustand.** |
-| Storniert | `cancelled` | Der Beleg ist aufgehoben; der Storno erzeugt einen **neuen** Beleg mit `cancellationOf` (3.9). **Endzustand.** |
+| Erstellt | `created` | Die Aufstellung ist aus genehmigten Stundenjournalen erzeugt, aber nicht abgegeben. Eine inhaltliche Änderung kann nur `MA` vornehmen — `MD` trägt in 2.2 kein `Ä` auf dieser Zeile; der Regelfall ist Storno und Neuerstellung. |
+| In Prüfung | `inReview` | Die Aufstellung wird betreiberintern geprüft: Summen gegen die Journale, Sätze gegen die Preisanlage, Vertragslage gegen den Überlassungsvertrag. |
+| Freigegeben | `released` | Vier-Augen-Freigabe erfolgt ([30]). Beide Parteien sehen die Aufstellung: der Lieferant als Rechnungsvorschau, der Kunde in seiner Prüfliste (3.9). Der Ruhezustand, solange keine Beanstandung erfolgt. |
+| Beanstandet | `disputed` | Eine der beiden Parteien widerspricht; `disputeReason`, `disputedAt` / `disputedBy` Pflicht. Eskalationsanlass (2.4). |
+| Bestätigt | `confirmed` | Der **Lieferant** hat bestätigt ([32]) — „so rechne ich ab". Damit steht auch die Gebührenbemessung fest. **Endzustand.** |
+| Storniert | `cancelled` | Die Aufstellung ist aufgehoben; der Storno erzeugt eine **neue** Aufstellung mit `cancellationOf` (3.9). **Endzustand.** |
 
-| Von | Nach | Seite / Variante | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
-|---|---|---|---|---|---|
-| — | `created` | Verkauf, Einkauf A | `MD`, `MA` | Alle zugrunde liegenden Stundenjournale in `approved` (3.9, 4.4); Abrechnungsperiode `open`; Preisposition der jeweiligen Seite vorhanden (3.3) | Belegpositionen werden aus den Journalen abgeleitet; `createdBy` gesetzt; AÜG-Prüfungen P9 und P4 als Warnung |
-| — | `created` | **Einkauf B** *(nicht umgesetzt)* | `LD` — Recht `A` in 2.2 erst nachzutragen, siehe Hinweis | Wie oben; der Lieferant reicht die Rechnung zu genehmigten Journalen ein | Benachrichtigung an `MD` |
-| `created` | `inReview` | alle | `MD`, `MA`; in Variante B prüft `MD` die Lieferantenrechnung | Summen abgeleitet und mit den Journalen abgeglichen | Keine inhaltliche Änderung mehr ohne Protokolleintrag |
-| `inReview` | `released` | alle | `MD`, `MA` | Auslöser ist **nicht** `createdBy` ([30], 2.4 Regel 5) | `releasedAt` / `releasedBy` gesetzt; Beleg wird für die Gegenseite sichtbar; `billingReviewDeadlineDays` beginnt; Benachrichtigung an `KE` bzw. `LD` |
-| `released` | `disputed` | Verkauf | `KE` ([31]) | `disputeReason` Pflicht; innerhalb der Prüffrist | Benachrichtigung an `MD`; Eskalationsanlass „Beleg beanstandet und nicht geklärt" (2.4) |
-| `released` | `disputed` | Einkauf A, Einkauf B | `LD` ([32]) | Wie oben | Wie oben |
-| `released` | `confirmed` | Einkauf A, Einkauf B | `LD` ([32]) | Keine offene Beanstandung | Beleg ist abgeschlossen; **keine** Übergabe an ein Fremdsystem — die Schnittstellen aus Frage 7 enden bei der Rechnungsvorschau |
-| `disputed` | `inReview` | alle | `MD`, `MA` | Beanstandung geklärt, Klärung dokumentiert; wenn sich die Zeiten ändern: Korrekturfassung genehmigt (4.4) | Erneute Freigabe erforderlich ([30]); Benachrichtigung an die beanstandende Seite |
-| `created`, `inReview`, `released`, `disputed` | `cancelled` | alle | `MD`, `MA` | Begründung Pflicht; bei `released` und `disputed` entsteht ein Storno- und ggf. ein Nachbeleg mit `cancellationOf` (3.9) | Benachrichtigung an die Gegenseite; der stornierte Beleg bleibt erhalten — Belegnummern bleiben lückenlos |
+| Von | Nach | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
+|---|---|---|---|---|
+| — | `created` | `MD`, `MA` | Alle zugrunde liegenden Stundenjournale in `approved` (3.9, 4.4); Abrechnungsperiode `open`; **Überlassungsvertrag im Leistungszeitraum gültig** (3.3); zu jedem Leistungstag eine gültige Preisanlage mit passender Position **oder** ein genehmigter Abweichungssatz am Einsatz; keine andere nicht stornierte Aufstellung für dieselbe Periode, denselben Kunden und denselben Lieferanten | Positionen werden aus den Journalen abgeleitet, der Einzelpreis je Leistungstag aufgelöst; `feeRatePercent` aus dem Lieferantenvertrag übernommen und `feeBase` / `feeAmount` berechnet; `createdBy` gesetzt; AÜG-Prüfungen P9 und P4 als Warnung |
+| `created` | `inReview` | `MD`, `MA` | Summen abgeleitet und mit den Journalen abgeglichen | Keine inhaltliche Änderung mehr ohne Protokolleintrag |
+| `inReview` | `released` | `MD`, `MA` | Auslöser ist **nicht** `createdBy` ([30], 2.4 Regel 5) | `releasedAt` / `releasedBy` gesetzt; Aufstellung wird für **beide** Parteien sichtbar; `billingReviewDeadlineDays` beginnt; Benachrichtigung an `KE` und `LD` |
+| `released` | `disputed` | `KE` ([31]) oder `LD` ([32]) | `disputeReason` Pflicht; innerhalb der Prüffrist | Benachrichtigung an `MD`; Eskalationsanlass „Abrechnungsaufstellung beanstandet und nicht geklärt" (2.4) |
+| `released` | `confirmed` | `LD` ([32]) | Keine offene Beanstandung | Die Aufstellung ist die Rechnungsgrundlage des Verleihers und der Nachweis der Gebührenbemessung; **keine** Übergabe an ein Fremdsystem — die Schnittstellen aus Frage 7 enden bei der Rechnungsvorschau |
+| `disputed` | `inReview` | `MD`, `MA` | Beanstandung geklärt, Klärung dokumentiert; wenn sich die Zeiten ändern: Korrekturfassung genehmigt (4.4) | Erneute Freigabe erforderlich ([30]); Benachrichtigung an die beanstandende Seite |
+| `created`, `inReview`, `released`, `disputed` | `cancelled` | `MD`, `MA` | Begründung Pflicht; bei `released` und `disputed` entsteht eine Storno- und ggf. eine Nachaufstellung mit `cancellationOf` (3.9) | Benachrichtigung an beide Parteien; die stornierte Aufstellung bleibt erhalten |
 
-**Endzustände:** `confirmed` (nur Einkaufsseite), `cancelled`. Auf der
-Verkaufsseite ist `released` der Ruhezustand: 2.2 gibt `KE` mit [31] nur die
-Beanstandung, keine Bestätigung — der Beleg gilt als akzeptiert, solange keine
-Beanstandung erfolgt, **ohne** dass ein Übergang das feststellt.
+**Endzustände:** `confirmed`, `cancelled`. **Nur der Lieferant bestätigt** — er
+ist derjenige, der auf dieser Grundlage eine Rechnung schreibt. Der Kunde hat
+mit [31] die Beanstandung und keine Bestätigung; seine Prüfliste ist ein
+**Vorlauf**, keine Abnahme. Die Rechnung trifft ihn ohnehin vom Verleiher, und
+was er dort prüft, prüft er dann an der Rechnung.
 
 **Ausgeschlossen:**
 
+- **Keine Aufstellung ohne gültigen Überlassungsvertrag.** Ohne AÜV fehlt der
+  Überlassung die vertragliche Grundlage (§ 12 AÜG); eine Abrechnungsgrundlage
+  dafür zu erzeugen hieße, eine Überlassung ohne Vertrag zu dokumentieren.
+- **Kein Beleg des Betreibers über Überlassungsleistung** — in keinem Zustand.
+  Was die Aufstellung erzeugt, ist eine Grundlage, keine Forderung (1.2).
 - **Keine** Freigabe durch den Ersteller. Vier-Augen-Prinzip ([30]).
 - **Keine** Bestätigungsfiktion. Der Ablauf von `billingReviewDeadlineDays`
   erzeugt Erinnerung und Eskalation, nie den Übergang nach `confirmed` (2.4,
   Regel 1).
-- **Kein** Beleg aus nicht genehmigten Zeiten. `created` setzt ausschließlich
-  Journale in `approved` voraus (3.9).
-- **Keine** Änderung eines freigegebenen Belegs. Korrekturen laufen über Storno
-  und Nachbeleg; der alte Beleg bleibt (3.9).
+- **Keine** Aufstellung aus nicht genehmigten Zeiten. `created` setzt
+  ausschließlich Journale in `approved` voraus (3.9).
+- **Keine** Änderung einer freigegebenen Aufstellung. Korrekturen laufen über
+  Storno und Nachaufstellung; die alte bleibt (3.9).
 - **Kein** Übergang `disputed` → `released` ohne erneute Freigabe. Die Klärung
   führt zurück in die Prüfung, nicht direkt in die Freigabe.
 - **Kein** `confirmed` oder `cancelled` → irgendwohin.
@@ -3887,11 +4080,11 @@ Beanstandung erfolgt, **ohne** dass ein Übergang das feststellt.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> created : erstellen (MD, in Variante B der LD)
+    [*] --> created : erstellen (MD, MA)
     created --> inReview : pruefen (MD)
     inReview --> released : freigeben (MD, nicht der Ersteller)
-    released --> disputed : beanstanden (KE bzw. LD)
-    released --> confirmed : bestaetigen (LD, nur Einkaufsseite)
+    released --> disputed : beanstanden (KE oder LD)
+    released --> confirmed : bestaetigen (LD)
     disputed --> inReview : Klaerung (MD)
     created --> cancelled : stornieren (MD, MA)
     inReview --> cancelled : stornieren (MD, MA)
@@ -3905,16 +4098,17 @@ stateDiagram-v2
 
 | Übergang | Prüfung | Kapitel |
 |---|---|---|
-| → `created` (Einkaufsseite) | P9 war die Erlaubnis des Lieferanten im Leistungszeitraum gültig? | 5.4 |
-| → `created` (beide Seiten) | P4 war für Zeiträume nach `equalPayDueDate` ein Vergleichsentgelt hinterlegt? | 5.2 |
+| → `created` | P9 war die Erlaubnis des Lieferanten im Leistungszeitraum gültig? | 5.4 |
+| → `created` | P4 war für Zeiträume nach `equalPayDueDate` ein Vergleichsentgelt hinterlegt? | 5.2 |
 | `inReview` → `released` | Keine eigene AÜG-Prüfung; die Prüfungen liegen am Stundenjournal (4.4) | — |
 
-> **Erledigt (vormals Lücke in 2.2).** Variante B hätte verlangt, dass der
-> Lieferant einen Beleg **anlegen** kann; die Matrix 2.2 gibt `LD` in der Zeile
-> „Abrechnungsbeleg, Belegposition (3.9)" nur `L[7] S[32]`, kein `A`. Mit der
-> Entscheidung für das Gutschriftverfahren bleibt die Matrix wie sie ist. Wird
-> Variante B später doch umgesetzt, ist in 2.2 ein `A[7]` nachzutragen und
-> Fußnote [32] um das Einreichen zu erweitern.
+> **Erledigt (vormals Lücke in 2.2).** Die nicht umgesetzte Variante B hätte
+> verlangt, dass der Lieferant einen Beleg **anlegen** kann; die Matrix 2.2 gibt
+> `LD` auf dieser Zeile nur `L[7] S[32]`, kein `A`. Mit dem Umbau (*Frage 62*)
+> ist die Variante **ganz entfallen** — es gibt keinen Beleg mehr, den der
+> Lieferant einreichen könnte, sondern seine eigene Rechnung außerhalb des
+> Systems. Die Matrix bleibt wie sie ist; die Zeile heißt jetzt
+> „Abrechnungsaufstellung, Aufstellungsposition (3.9)".
 
 ### 4.6 Lieferantenstatus
 
@@ -3926,7 +4120,7 @@ ist hier **Vorbedingung**, nicht Zustand.
 
 | Deutsch | Bezeichner | Fachliche Bedeutung |
 |---|---|---|
-| Onboarding | `onboarding` | Der Lieferant ist angelegt, die Voraussetzungen für eine Beauftragung sind noch nicht vollständig: Rahmenvertrag, Tarifbindung, anerkannte Erlaubnis, Nachweise. Keine Teilnahme am Kernprozess. |
+| Onboarding | `onboarding` | Der Lieferant ist angelegt, die Voraussetzungen für eine Beauftragung sind noch nicht vollständig: Organisationsvertrag, Tarifbindung, anerkannte Erlaubnis, Nachweise. Keine Teilnahme am Kernprozess. |
 | Aktiv | `active` | Der Lieferant darf eingeladen werden, anbieten, Kandidaten vorschlagen und Einsätze führen. |
 | Gesperrt | `blocked` | Die Teilnahme ist ausgesetzt; `blockReason`, `blockedAt` / `blockedBy` Pflicht. Laufende Einsätze sind davon zunächst **nicht** betroffen (siehe unten). |
 | Inaktiv | `inactive` | Die Beauftragung ist beendet. Kein neuer Vorgang; die Historie bleibt lesbar. |
@@ -3940,11 +4134,11 @@ Prüfergebnisse und erzeugen keinen Zustand (4.0, Regel 5).
 | Von | Nach | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
 |---|---|---|---|---|
 | — | `onboarding` | `MA` | `supplierNumber`, `legalName`, `address`, mindestens ein Ansprechpartner | Lieferantenmandant wird angelegt (3.11); `LA` kann Stammdaten und Nachweise pflegen ([7]) |
-| `onboarding` | `active` | `MA` | Rahmenvertrag `active` (3.3); `supplierCollectiveAgreement` gesetzt (3.2, Pflicht ab `active`); AÜG-Erlaubnis mit `verificationStatus = accepted` und gültigem Zeitraum (5.4); Pflichtnachweise vorhanden | Benachrichtigung an `LA` und `LD`; der Lieferant erscheint im Einladungskreis (4.2); AÜG-Prüfungen P9, P10 |
+| `onboarding` | `active` | `MA` | Organisationsvertrag `active` (4.8.1); `supplierCollectiveAgreement` gesetzt (3.2, Pflicht ab `active`); AÜG-Erlaubnis mit `verificationStatus = accepted` und gültigem Zeitraum (5.4); Pflichtnachweise vorhanden | Benachrichtigung an `LA` und `LD`; der Lieferant erscheint im Einladungskreis (4.2); AÜG-Prüfungen P9, P10 |
 | `active` | `blocked` | `MA`, `MD` ([5]) | `blockReason` Pflicht | **Keine** neue Einladung, kein neues Angebot, kein neuer Profilvorschlag, kein neuer Einsatz; offene Einladungen bleiben stehen und laufen in `expired` (4.2); laufende Einsätze, Zeiterfassung und Abrechnung laufen weiter; Benachrichtigung an `LA`; Eskalation an `MA` |
 | `blocked` | `active` | **nur** `MA` ([5]) | Sperrgrund behoben und dokumentiert; Auslöser ist nicht die sperrende Person (Vier-Augen, 2.4 Regel 5); Erlaubnis gültig und anerkannt | Benachrichtigung an `LA` und `LD`; Protokolleintrag mit Aufhebungsgrund |
-| `onboarding`, `active`, `blocked` | `inactive` | `MA` | `validTo` gesetzt; kein Einsatz dieses Lieferanten in `planned`, `active` oder `interrupted` | Zugänge des Lieferantenmandanten werden gesperrt (3.11); offene Einladungen und Angebote enden (4.2); Historie und Belege bleiben lesbar; Löschfristen nach 6.5 |
-| `inactive` | `active` | **nur** `MA` ([5]) | Reaktivierung: Rahmenvertrag und Erlaubnis wieder gültig und anerkannt; Begründung Pflicht | Wie `onboarding` → `active`; Protokolleintrag mit Reaktivierungsgrund |
+| `onboarding`, `active`, `blocked` | `inactive` | `MA` | `validTo` gesetzt; kein Einsatz dieses Lieferanten in `planned`, `active` oder `interrupted` | Zugänge des Lieferantenmandanten werden gesperrt (3.11); offene Einladungen und Angebote enden (4.2); Historie und Abrechnungsaufstellungen bleiben lesbar; Löschfristen nach 6.5 |
+| `inactive` | `active` | **nur** `MA` ([5]) | Reaktivierung: Organisationsvertrag und Erlaubnis wieder gültig und anerkannt; Begründung Pflicht | Wie `onboarding` → `active`; Protokolleintrag mit Reaktivierungsgrund |
 
 **Wirkung auf laufende Einsätze.** Eine Sperre unterbricht oder beendet keinen
 laufenden Einsatz. Das ist bewusst so: ein Statuswechsel am Lieferanten darf
@@ -4087,14 +4281,14 @@ Ergebnis.
 | Q35 | Stundenjournal | `inApproval` → `approved` | P1 | Zeiten nach Fristende sollen genehmigt werden | Warnung mit Pflicht-Eskalation an `MA` *(geändert, 5.5.5)* |
 | Q36 | Stundenjournal | `inApproval` → `approved` | P4 | Fälligkeit erreicht, **kein verwendbarer** Vergleichsentgelt-Eintrag; `wageSource = estimate` genügt und erzeugt eine Warnung (5.2.4) | **Sperre** |
 | Q37 | Stundenjournal | `inApproval` → `approved` | P10 | Unterweisungsnachweis für den Standort gültig | Warnung |
-| Q38 | Abrechnungsbeleg | → `created` (Einkauf) | P9 | Erlaubnis im gesamten Leistungszeitraum gültig | Warnung |
-| Q39 | Abrechnungsbeleg | → `created` | P4 | Vergleichsentgelt für Zeiträume nach Fälligkeit hinterlegt | Warnung |
-| Q40 | Abrechnungsbeleg | → `created` | P5 | Branchenzuschlagsstufe der abgerechneten Zuschläge plausibel | Information |
+| Q38 | Abrechnungsaufstellung | → `created` | P9 | Erlaubnis im gesamten Leistungszeitraum gültig | Warnung |
+| Q39 | Abrechnungsaufstellung | → `created` | P4 | Vergleichsentgelt für Zeiträume nach Fälligkeit hinterlegt | Warnung |
+| Q40 | Abrechnungsaufstellung | → `created` | P5 | Branchenzuschlagsstufe der abgerechneten Zuschläge plausibel | Information |
 | Q41 | Lieferant | `onboarding` → `active` | P9 | Erlaubnis anerkannt und gültig | **Sperre** |
 | Q42 | Lieferant | `onboarding` → `active` | P10 | Pflichtnachweise vollständig | **Sperre** |
 | Q43 | Lieferant | `blocked` → `active` | P9, P10 | Sperrgrund behoben, Nachweise gültig | **Sperre** |
 | Q44 | Lieferant | `inactive` → `active` | P9, P10 | wie beim erstmaligen Freischalten | **Sperre** |
-| Q45 | Einsatz | → `planned` | P8 | Kennzeichnung und Konkretisierung: aktiver Rahmenvertrag der Lieferantenseite, Kandidat, eigene `activityDescription`, Standort und Beginn (K1–K4, 5.3.3) | **Sperre** *(neu, 5.5.5)* |
+| Q45 | Einsatz | → `planned` | P8 | Kennzeichnung und Konkretisierung: aktiver **Überlassungsvertrag** mit gesetzter Bezeichnung, Kandidat, eigene `activityDescription`, Standort und Beginn (K1–K4, 5.3.3) | **Sperre** *(neu, 5.5.5)* |
 | Q46 | Einsatz | `planned` → `active` | P8 | Konkretisierung liegt **vor** dem ersten Überlassungstag vollständig vor (K5, 5.3.3) | **Sperre** *(neu, 5.5.5)* |
 | Q47 | Einsatz | `planned` → `active` | P11 | `employmentStatusWithSupplier = employed` und `employedSince` ≤ erster Überlassungstag | **Sperre** *(neu, 5.5.5)* |
 | Q48 | Einsatz | `planned` → `active` | P4 | `equalPayDueDate` liegt am oder vor dem ersten Überlassungstag und `comparableWage` ist nicht gesetzt | **Sperre** *(neu, 5.5.5)* |
@@ -4139,6 +4333,139 @@ Grenzfälle und das Verhalten bei fehlenden Daten. Neben den 48 Zeilen dieser
 Tabelle sind die sechs Zeilen N1 bis N6 des nächtlichen Laufs (5.5.1) und die
 Grenzfalltabellen aus 5.1.5, 5.2.6, 5.3 und 5.4.5 abzuleiten — die Grenzfälle
 sind die Szenarien, an denen sich die Rechnung entscheidet.
+
+### 4.8 Verträge und Preisanlage
+
+Drei Modelle in einem Kapitel, weil sie denselben Lebenslauf haben — vereinbart,
+in Kraft, nicht mehr in Kraft: der **Organisationsvertrag** (`masterAgreement`),
+der **Überlassungsvertrag** (`temporaryWorkAgreement`) und die **Preisanlage**
+(`rateCard`, 3.3). Die Preisposition teilt die Zeile der Preisanlage.
+
+> **Nachgetragen (03.12.2026, Frage 62).** Kapitel 3.3 führte für alle drei
+> Objekte Statuswerte und vermerkte dreimal: „Kapitel 4 führt heute **kein**
+> Modell … ist dort nachzutragen." Das ist hiermit erledigt. Der Anlass war der
+> Überlassungsvertrag: er wird von **zwei** Parteien freigegeben, und eine
+> Freigabe, die kein Übergang ist, wäre eine Freigabe, die nicht protokolliert
+> wird.
+
+**Warum dieses Kapitel hinter 4.7 steht.** Der Reihe nach gehörte es vor den
+Querschnitt. Einzuschieben hieße, 4.6 und 4.7 umzunummerieren und alle Verweise
+darauf nachzuziehen — Risiko ohne Gewinn.
+
+#### 4.8.1 Organisationsvertrag
+
+| Deutsch | Bezeichner | Fachliche Bedeutung |
+|---|---|---|
+| Entwurf | `draft` | Erfasst, nicht in Kraft. Keine Wirkung auf Ausschreibungen, Einladungen oder Preisanlagen. |
+| Aktiv | `active` | In Kraft. Beim Kunden: er darf ausschreiben. Beim Lieferanten: er darf eingeladen werden, und `feeRatePercent` gilt. |
+| Abgelaufen | `expired` | `validTo` verstrichen. **Endzustand.** |
+| Gekündigt | `terminated` | Vorzeitig beendet, `terminationReason` Pflicht. **Endzustand.** |
+
+| Von | Nach | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
+|---|---|---|---|---|
+| — | `draft` | `MA` | `agreementType`, `counterpartyRef`, `validFrom` gesetzt; bei `supplierAgreement` `feeRatePercent` gesetzt | |
+| `draft` | `active` | `MA` | Keine zweite aktive Vereinbarung derselben Art mit derselben Gegenpartei im überlappenden Zeitraum | Kunde darf ausschreiben bzw. Lieferant darf eingeladen werden; Benachrichtigung an die Gegenpartei |
+| `active` | `expired` | **Systemübergang** (4.0, Regel 10) | `validTo` verstrichen | Keine neue Ausschreibung bzw. Einladung; laufende Vorgänge laufen weiter |
+| `draft`, `active` | `terminated` | `MA` | `terminationReason` Pflicht | Wie `expired`; zusätzlich Eskalation an `MA`, wenn noch aktive Überlassungsverträge der Gegenpartei bestehen — sie werden **nicht** automatisch beendet (siehe unten) |
+
+**Ausgeschlossen:** kein `expired` oder `terminated` → irgendwohin; keine
+Verlängerung durch Änderung von `validTo` nach Ablauf (das ist ein neuer
+Vertrag); **keine Kettenwirkung** auf die Überlassungsverträge der Gegenpartei.
+Der Organisationsvertrag ist Voraussetzung für das **Entstehen** eines
+Überlassungsvertrags, nicht für dessen Fortbestand: einen Vertrag zwischen zwei
+Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet.
+
+#### 4.8.2 Überlassungsvertrag
+
+| Deutsch | Bezeichner | Fachliche Bedeutung |
+|---|---|---|
+| Entwurf | `draft` | Vom Betreiber erfasst, noch nicht zur Freigabe gegeben. Änderbar durch `MA`. |
+| In Freigabe | `inRelease` | Zur Freigabe gegeben. Keine inhaltliche Änderung mehr ohne Rückzug. Wer schon freigegeben hat, steht in den Freigabevermerken. |
+| Aktiv | `active` | Von **beiden** Parteien freigegeben. Erst jetzt sind Einladung, Einsatz und Abrechnung zu diesem Paar möglich. |
+| Abgelaufen | `expired` | `validTo` verstrichen. **Endzustand.** |
+| Gekündigt | `terminated` | Von einer Partei gekündigt, erfasst vom Betreiber. **Endzustand.** |
+
+| Von | Nach | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
+|---|---|---|---|---|
+| — | `draft` | `MA` | `customerRef`, `supplierRef`, `validFrom` gesetzt | |
+| `draft` | `inRelease` | `MA` | Alle Pflichtfelder aus 3.3 gesetzt, darunter `designatedAsTemporaryWork`; `permitDeclaredRef` verweist auf einen **gültigen und anerkannten** Erlaubnissatz (P9, 5.4); aktiver Organisationsvertrag mit **beiden** Parteien; eine aktive Preisanlage des Kunden mit einer Position zu `requiredQualification` | Benachrichtigung an `KE` und `LD`/`LA` mit Freigabebitte |
+| `inRelease` | `active` | `KE` **oder** `LD`/`LA` ([49]) — die **zweite** freigebende Partei | Beide Freigabevermerke gesetzt (der eigene mit diesem Vorgang); Erlaubnis zum Zeitpunkt der Freigabe weiter gültig (P9) | Einladung, Einsatz und Abrechnung zu diesem Paar möglich; Benachrichtigung an `MA` und die andere Partei |
+| `inRelease` | `draft` | `MA` | Begründung Pflicht | **Alle Freigabevermerke werden gelöscht** — eine Änderung nach der Freigabe macht die Freigabe gegenstandslos; Benachrichtigung an beide Parteien |
+| `active` | `expired` | **Systemübergang** (4.0, Regel 10) | `validTo` verstrichen | Kein neuer Einsatz, keine neue Aufstellung; laufende Einsätze laufen weiter |
+| `draft`, `inRelease`, `active` | `terminated` | `MA` | `terminationReason` und `terminationRequestedByRef` Pflicht | Wie `expired`; Eskalation an `MA`, wenn noch aktive Einsätze zu diesem Paar bestehen |
+
+**Die Freigabe ist ein Vorgang, den jede Partei einmal ausführt** — den
+Statuswechsel löst die **zweite** aus. Einen Zustand „halb freigegeben" gibt es
+deshalb nicht: `inRelease` deckt beides ab, und wer schon freigegeben hat, steht
+im Vermerk. Das ist nicht Sparsamkeit, sondern Genauigkeit — die Reihenfolge der
+beiden Freigaben hat keine fachliche Bedeutung, ein Zustand je Reihenfolge hätte
+eine behauptet.
+
+**Ausgeschlossen:**
+
+- **Keine** Freigabe durch den Betreiber, für keine der beiden Parteien, auch
+  nicht „im Auftrag". Es ist ihr Vertrag ([49], 3.3).
+- **Kein** `active` ohne gesetztes `designatedAsTemporaryWork`. Ohne die
+  ausdrückliche Bezeichnung als Arbeitnehmerüberlassung ist K1 nicht erfüllt
+  (5.3.3) und die Rechtsfolge des § 9 Abs. 1 Nr. 1a AÜG eröffnet.
+- **Kein** `active` ohne gültige Erlaubnis des Verleihers. Die Erklärung nach
+  § 12 Abs. 1 Satz 2 AÜG ist an den geführten Erlaubnissatz gebunden, damit sie
+  prüfbar ist und nicht nur behauptet.
+- **Keine** inhaltliche Änderung in `inRelease` oder `active`. Der Weg ist der
+  Rückzug nach `draft` (mit Verlust der Freigaben) oder ein neuer Vertrag.
+- **Kein** `expired` oder `terminated` → irgendwohin.
+- **Keine** Beendigung laufender Einsätze als Nebenwirkung. Ein Einsatz ohne
+  gültigen Überlassungsvertrag ist ein Befund (5.3.3, K1), kein Automatismus:
+  Die Überlassung findet statt, und das System darf sie nicht verschwinden
+  lassen, nur weil der Vertrag abgelaufen ist.
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft : anlegen (MA)
+    draft --> inRelease : zur Freigabe geben (MA)
+    inRelease --> active : zweite Freigabe (KE oder LD)
+    inRelease --> draft : zurueckziehen (MA, Freigaben verfallen)
+    active --> expired : validTo verstrichen (System)
+    draft --> terminated : kuendigen (MA)
+    inRelease --> terminated : kuendigen (MA)
+    active --> terminated : kuendigen (MA)
+    expired --> [*]
+    terminated --> [*]
+```
+
+#### 4.8.3 Preisanlage
+
+| Deutsch | Bezeichner | Fachliche Bedeutung |
+|---|---|---|
+| Entwurf | `draft` | Erfasst, nicht vereinbart. Wird bei der Preisauflösung **nicht** berücksichtigt. |
+| Aktiv | `active` | Vereinbart und in Kraft gesetzt. |
+| Abgelaufen | `expired` | Eine Nachfolgeanlage hat begonnen. Für Leistungstage **vor** deren `validFrom` bleibt sie maßgeblich. **Endzustand.** |
+
+| Von | Nach | Auslösende Rolle | Vorbedingungen | Nebenwirkungen |
+|---|---|---|---|---|
+| — | `draft` | `MA` | `masterAgreementRef` auf einen Kundenvertrag, `validFrom`, `currency` gesetzt; mindestens eine Position | |
+| `draft` | `active` | `MA` | Keine zweite aktive Anlage desselben Kunden mit demselben `validFrom`; je Qualifikationsstufe und Standort höchstens eine `baseRate`-Position | `validTo` der Vorgängeranlage wird auf den Tag vor `validFrom` gesetzt; Benachrichtigung an `KE` und an die `LD` aller Lieferanten mit aktivem Überlassungsvertrag bei diesem Kunden ([48]) |
+| `active` | `expired` | **Systemübergang** (4.0, Regel 10) | Eine Nachfolgeanlage desselben Kunden ist `active` und ihr `validFrom` ist erreicht | Ab diesem Tag löst die Preisauflösung auf die Nachfolgeanlage auf (3.3, 3.9) |
+
+**Status und Gültigkeit sind zweierlei.** Der Status sagt, ob die Anlage
+*vereinbart* ist; **gültig** für einen Leistungstag ist sie nach `validFrom` und
+`validTo`. Eine Anlage darf deshalb `active` sein, bevor sie gilt — eine
+Preisrunde wird vereinbart, bevor sie wirkt. Beides zu vermischen wäre genau der
+Fehler, aus dem falsche Abrechnungen entstehen.
+
+**Ausgeschlossen:** keine Änderung einer `active` oder `expired` Anlage und
+keiner ihrer Positionen — eine Preisänderung ist eine **neue** Anlage (3.3); kein
+`expired` → `active` (eine zurückgenommene Preisrunde ist eine neue Anlage mit
+den alten Sätzen); keine Löschung einer Anlage, auf die eine
+Aufstellungsposition verweist.
+
+#### AÜG-Prüfungen (→ Kapitel 5)
+
+| Übergang | Prüfung | Kapitel |
+|---|---|---|
+| Überlassungsvertrag `draft` → `inRelease` | P9 ist die erklärte Erlaubnis des Verleihers gültig und anerkannt? | 5.4 |
+| Überlassungsvertrag `inRelease` → `active` | P9 erneut — zwischen Freigabebitte und Freigabe können Wochen liegen | 5.4 |
+| Organisationsvertrag, Preisanlage | Keine. Beide berühren das AÜG nicht; sie sind kaufmännische Vereinbarungen | — |
 
 ## 5. AÜG-Regeln
 
@@ -4212,7 +4539,7 @@ Ergebnis als heute.
 | Verlängerung `requested` → `approved` | Prüfzeitraum: bisheriges `plannedEndDate` + 1 Tag bis `newEndDate` |
 | Verlängerung `approved` → `effective` | derselbe Prüfzeitraum, erneut am Tag der Wirksamkeit |
 | Stundenjournal (alle Übergänge) | Prüfzeitraum: `periodFrom` bis `periodTo` des Journals |
-| Abrechnungsbeleg → `created` | Prüfzeitraum: frühester `periodFrom` bis spätester `periodTo` der zugrunde liegenden Journale |
+| Abrechnungsaufstellung → `created` | Prüfzeitraum: frühester `periodFrom` bis spätester `periodTo` der zugrunde liegenden Journale |
 | Lieferant `onboarding` / `blocked` / `inactive` → `active` | Stichtag: Tag des Übergangs |
 | Nächtlicher Lauf (5.5) | Stichtag: Tag des Laufs |
 
@@ -4732,7 +5059,7 @@ Pflicht greift.
 
 1. **Schema bestimmen.** `industryPremiumScheme` aus der am Stichtag gültigen
    Zuordnung der Verleiherseite. Fehlt es, ist kein Branchenzuschlag anwendbar →
-   **Information** (Q19) bzw. **Information** am Beleg (Q40).
+   **Information** (Q19) bzw. **Information** an der Aufstellung (Q40).
 2. **Einsatzbranche bestimmen.** Aus der Tarifzuordnung des Standorts
    (`appliesToType = site`), ersatzweise `customer.industrySector` (3.1). Fehlt
    beides, ist die Stufe nicht bestimmbar → **Warnung** mit Nennung des
@@ -4741,8 +5068,8 @@ Pflicht greift.
    hier nicht ausgeschrieben. Eingangsgröße ist die Zahl der Überlassungstage
    der **Kette** nach 5.1.3 — mit derselben Anrechnungs- und Reset-Regel. Das
    Ergebnis ist die Stufe, nicht der Betrag.
-4. **Plausibilität am Beleg.** Bei → `created` (Q40) wird geprüft, ob die
-   abgerechneten Zuschlagsarten (`billingDocumentItem.premiumTypeRef`, 3.9) zur
+4. **Plausibilität an der Aufstellung.** Bei → `created` (Q40) wird geprüft, ob die
+   abgerechneten Zuschlagsarten (`billingStatementItem.premiumTypeRef`, 3.9) zur
    ermittelten Stufe passen. Das System prüft die **Zuordnung**, nicht die Höhe:
    die Höhe steht in der Preisposition (3.3) und ist kaufmännisch vereinbart.
    Abweichung → **Information** mit Nennung der betroffenen Positionen.
@@ -4759,7 +5086,7 @@ Entscheidung zu Frage 3).
 | **Unterbrechung exakt drei Monate** | **Kein** Reset (§ 8 Abs. 4 Satz 4: „mehr als drei Monate"), identisch zu 5.1.4. Die Vorzeiten werden angerechnet, `equalPayDueDate` verschiebt sich um die Lückentage nach hinten |
 | **Unterbrechung über drei Monate** | Reset. Die Frist beginnt mit dem neuen `chainStartDate` neu — und zwar auch dann, wenn Equal Pay vor der Unterbrechung schon fällig war |
 | **Lieferantenwechsel mitten im Einsatz** | Die **Kette** läuft weiter (entleiherbezogen), die **Frist** kann sich ändern, weil sie vom Verleihertarif kommt (5.2.2). Rückt die Fälligkeit dadurch in die Vergangenheit: Warnung mit Eskalation, keine rückwirkende Sperre. Hat der neue Verleiher keinen Tarif, gilt Fall 1 — Equal Pay ab dem ersten Tag des **neuen** Einsatzes |
-| **Rückwirkende Korrektur** | Neuberechnung von `equalPayDueDate` an allen Einsätzen der Kette. Genehmigte Stundenjournale und freigegebene Belege werden **nicht** entwertet; Korrekturen laufen über Korrekturfassung (4.4) und Storno/Nachbeleg (4.5). Wird Equal Pay dadurch für einen abgerechneten Zeitraum rückwirkend fällig, ist das Ergebnis eine Warnung mit Pflicht-Eskalation an `MA` und `KE` |
+| **Rückwirkende Korrektur** | Neuberechnung von `equalPayDueDate` an allen Einsätzen der Kette. Genehmigte Stundenjournale und freigegebene Aufstellungen werden **nicht** entwertet; Korrekturen laufen über Korrekturfassung (4.4) und Storno mit Nachaufstellung (4.5). Wird Equal Pay dadurch für einen abgerechneten Zeitraum rückwirkend fällig, ist das Ergebnis eine Warnung mit Pflicht-Eskalation an `MA` und `KE` |
 | **Fehlende Personenidentität** | Kette auf einen Lieferanten begrenzt. Die Fälligkeit kann dadurch nur **zu spät** berechnet werden, nie zu früh — das Ergebnis trägt den Vermerk „Zählgrundlage auf einen Lieferanten begrenzt" und ist bei fehlendem `comparableWage` mindestens eine Warnung |
 | **Unbestätigter maschineller Treffer** | Zählt nicht (3.6) |
 | **Zeitraum ohne Tarifzuordnung** | Fall 1 in 5.2.2: **keine** Abweichung vom Gleichstellungsgrundsatz, Equal Pay ab dem ersten Überlassungstag. Das ist die strengste Folge einer fehlenden Angabe in diesem Kapitel — und die rechtlich einzig mögliche, weil die Abweichung den Tarifvertrag voraussetzt |
@@ -4785,8 +5112,8 @@ Entscheidung zu Frage 3).
 | Prüfung | Zeilen in 4.7 | Ergebnisart (bestätigt in 5.5.5) |
 |---|---|---|
 | P3 Equal-Pay-Frist | Q29 (Verlängerung, Vorschau), Q34 (Stundenjournal), Q27 (Abschluss) | Warnung / Warnung / Information |
-| P4 Vergleichsentgelt | Q18 (Einsatz anlegen), Q32 (Verlängerung), Q36 (Journalgenehmigung), Q39 (Beleg), Q48 (Einsatzstart, neu) | Warnung / Warnung / **Sperre** / Warnung / **Sperre** |
-| P5 Branchenzuschlag | Q19 (Einsatz anlegen), Q40 (Beleg) | Information / Information |
+| P4 Vergleichsentgelt | Q18 (Einsatz anlegen), Q32 (Verlängerung), Q36 (Journalgenehmigung), Q39 (Aufstellung), Q48 (Einsatzstart, neu) | Warnung / Warnung / **Sperre** / Warnung / **Sperre** |
+| P5 Branchenzuschlag | Q19 (Einsatz anlegen), Q40 (Aufstellung) | Information / Information |
 
 ### 5.3 Drehtürklausel, Arbeitskampf, Kennzeichnung
 
@@ -4952,7 +5279,7 @@ von `MD` ausgelöst.
 | **Nur ein Teil des Betriebs betroffen** | Die Anzeige nennt Bereiche oder Tätigkeiten. Deckt sie die `activityDescription` des Einsatzes nicht ab, ist das Ergebnis eine **Warnung** statt eines Treffers — die Beurteilung „unmittelbar betroffen" ist eine Entscheidung des Entleihers, nicht eine Textvergleichsoperation des Systems |
 | **Lieferantenwechsel mitten im Einsatz** | Ohne Belang: P7 ist standort- und entleiherbezogen, nicht lieferantenbezogen. Der neue Einsatz wird am Einsatzstart erneut geprüft |
 | **Rückwirkende Anzeige** | Wird ein Arbeitskampf nachträglich für einen vergangenen Zeitraum angezeigt, in dem ein Einsatz lief, ist das Ergebnis eine **Warnung mit Pflicht-Eskalation** an `MA`. Eine Sperre greift nicht mehr; genehmigte Zeiten werden nicht entwertet (5.5.3) |
-| **Fehlende Angaben** | Ohne Anzeige **kein** Treffer. Das ist die **einzige** Ausnahme vom Grundsatz aus 5.0, und sie ist notwendig: eine fehlende Anzeige bedeutet im Regelfall, dass kein Arbeitskampf läuft, und der Grundsatz würde jeden Einsatzstart sperren. Der Preis ist, dass die Regel nur so gut ist wie die Meldedisziplin des Entleihers — das ist in 5.5.1 als Grenze festgehalten und gehört in den Rahmenvertrag, nicht in die Rechenvorschrift |
+| **Fehlende Angaben** | Ohne Anzeige **kein** Treffer. Das ist die **einzige** Ausnahme vom Grundsatz aus 5.0, und sie ist notwendig: eine fehlende Anzeige bedeutet im Regelfall, dass kein Arbeitskampf läuft, und der Grundsatz würde jeden Einsatzstart sperren. Der Preis ist, dass die Regel nur so gut ist wie die Meldedisziplin des Entleihers — das ist in 5.5.1 als Grenze festgehalten und gehört in den Organisationsvertrag mit dem Kunden, nicht in die Rechenvorschrift |
 
 #### 5.3.3 Kennzeichnungs- und Konkretisierungspflicht (P8)
 
@@ -4973,7 +5300,7 @@ Beurteilung bleibt beim `MD`.
 
 | Kriterium | Prüfgegenstand | Objekt und Feld |
 |---|---|---|
-| K1 Kennzeichnung | Der Einsatz ist auf einen **aktiven Rahmenvertrag der Lieferantenseite** zurückzuführen: `agreementType = supplierAgreement`, Status `active`, Gegenpartei = `assignment.supplierRef`, Laufzeit deckt den Prüfzeitraum. Der Weg führt über `assignment.agreedRateCardItemRef` → `rateCard.masterAgreementRef` (3.3) | 3.3, 3.7 |
+| K1 Kennzeichnung | Der Einsatz ist auf einen **aktiven Überlassungsvertrag** zwischen `assignment.customerRef` und `assignment.supplierRef` zurückzuführen: Status `active` (4.8.2), `designatedAsTemporaryWork` gesetzt, Laufzeit deckt den Prüfzeitraum. Der Weg führt über `assignment.temporaryWorkAgreementRef` (3.3) | 3.3, 3.7 |
 | K2 Konkretisierung der Person | `assignment.candidateRef` gesetzt (3.7) | 3.7 |
 | K3 Konkretisierung der Tätigkeit | `assignment.activityDescription` gesetzt, nicht leer und **nicht identisch** mit `demandRequest.title`; am Einsatz eigenständig geführt, nicht nur ein Verweis auf die Anfrage (3.7) | 3.7 |
 | K4 Konkretisierung von Ort und Zeit | `assignment.siteRef` und `plannedStartDate` gesetzt (3.7) | 3.7 |
@@ -4989,7 +5316,7 @@ Beurteilung bleibt beim `MD`.
    ist das Ergebnis eine **Sperre**: der Weg ist offen und zumutbar — das
    fehlende Feld ist nachzutragen.
 3. Am **Einsatz** `planned` → `active` (Q46, neu) wird K5 geprüft, zusammen mit
-   K1 bis K4 erneut, weil sich Rahmenvertrag und Felder zwischen Anlage und
+   K1 bis K4 erneut, weil sich der Überlassungsvertrag und die Felder zwischen Anlage und
    Start geändert haben können. Fehlt eines, ist das Ergebnis eine **Sperre** —
    nach dem ersten Überlassungstag ist der Verstoß nicht mehr heilbar.
 4. **Keine inhaltliche Beurteilung.** Ob eine vorhandene
@@ -5002,11 +5329,11 @@ Beurteilung bleibt beim `MD`.
 | Grenzfall | Festlegung |
 |---|---|
 | **Tag genau auf der Grenze** | K5 verlangt „vor der Überlassung". Ein Übergang nach `planned` **am** ersten Überlassungstag genügt, solange er vor dem Übergang nach `active` liegt; das System kann die Tagesreihenfolge, nicht die Uhrzeit des Vertrags beurteilen. Ein Übergang nach `planned` **nach** `actualStartDate` ist ein Treffer |
-| **Rahmenvertrag läuft im Einsatzzeitraum ab** | K1 verlangt Deckung des **Prüfzeitraums**. Endet der Rahmenvertrag vor `plannedEndDate`, ist das Ergebnis eine **Warnung** mit Nennung des Enddatums — nicht eine Sperre, weil die Kennzeichnung bei Beginn vorlag und der Vertrag verlängert werden kann |
-| **Lieferantenwechsel mitten im Einsatz** | Der neue Einsatz braucht einen eigenen aktiven Rahmenvertrag des neuen Lieferanten (K1) und eine eigene Konkretisierung (K2 bis K4). Die Übernahme der Angaben aus dem alten Einsatz ist eine Änderung, keine Fortschreibung |
+| **Überlassungsvertrag läuft im Einsatzzeitraum ab** | K1 verlangt Deckung des **Prüfzeitraums**. Endet der Vertrag vor `plannedEndDate`, ist das Ergebnis eine **Warnung** mit Nennung des Enddatums — nicht eine Sperre, weil die Kennzeichnung bei Beginn vorlag und der Vertrag verlängert werden kann. Derselbe Fall entsteht durch den Systemübergang `active` → `expired` (4.8.2), der laufende Einsätze ausdrücklich **nicht** beendet |
+| **Lieferantenwechsel mitten im Einsatz** | Der neue Einsatz braucht einen eigenen aktiven Überlassungsvertrag zwischen dem Kunden und dem **neuen** Lieferanten (K1) und eine eigene Konkretisierung (K2 bis K4). Die Übernahme der Angaben aus dem alten Einsatz ist eine Änderung, keine Fortschreibung |
 | **Rückwirkende Korrektur** | Wird `activityDescription` nachträglich geändert, läuft P8 erneut und P4 ebenfalls (die Tätigkeit bestimmt das Vergleichsentgelt, 5.2.4). Ein in der Vergangenheit erfüllter Verstoß wird festgestellt und eskaliert, nicht rückwirkend gesperrt |
 | **Einsatz ohne Bedarfsanfrage** | Zulässig (3.7, `demandRequestRef` optional). K3 prüft dann nur auf „gesetzt und nicht leer"; der Vergleich mit `title` entfällt |
-| **Fehlende Preisposition** | Ohne `agreedRateCardItemRef` ist K1 nicht prüfbar. Das Feld ist in 3.7 Pflicht; der Fall ist ein Datenfehler und wirkt wie ein Treffer (5.0) |
+| **Fehlender Überlassungsvertrag** | Ohne `temporaryWorkAgreementRef` ist K1 nicht prüfbar. Das Feld ist in 3.7 Pflicht; der Fall ist ein Datenfehler und wirkt wie ein Treffer (5.0) |
 
 #### 5.3.4 Arbeitsverhältnis beim Verleiher (P11)
 
@@ -5133,7 +5460,7 @@ Arbeitsverhältnis beim Entleiher.
    Anerkennung ist die Handlung, mit der der Betreiber die Prüfung übernimmt
    (Fußnote [34] in 2.2).
 5. **Ergebnisart** je Übergang nach 4.7: Q04 (je Einladung), Q06, Q16, Q20, Q31,
-   Q41, Q43, Q44 **Sperre**; Q38 (Beleg) Warnung.
+   Q41, Q43, Q44 **Sperre**; Q38 (Aufstellung) Warnung.
 6. **Unbefristete Erlaubnis.** `permitType = unlimited` mit leerem `validTo`
    deckt jeden Tag ab `validFrom`. Ein `validTo` an einem Satz mit
    `unlimited` ist ein Datenfehler (3.2: leer bei `unlimited`) und wirkt wie ein
@@ -5172,7 +5499,7 @@ sperren; den Übergang vollzieht ein Mensch mit Begründung.
 | Einsatz in `planned` | `planned` → `active` ist **gesperrt** (Q20). Der Einsatz bleibt stehen, bis die Erlaubnis wieder gedeckt ist |
 | Einsatz in `active` oder `interrupted` | **Warnung mit Pflicht-Eskalation** an `MD` und `MA`, täglich wiederholt, solange der Zustand besteht. Der Übergang `terminatedEarly` aus Rechtsgründen liegt in 4.3.1 bereit (`MD`, Pflichtbegründung) und wird **von einem Menschen** ausgelöst |
 | Verlängerung in `approved` | `approved` → `effective` ist **gesperrt** (Q31): eine Verlängerung in einen nicht gedeckten Zeitraum ist eine neue Überlassungsentscheidung |
-| Abrechnung | Läuft weiter. Erbrachte Leistung wird abgerechnet; P9 am Beleg ist eine **Warnung** (Q38), die den Befund dokumentiert, keine Sperre der Abrechnung |
+| Abrechnung | Läuft weiter. Erbrachte Leistung wird abgerechnet; P9 an der Aufstellung ist eine **Warnung** (Q38), die den Befund dokumentiert, keine Sperre der Abrechnung |
 
 Begründung: Die Rechtsfolge hängt vom **Erlöschensgrund** ab — § 2 Abs. 4 AÜG
 sieht für den Fall der Nichtverlängerung einen Abwicklungszeitraum vor, in dem
@@ -5231,7 +5558,7 @@ Ablaufbehandlung.
 | `safetyBriefing` | Einsatz | `site.safetyBriefingRequired = ja` (3.1) | Q21 (Sperre), Q37 (Warnung) | **Sperre** ab `planned` → `active` | **Warnung** am Stundenjournal (Q37); **Sperre** für einen neuen Einsatz am selben Standort | 30 / 14 / — |
 | `qualificationCertificate` | Kandidat | nie Sperre | Q10, Q21 | **Warnung** | **Warnung** | 60 / 30 / — |
 | `clearanceCertificate` | Lieferant | nie Sperre | Q41, Q42, nächtlicher Lauf | **Warnung** | **Warnung** mit Eskalation an `MD` | 90 / 30 / — |
-| `agreementDocument` | Rahmenvertrag | nie Sperre | nächtlicher Lauf | **Information** | **Information** | — |
+| `agreementDocument` | Vertrag (3.3) | nie Sperre | nächtlicher Lauf | **Information** | **Information** | — |
 | `other` | beliebig | nie | — | **Information** | **Information** | — |
 
 Die ersten sechs Zeilen sind der Katalog aus 3.10 (Entscheidung zu Frage 20),
@@ -5275,7 +5602,7 @@ leer bleibt. Eine Sperre ist es nicht — es gibt Nachweise, die unbefristet sin
 | **Lücke zwischen zwei Erlaubnissätzen** | Treffer, auch wenn sie nur einen Tag beträgt (5.4.1, Schritt 3). Der Nachfolgesatz trägt `supersedesRef` (3.2), heilt die Lücke aber nicht |
 | **Verlängerung rückwirkend eingestellt** | Ein Erlaubnissatz mit `validFrom` in der Vergangenheit, der eine Lücke schließt, wird ab Anerkennung berücksichtigt und schließt sie **ab dann** für alle künftigen Prüfungen. Übergänge, die in der Lücke gesperrt wurden, werden nicht nachträglich wirksam — sie sind nicht geschehen (4.0, Regel 5) |
 | **Unterbrechung exakt drei Monate** | Für 5.4 ohne Belang: P9 und P10 prüfen Zeiträume, nicht Ketten. Eine Unterbrechung verkürzt nur den Prüfzeitraum um ihre Tage, weil an ihnen keine Überlassung stattfindet |
-| **Lieferantenwechsel mitten im Einsatz** | Der neue Einsatz wird gegen die Erlaubnis des **neuen** Lieferanten geprüft, für seinen eigenen Zeitraum. Die Erlaubnis des alten Lieferanten deckt den alten Einsatz; am Beleg (Q38) wird je Leistungszeitraum der jeweils zuständige Lieferant geprüft |
+| **Lieferantenwechsel mitten im Einsatz** | Der neue Einsatz wird gegen die Erlaubnis des **neuen** Lieferanten geprüft, für seinen eigenen Zeitraum. Die Erlaubnis des alten Lieferanten deckt den alten Einsatz; an der Aufstellung (Q38) wird je Leistungszeitraum der jeweils zuständige Lieferant geprüft |
 | **Rückwirkende Korrektur von `validTo`** | Wird ein `validTo` nachträglich nach vorn gezogen (Widerruf, Korrektur), werden alle Prüfungen neu gerechnet. Laufende Einsätze folgen 5.4.2 b); abgerechnete Zeiträume erzeugen eine **Warnung mit Pflicht-Eskalation** an `MA` und werden nicht entwertet (5.5.3) |
 | **Nachweis anerkannt, Datei fehlt** | `fileRef` ist in 3.10 Pflicht. Ein Satz ohne `fileRef` ist ein Datenfehler und deckt nichts (5.4.1, Schritt 2) |
 | **Standort verlangt Unterweisung nachträglich** | Wird `site.safetyBriefingRequired` von „nein" auf „ja" gestellt, wird die Unterweisung für **laufende** Einsätze zum Pflichtnachweis. Folge: Warnung mit Eskalation an `KB` und `LD`, Sperre erst für den nächsten Einsatzstart — ein laufender Einsatz wird nicht durch eine Stammdatenänderung unterbrochen |
@@ -5319,7 +5646,7 @@ Löschanspruch ist in Frage 22 entschieden: zehn Jahre, danach Sperrung.
 | Prüfung | Zeilen in 4.7 | Ergebnisart (bestätigt in 5.5.5) |
 |---|---|---|
 | P9 Erlaubnis | Q04, Q06, Q16, Q20, Q31, Q41, Q43, Q44 | **Sperre** |
-| P9 am Beleg | Q38 | Warnung |
+| P9 an der Aufstellung | Q38 | Warnung |
 | P10 Pflichtnachweise | Q10, Q21, Q37, Q42, Q43, Q44 | Information / **Sperre** / Warnung / **Sperre** / **Sperre** / **Sperre** |
 
 ### 5.5 Regelwerk-Mechanik
@@ -5397,7 +5724,7 @@ Angebotsfrist ab, greift der eigene Anlass „Ausschreibung ohne Angebot".
 | Verlängerung nicht entschieden | Verlängerungen in `requested` | `extensionApprovalDeadlineDays` ab `requestedAt`, spätestens `extensionApprovalLatestDaysBeforeEnd` vor Einsatzende | `KG` → `KE` → `MD` |
 | Stundenjournal nicht eingereicht | Journal in `recorded`, `rejected` | `timesheetSubmissionDeadlineDays` nach `periodTo`, Kalendertage | `LD` → `LA` → `MD` |
 | Stundenjournal nicht genehmigt | Journal in `submitted`, `inApproval` | `reminderAfterDays` Tage nach `periodTo` der Abrechnungsperiode | offene Stufe → `KE` → `MD`; bei einer Betreiberstufe → `MA` |
-| Beanstandung nicht geklärt | Belege in `disputed` | keine Frist — der Befund entsteht mit der Beanstandung | `MD` → `MA` |
+| Beanstandung nicht geklärt | Aufstellungen in `disputed` | keine Frist — der Befund entsteht mit der Beanstandung | `MD` → `MA` |
 
 Eine **abgelehnte** Einladung erzeugt keinen Befund: der Lieferant hat
 geantwortet, nur nicht mit einem Angebot. Eine **geschlossene** Ausschreibung
@@ -5474,7 +5801,7 @@ auch wenn ein Mensch den Knopf drückt.
 Arbeitskampfanzeige, die niemand einstellt, erzeugt keine Warnung (5.3.2); eine
 Erlaubnis, die die Behörde widerrufen hat, ohne dass es jemand einträgt, gilt im
 System weiter. Das ist keine Lücke der Rechenvorschrift, sondern die Grenze des
-Systems, und sie gehört in den Rahmenvertrag mit Kunden und Lieferanten
+Systems, und sie gehört in die Organisationsverträge mit Kunden und Lieferanten
 (Mitteilungspflichten), nicht in dieses Kapitel.
 
 #### 5.5.2 Die drei Ergebnisarten und ihre Wirkung
@@ -5546,7 +5873,7 @@ Dafür gilt:
 | **R1 Neuberechnung** | Eine rückwirkende Änderung löst die Neuberechnung der abgeleiteten Felder an **allen** betroffenen Objekten aus — bei den Ketten aus 5.1 und 5.2 an **jedem** Einsatz der Kette, nicht nur am geänderten |
 | **R2 Kein Rückbau von Übergängen** | Ein Übergang, der bei seiner Ausführung zulässig war, bleibt wirksam. Endzustände sind endgültig (4.0, Regel 9). Es gibt keine rückwirkende Sperre und keinen automatischen Rückschritt |
 | **R3 Feststellung statt Sperre** | Legt eine rückwirkende Änderung einen Verstoß in der **Vergangenheit** offen, ist das Ergebnis eine **Warnung mit Pflicht-Eskalation** an `MA`, nie eine Sperre: es gibt nichts mehr zu sperren. Der Befund bleibt als Audit-Eintrag mit `ruleRef` dauerhaft erhalten (3.12) |
-| **R4 Keine Entwertung abgerechneter Vorgänge** | Genehmigte Stundenjournale und freigegebene Belege werden nicht rückwirkend entwertet. Änderungen laufen über Korrekturfassung (4.4) und Storno mit Nachbeleg (4.5) |
+| **R4 Keine Entwertung abgerechneter Vorgänge** | Genehmigte Stundenjournale und freigegebene Abrechnungsaufstellungen werden nicht rückwirkend entwertet. Änderungen laufen über Korrekturfassung (4.4) und Storno mit Nachaufstellung (4.5) |
 | **R5 Wirkung nach vorn** | Die neue Lage gilt für **jede folgende** Prüfung. Ist `maxDurationEndDate` durch die Korrektur in die Vergangenheit gerückt, sind der nächste Einsatzstart, die nächste Wiederaufnahme und die nächste Verlängerung gesperrt — ohne dass der laufende Einsatz still beendet wird |
 | **R6 Nicht übersteuerbar** | Eine Feststellung nach R3 ist keine Sperre und damit nicht übersteuerbar. Sie kann nur dadurch entfallen, dass die Datenlage berichtigt wird — und dann ist sie keine Feststellung mehr, sondern ein weiterer Audit-Eintrag |
 | **R7 Protokollpflicht** | Die Änderung selbst trägt `changedFields` und bei Korrekturen eine Pflichtbegründung (3.12, Fußnote [28]). Die ausgelöste Neuberechnung trägt `ruleRef` |
@@ -5678,9 +6005,9 @@ nur dort richtig, wo ein Weg offensteht, sie rechtmäßig aufzulösen.
 | Q34 | P3 beim Eröffnen der Freigabe, Warnung | Hinweis an die genehmigende Rolle |
 | Q36 | P4 bei der Journalgenehmigung, **Sperre** | **Bestätigt mit Präzisierung:** Sperre nur, wenn **kein verwendbarer** Eintrag vorliegt. Ein Eintrag mit `wageSource = estimate` lässt den Übergang zu und erzeugt eine Warnung (3.3, 5.2.4). Der Unterschied zu Q35: hier steht ein zumutbarer Weg offen — der Entleiher trägt den Wert nach, und das ist seine Pflicht aus 3.3 |
 | Q37 | P10 Unterweisung bei der Journalgenehmigung, Warnung | Entspricht der Entscheidung zu Frage 20 (3.10: „Q37 bleibt Warnung") |
-| Q38 | P9 am Einkaufsbeleg, Warnung | Erbrachte Leistung wird abgerechnet; der Befund wird dokumentiert, die Abrechnung nicht blockiert |
-| Q39 | P4 am Beleg, Warnung | Dito |
-| Q40 | P5 am Beleg, Information | Plausibilität der Stufe, nicht der Höhe (5.2.5) |
+| Q38 | P9 an der Aufstellung, Warnung | Erbrachte Leistung wird abgerechnet; der Befund wird dokumentiert, die Abrechnung nicht blockiert |
+| Q39 | P4 an der Aufstellung, Warnung | Dito |
+| Q40 | P5 an der Aufstellung, Information | Plausibilität der Stufe, nicht der Höhe (5.2.5) |
 | Q41, Q42 | P9 und P10 beim Freischalten des Lieferanten, **Sperre** | Weg offen: Erlaubnis und Nachweise. Entspricht der Entscheidung zu Frage 20 (3.10) |
 | Q43, Q44 | P9 und P10 beim Entsperren und Reaktivieren, **Sperre** | Dito; zusätzlich gebunden an das Vier-Augen-Prinzip aus Fußnote [5] |
 
@@ -5699,7 +6026,7 @@ nur dort richtig, wo ein Weg offensteht, sie rechtmäßig aufzulösen.
 
 | Zeile | Objekt | Übergang | Prüfung | Prüfgegenstand | Ergebnisart | Begründung |
 |---|---|---|---|---|---|---|
-| **Q45** | Einsatz | → `planned` | P8 | Kriterien K1 bis K4 aus 5.3.3: aktiver Rahmenvertrag der Lieferantenseite, Kandidat, eigene `activityDescription`, Standort und Beginn | **Sperre** | 4.3.1 führt „eigene `activityDescription` (nicht nur ein Verweis, 5.3)" schon als Vorbedingung, 4.7 hatte dafür aber keine Zeile. Die Kennzeichnungs- und Konkretisierungspflicht hat die schärfste Rechtsfolge im AÜG (§ 9 Abs. 1 Nr. 1a, § 10 Abs. 1) und war in der Tabelle nur an der Bedarfsanfrage geprüft |
+| **Q45** | Einsatz | → `planned` | P8 | Kriterien K1 bis K4 aus 5.3.3: aktiver Überlassungsvertrag mit gesetzter Bezeichnung, Kandidat, eigene `activityDescription`, Standort und Beginn | **Sperre** | 4.3.1 führt „eigene `activityDescription` (nicht nur ein Verweis, 5.3)" schon als Vorbedingung, 4.7 hatte dafür aber keine Zeile. Die Kennzeichnungs- und Konkretisierungspflicht hat die schärfste Rechtsfolge im AÜG (§ 9 Abs. 1 Nr. 1a, § 10 Abs. 1) und war in der Tabelle nur an der Bedarfsanfrage geprüft |
 | **Q46** | Einsatz | `planned` → `active` | P8 | Kriterium K5: Konkretisierung liegt **vor** dem ersten Überlassungstag vollständig vor; K1 bis K4 erneut | **Sperre** | Nach dem ersten Überlassungstag ist der Verstoß nicht heilbar. Dies ist der einzige Zeitpunkt, an dem die Prüfung noch etwas verhindern kann |
 | **Q47** | Einsatz | `planned` → `active` | P11 | `employmentStatusWithSupplier = employed` und `employedSince` ≤ erster Überlassungstag | **Sperre** | Trägt die Sperre, die aus Q13 und Q17 entfernt wurde, an den richtigen Zeitpunkt (5.3.4). Ohne diese Zeile gäbe es für P11 keine Sperre mehr — das wäre eine Abschwächung, keine Verschiebung |
 | **Q48** | Einsatz | `planned` → `active` | P4 | `equalPayDueDate` liegt am oder vor dem ersten Überlassungstag und `comparableWage` ist nicht gesetzt | **Sperre** | Equal Pay ab dem ersten Tag ist der Regelfall in drei Lagen: fehlender Verleihertarif (5.2.2, Fall 1), greifende Drehtürklausel (5.3.1) und eine Kette, deren Fälligkeit längst erreicht ist. In allen drei Fällen ist `comparableWage` ab dem ersten Tag Pflicht (3.7), und der Weg steht offen: der Entleiher trägt den Wert nach |
@@ -5738,8 +6065,12 @@ AÜG-Regel noch etwas verhindern kann und nach dem keine mehr etwas heilt.
 - 6.4 Datenminimierung: welche Kandidatendaten der Kunde überhaupt sieht
   (Pseudonymisierung von Profilen) — **ausgearbeitet**, siehe 6.4 unten
 - 6.5 Löschfristen je Datenkategorie (abgelehnte Kandidaten, beendete
-  Einsätze, Abrechnungsbelege mit handels-/steuerrechtlicher
-  Aufbewahrungspflicht) — TODO
+  Einsätze, Abrechnungsaufstellungen als Nachweis der Gebührenbemessung) —
+  TODO. **Die handels- und steuerrechtliche Aufbewahrungspflicht trifft das
+  System nicht mehr unmittelbar:** sie trifft die Rechnung des Verleihers, und
+  die entsteht außerhalb (1.2, 3.9). Was bleibt, ist die eigene Nachweisfrist
+  der Gebührenbemessung — und die ist hier zu bestimmen, nicht aus § 147 AO
+  abzuschreiben.
 - 6.6 Löschkonzept: Löschung vs. Anonymisierung vs. Sperrung, Umgang mit
   Protokoll- und Audit-Daten — TODO
 - 6.7 Betroffenenrechte: Auskunft, Berichtigung, Löschung, Übertragbarkeit —
@@ -5819,7 +6150,7 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 4 | Bekommen Leiharbeitnehmer einen eigenen Zugang (z. B. Zeiterfassung)? | Kapitel 2 | **entschieden:** **kein** eigener Zugang. Erfasst wird von `LD` oder vom Betreiber im Namen des Arbeitnehmers ([27]); die Fristenkette des Stundenjournals beginnt deshalb bei `LD` (2.4, 4.0). Keine Zugangsverwaltung für die überlassenen Personen, kein Login auf eine natürliche Person — und 2.4 Regel 8 bleibt, die die Rolle von der Vertretung ausnimmt. `AN` behält in 2.2 nur `L[4]`. |
 | 5 | Mehrstufige Genehmigung der Stundenjournale: wie viele Stufen, welche Rollen? | Kapitel 3.1, 4.4 | **entschieden:** **je Kunde konfigurierbar** (`timesheetApprovalConfig`, 3.1). Vorbelegung sind **zwei** Stufen — zuerst die **Kundenseite**, dann der **Betreiber**. Die Betreiberstufe tritt **hinzu**, sie ersetzt die Kundenentscheidung nicht (2.1, 2.4 Regel 3); welche Kundenrolle die erste Stufe trägt, ist *Frage 47* |
 | 6 | Gutschriftverfahren oder Rechnungseingang des Lieferanten? | Kapitel 3.9 | **gegenstandslos (02.12.2026):** Das Gutschriftverfahren setzt voraus, dass der Betreiber Stunden beim Lieferanten **einkauft**. Das tut er nicht — der Verleiher rechnet selbst mit dem Entleiher ab, der Betreiber erhält eine Gebühr (1.2). Es gibt keine Lieferantenseite und damit kein Verfahren zu wählen. |
-| 7 | Schnittstellen zu Fremdsystemen (ERP, Zeitwirtschaft, HR4YOU) im Prototyp? | Kapitel 1.4 | **entschieden** (korrigiert): **drei** Schnittstellen, und nur diese — (1) **Stundeneingang**: der Kunde liefert die Zeiten als **Stundenjournal**, das System liest sie ein; (2) **Verteilung an die Lieferanten**: die eingelesenen Zeiten werden je Einsatz dem Lieferanten zugeordnet und ihm bereitgestellt; (3) **Rechnungsvorschau**: aus den verteilten Zeiten entsteht die Vorschau beider Belegseiten, bevor Gutschrift und Rechnung entstehen (3.9). **Keine** Anbindung an ERP, Zeitwirtschaft oder HR4YOU; die Übergabe an Lohn und Buchhaltung bleibt außerhalb, und die Übergabe einer Benachrichtigung an ein Fremdsystem (3.14) entfällt weiterhin. <br>*Zuvor stand hier „keine Schnittstelle“. Das war falsch: Stunden werden heute ein- und überspielt, ohne diesen Weg ist der Prozess nicht abbildbar (fachliche Prüfung, 27.11.2026).* Umsetzung offen — eigene Arbeitseinheit; der Stundeneingang hängt am **Zeitmodell** (3.8, Fragen 48 und 50). |
+| 7 | Schnittstellen zu Fremdsystemen (ERP, Zeitwirtschaft, HR4YOU) im Prototyp? | Kapitel 1.4 | **entschieden** (korrigiert): **drei** Schnittstellen, und nur diese — (1) **Stundeneingang**: der Kunde liefert die Zeiten als **Stundenjournal**, das System liest sie ein; (2) **Verteilung an die Lieferanten**: die eingelesenen Zeiten werden je Einsatz dem Lieferanten zugeordnet und ihm bereitgestellt; (3) **Rechnungsvorschau**: aus den verteilten Zeiten entsteht die **Abrechnungsaufstellung** — Rechnungsvorschau für den Lieferanten, Prüfliste für den Kunden —, bevor der Verleiher seine Rechnung an den Entleiher stellt (3.9, berichtigt am 03.12.2026: hier stand „beider Belegseiten, bevor Gutschrift und Rechnung entstehen“). **Keine** Anbindung an ERP, Zeitwirtschaft oder HR4YOU; die Übergabe an Lohn und Buchhaltung bleibt außerhalb, und die Übergabe einer Benachrichtigung an ein Fremdsystem (3.14) entfällt weiterhin. <br>*Zuvor stand hier „keine Schnittstelle“. Das war falsch: Stunden werden heute ein- und überspielt, ohne diesen Weg ist der Prozess nicht abbildbar (fachliche Prüfung, 27.11.2026).* Umsetzung offen — eigene Arbeitseinheit; der Stundeneingang hängt am **Zeitmodell** (3.8, Fragen 48 und 50). |
 | 8 | Werden mehrere Kunden eines MSP in einer Instanz oder getrennt betrieben? | Kapitel 1.3 | **entschieden:** **eine** Instanz für alle Kunden, getrennt über die Mandantengrenze (2.3). Der Betreiber braucht die Quersicht über Kunden und Lieferanten — Höchstüberlassungsdauer, Erlaubnisse, nächtlicher Lauf; getrennte Instanzen würden sie zerschneiden und die Lieferantendaten vervielfachen. Ein einzelner Kunde kann später in eine eigene Instanz gezogen werden; das Datenmodell verhindert es nicht. |
 | 9 | Welche Kennzahlen muss das Reporting zwingend liefern? | Kapitel 3 | **entschieden:** **beide** Gruppen, die AÜG-Überwachung zuerst. Sie steht in 3.15; gerechnet wird sie aus Feldern, die das System schon führt, das Reporting ist also eine **Sicht** und keine zweite Rechnung. Die Betriebssteuerung folgt, wenn ihre Kennzahlen definiert sind. |
 | 10 | Wie werden Ausnahmen von AÜG-Sperren fachlich genehmigt? | Kapitel 5.5 | **entschieden:** Der **Betreiberadministrator** (`MA`) lässt die gesperrte Handlung durch — mit **Pflichtbegründung** und **Befristung**. Nach Ablauf greift die Sperre von selbst wieder; alles im Protokoll (3.12). Kein eigenes Objekt, keine zweite Person: wer im Eilfall entscheidet, muss erreichbar sein. Die sechs Invarianten in 5.5.4 bleiben unberührt. Umsetzung offen — Befristung und Wiederaufleben der Sperre fehlen. |
@@ -5829,7 +6160,7 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 14 | Dürfen Kundenrollen (Bedarfsträger, Genehmiger) für mehrere Standorte und Kostenstellen eingeschränkt werden, und wer pflegt diese Zuständigkeit? | Kapitel 2.2, 3.1, 3.11 | **entschieden:** **ja** — die Zuständigkeit (`responsibilityScope`, 3.11) schränkt Kundenrollen auf Standorte und Kostenstellen ein, gepflegt vom **Betreiber** (wie die Benutzer selbst, Frage 12). Umgesetzt und geprüft; ein Bedarfsträger für einen Standort sieht die anderen nicht. |
 | 15 | Wie wird das Vergleichsentgelt für Equal Pay geführt, und in welcher Form liefert der Entleiher es? | Kapitel 3.3, 3.7, 5.2 | **entschieden:** je Tätigkeit am Standort als `comparableWageEntry` (3.3), mit Herkunftsangabe; der Einsatz erbt den Wert |
 | 16 | Granularität der Zeiterfassung: Zeitposition je Tag mit Stundensumme oder je Abschnitt mit Beginn, Ende und Pause? | Kapitel 3.8, 4.4 | **entschieden:** **beide**. Eine Position ist entweder Tagessumme oder Abschnitt (`entryForm`, 3.8), mehrere Abschnitte je Tag sind erlaubt. Die Form entscheidet, welche Zuschläge **ableitbar** sind: jeder Zuschlag trägt seine Herkunft `derived` oder `declared`, und die Zuschlagsart nennt ihre `derivationBasis`. Die Rundung ist *Frage 48* |
-| 17 | Darf je Einsatz ein von der Preisliste abweichender Satz vereinbart werden, und wer genehmigt die Abweichung? | Kapitel 3.3, 3.5, 3.7 | **entschieden (neu gefasst, 02.12.2026):** Es gibt **einen** Verrechnungssatz je Qualifikation, im AÜV vereinbart und für alle Lieferanten gleich (1.2). Eine Abweichung im Einzelfall (Mangelberuf, Sonderschicht) genehmigen **beide Seiten**: der **Genehmiger des Kunden**, weil er sie zahlt, **und** der **Betreiberadministrator**. Pflichtbegründung, protokolliert (3.12). <br>*Zuvor stand hier „der Kunde genehmigt sie nicht mit“. Das folgte dem Modell mit Ein- und Verkaufsseite und ist mit 1.2 entfallen.* Umsetzung offen — eigene Arbeitseinheit, zusammen mit *Frage 62*. |
+| 17 | Darf je Einsatz ein von der Preisliste abweichender Satz vereinbart werden, und wer genehmigt die Abweichung? | Kapitel 3.3, 3.5, 3.7 | **entschieden (neu gefasst, 02.12.2026):** Es gibt **einen** Verrechnungssatz je Qualifikation, im AÜV vereinbart und für alle Lieferanten gleich (1.2). Eine Abweichung im Einzelfall (Mangelberuf, Sonderschicht) genehmigen **beide Seiten**: der **Genehmiger des Kunden**, weil er sie zahlt, **und** der **Betreiberadministrator**. Pflichtbegründung, protokolliert (3.12). <br>**Spezifiziert am 03.12.2026** (*Frage 62*): Die Abweichung ist nur **nach oben** möglich; die Felder stehen am Einsatz (3.7) — `agreedHourlyRate`, `rateDeviationReason` und **zwei** Genehmigungsvermerke, einer je Seite. Im Angebot ist eine Abweichung nur eine Anfrage (3.5). <br>*Zuvor stand hier „der Kunde genehmigt sie nicht mit“. Das folgte dem Modell mit Ein- und Verkaufsseite und ist mit 1.2 entfallen.* Umsetzung offen — eigene Arbeitseinheit, zusammen mit *Frage 62*. |
 | 18 | Führt der Betreiber eine Personenidentität über Lieferanten hinweg, und mit welchen Merkmalen? | Kapitel 3.6, 5.1, 5.3 | **entschieden:** ja; abschließender Merkmalssatz Name, Geburtsdatum, Geburtsort, manuelle Bestätigung, enge Zweckbindung (3.6). Rechtsgrundlage → Frage 25 |
 | 19 | Sind mehrere gleichzeitige Einsätze derselben Person beim selben Kunden zulässig, und wie zählen sie auf die Höchstüberlassungsdauer? | Kapitel 3.7, 5.1 | **entschieden:** zulässig; gezählt werden Kalendertage der Überlassung an denselben Entleiher, überlappende Tage genau einmal |
 | 20 | Welche Nachweisarten sind Pflicht, und blockiert ein fehlender Nachweis oder warnt er nur? | Kapitel 3.10, 5.4, 5.5 | **entschieden:** fester Katalog mit gestufter Wirkung — Sperre bei AÜG-Erlaubnis, Arbeitserlaubnis und Unterweisung am Standort, sonst Warnung oder Information (5.4) |
@@ -5848,8 +6179,8 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 33 | Ist die Anmeldekennung (`loginIdentifier`, 3.11) **systemweit** eindeutig oder nur je Mandant? Ein Benutzer gehört zu genau einem Mandanten (3.11). Bei systemweiter Eindeutigkeit braucht eine Person, die in zwei Organisationen tätig ist, zwei Kennungen — das betrifft die Doppelrolle aus Frage 13 und einen MSP-Mitarbeiter, der kundenseitig eine Rolle trägt. Die Umsetzung führt die Kennung vorerst systemweit eindeutig (`@unique`), weil sie die Person benennt. | Kapitel 3.11, wirkt auf Frage 13 | **entschieden:** **systemweit** eindeutig. Eine Adresse benennt genau eine Person — sie ist zugleich die Zustelladresse (3.14, Frage 56), und eine Adresse hat nicht zwei Postfächer. Wer in zwei Organisationen tätig ist, braucht zwei Kennungen; die Doppelrolle einer **Organisation** ist ohnehin ausgeschlossen (Frage 13). |
 | 34 | **Soll ein Mitarbeiter des Betreibers, der nur bestimmte Kunden betreut, trotzdem _alle_ Lieferanten sehen?** (Neu formuliert: die fachliche Prüfung vom 27.11.2026 hat zurückgefragt, wer mit „Mitarbeiter" gemeint ist. Gemeint ist ein Benutzer des **Betreibers** — ein Disponent oder Administrator, dem bestimmte Kunden zugeordnet sind.) Beispiel: Eine Disponentin betreut drei von zwanzig Kunden. Bei ihren drei Kunden sieht sie alles. Soll sie auch die **Lieferanten** sehen, die nur für die anderen siebzehn arbeiten — mit deren Erlaubnissen, Kandidaten und Preisen? Dafür spricht: Lieferanten arbeiten kundenübergreifend, und die Lieferantenakte ist Stammdatenbestand des Betreibers. *(Berichtigt am 02.12.2026: hier stand, die Höchstüberlassungsdauer laufe über Kundengrenzen. Das ist falsch — § 1 Abs. 1b AÜG zählt je Entleiher, und 5.1 rechnet auch so.)* Dagegen spricht: wer drei Kunden betreut, braucht die Lieferantenakte der anderen nicht. Heute sieht sie alle Lieferanten — die Zuordnung wirkt nur auf Kunden. | Kapitel 2.3, 3.11 | **entschieden:** **ja** — alle Lieferanten bleiben sichtbar. Die Lieferantenakte ist Stammdatenbestand des Betreibers, einmal gepflegt; eine Disponentin kann jederzeit einen bisher fremden Lieferanten zu ihrer Ausschreibung einladen. Die Betreuungszuordnung wirkt weiter nur auf Kunden — so ist es gebaut, es ändert sich nichts. |
 | 35 | **Ein Bedarfsträger ist nur für einen Standort zuständig. Darf er Dinge bearbeiten, die zu _keinem_ Standort gehören?** (Neu formuliert: die fachliche Prüfung vom 27.11.2026 hat die Frage nicht verstanden.) Konkret: Herr M. darf nur das Werk Nord anfordern. Drei Dinge hängen an **keinem** Werk — seine **eigene Vertretung** im Urlaub, sein **Benutzerkonto** und ein **Nachweis ohne Einsatzbezug** (etwa eine allgemeine Unterweisung). Darf er sie sehen und bearbeiten? **Ja** heißt: die Einschränkung gilt nur für Vorgänge mit Standort. **Nein** heißt: ohne passenden Standort kein Zugriff — dann kann er auch seine eigene Urlaubsvertretung nicht einrichten. Heute gilt **Ja**. | Kapitel 2.3, 3.11 | **entschieden:** **ja** — die Einschränkung auf Standorte und Kostenstellen gilt nur für Vorgänge, die überhaupt einen Standort haben. Eigene Vertretung, eigenes Benutzerkonto und Nachweise ohne Einsatzbezug bleiben zugänglich. So ist es gebaut, es ändert sich nichts. |
-| 36 | **Woran bemisst sich die „Beauftragung"**, von der die Fußnoten [3], [6] und [36] in 2.2 sprechen? Sie entscheidet, welche Kunden und Standorte ein Lieferant sieht und welche Lieferanten und Erlaubnisse ein Kunde sieht — **Kapitel 3 führt dafür kein Objekt**. Denkbar sind: die Einladung zu einer Ausschreibung (3.5), ein Einsatz (3.7), ein Rahmenvertrag mit Kundenbezug (3.3) oder eine ausdrückliche Freigabe des Betreibers je Kunde-Lieferant-Paar. Die Umsetzung leitet sie vorerst aus den **Einladungen** ab, je Kunde und je Standort (`lib/services/common.ts`, eine Funktion); mit 3.7 käme der Einsatz als stärkere Grundlage hinzu. | Kapitel 2.2, 2.3, 3.3, 3.5 | **entschieden:** Die Beauftragung ist der **Vertrag**, nicht die Einladung — **ohne Vertrag keine Ausschreibung** (fachliche Prüfung, 02.12.2026). Maßgeblich ist der **AÜV** zwischen Kunde und Lieferant (1.2); daneben stehen die Organisationsverträge des Betreibers mit beiden Seiten. Die Ableitung aus den Einladungen (`lib/services/common.ts`) ist damit ein Behelf und wird mit *Frage 62* ersetzt. |
-| 37 | Wie erreicht den Genehmiger die **Kostenwirkung des zu genehmigenden Vorgangs** (Fußnote [8] zu Preisliste und Vergleichsentgelt)? 2.2 gibt `KG` ausdrücklich **kein** Recht auf die Preisliste insgesamt, und 3.4 führt am Vorgang nur `maxHourlyRate` als Kostenrahmen. Ohne eine benannte Verbindung zwischen Vorgang und Preisposition bleibt [8] nicht prüfbar: die Umsetzung verlangt deshalb einen ausdrücklichen Entscheidungszusammenhang und verweigert sonst (`inApprovalContext` in `lib/authz/check.ts`), womit `KG` die Preisliste heute nie sieht. Zu entscheiden ist, welche Angaben die Freigabe braucht (Kundensatz der angefragten Qualifikation? erwartetes Volumen?) und woher sie kommen. | Kapitel 2.2, 3.3, 3.4, 4.1 | **entschieden:** Der Genehmiger braucht die Preisliste nicht — der **Verrechnungssatz je Qualifikation steht vertraglich fest** und gilt für alle Lieferanten (fachliche Prüfung, 02.12.2026). Zu genehmigen ist nicht der Preis, sondern die **Abweichung** vom festgelegten Satz im Einzelfall, und genau die muss ihm bei der Freigabe gezeigt werden (*Frage 17*). `inApprovalContext` in `lib/authz/check.ts` bleibt. Die **Zuschläge** stehen im Vertrag selbst, nicht in der Preisanlage. |
+| 36 | **Woran bemisst sich die „Beauftragung"**, von der die Fußnoten [3], [6] und [36] in 2.2 sprechen? Sie entscheidet, welche Kunden und Standorte ein Lieferant sieht und welche Lieferanten und Erlaubnisse ein Kunde sieht — **Kapitel 3 führt dafür kein Objekt**. Denkbar sind: die Einladung zu einer Ausschreibung (3.5), ein Einsatz (3.7), ein Rahmenvertrag mit Kundenbezug (3.3) oder eine ausdrückliche Freigabe des Betreibers je Kunde-Lieferant-Paar. Die Umsetzung leitet sie vorerst aus den **Einladungen** ab, je Kunde und je Standort (`lib/services/common.ts`, eine Funktion); mit 3.7 käme der Einsatz als stärkere Grundlage hinzu. | Kapitel 2.2, 2.3, 3.3, 3.5 | **entschieden:** Die Beauftragung ist der **Vertrag**, nicht die Einladung — **ohne Vertrag keine Ausschreibung** (fachliche Prüfung, 02.12.2026). Maßgeblich ist der **AÜV** zwischen Kunde und Lieferant (1.2); daneben stehen die Organisationsverträge des Betreibers mit beiden Seiten. Die Ableitung aus den Einladungen (`lib/services/common.ts`) ist damit ein Behelf. <br>**Spezifiziert am 03.12.2026** (*Frage 62*): Die Beauftragung ist der **Überlassungsvertrag** (3.3) — aktiv nur nach Freigabe beider Parteien (4.8.2), und erst dann sind Einladung, Einsatz und Abrechnung zu diesem Paar möglich. Der Behelf im Code bleibt bis zum Umbau. |
+| 37 | Wie erreicht den Genehmiger die **Kostenwirkung des zu genehmigenden Vorgangs** (Fußnote [8] zu Preisliste und Vergleichsentgelt)? 2.2 gibt `KG` ausdrücklich **kein** Recht auf die Preisliste insgesamt, und 3.4 führt am Vorgang nur `maxHourlyRate` als Kostenrahmen. Ohne eine benannte Verbindung zwischen Vorgang und Preisposition bleibt [8] nicht prüfbar: die Umsetzung verlangt deshalb einen ausdrücklichen Entscheidungszusammenhang und verweigert sonst (`inApprovalContext` in `lib/authz/check.ts`), womit `KG` die Preisliste heute nie sieht. Zu entscheiden ist, welche Angaben die Freigabe braucht (Kundensatz der angefragten Qualifikation? erwartetes Volumen?) und woher sie kommen. | Kapitel 2.2, 3.3, 3.4, 4.1 | **entschieden:** Der Genehmiger braucht die Preisliste nicht — der **Verrechnungssatz je Qualifikation steht vertraglich fest** und gilt für alle Lieferanten (fachliche Prüfung, 02.12.2026). Zu genehmigen ist nicht der Preis, sondern die **Abweichung** vom festgelegten Satz im Einzelfall, und genau die muss ihm bei der Freigabe gezeigt werden (*Frage 17*). `inApprovalContext` in `lib/authz/check.ts` bleibt. Die **Zuschläge** stehen im Vertrag selbst; maschinenlesbar führt sie die Preisanlage mit (3.3). <br>**Spezifiziert am 03.12.2026** (*Frage 62*): ein Satz je Qualifikation, geführt **einmal je Kunde** in der Preisanlage und für **beide** Parteien sichtbar ([48]) — der Verleiher stellt ihn in Rechnung, der Entleiher zahlt ihn. |
 | 38 | Wen benennt `createdOnBehalfOf` in 3.4 — den **Auftraggeber** oder den Handelnden? Die Feldbezeichnung („Im Auftrag angelegt von") liest sich wie die handelnde Person, Fußnote [10] verlangt dagegen „die Kennzeichnung des Auftraggebers", und 4.1 macht das Feld bei Anlage durch `MD` zur Pflicht. Beide Angaben sind nötig: der Handelnde steht schon in `createdBy` (3.0). Die Umsetzung führt das Feld deshalb als **Auftraggeber** (den Bedarfsträger des Kunden) und setzt es nur bei Anlage durch den Betreiber. | Kapitel 3.4, 4.1 | **entschieden:** Das Feld nennt den **Auftraggeber** — den Bedarfsträger des Kunden, der den Bedarf gemeldet hat. Der Handelnde steht in `createdBy` (3.0). So ist es gebaut, es ändert sich nichts. |
 
 | 39 | **Wie erfasst die beantragende Seite einen Antrag auf vorzeitige Beendigung — und wo steht die Genehmigung der Kundenseite?** 4.3.1 gibt dem Antrag **keinen** Zustand (der Einsatz läuft weiter), 4.3.2 benennt die Lücke ausdrücklich, und die Zeile „Einsatz, Verlängerung, Unterbrechung" in 2.2 gibt `KB` und `LD` nur `L` und `S[25]` — **kein** `Ä`. Damit gibt es für den Antrag weder einen Übergang noch ein Änderungsrecht der antragstellenden Rolle. Zusätzlich führt 3.7 für die Genehmigung durch `KG` **kein Feld**, obwohl 4.3.1 sie bei Antrag der Kundenseite zur Vorbedingung macht. Die Umsetzung lässt den Antrag deshalb über den Betreiber laufen (`recordTerminationRequest` in `lib/services/staffing.ts`, mit Angabe der antragstellenden Person) und trägt die Genehmigung als `terminationApprovedAt` / `terminationApprovedById` über 3.7 hinaus nach. Zu entscheiden: eigener Vorgang analog `assignmentExtension` (dann mit Statusmodell in 4.3), oder Feldsatz mit `Ä[25]` für `KB` und `LD` in 2.2. | Kapitel 2.2, 3.7, 4.3 | **entschieden:** **Feldsatz, kein eigener Vorgang.** Das Enddatum — den letzten Einsatztag — gibt in der Regel der **Betreiber** ein (fachliche Prüfung, 27.11.2026); der Antrag der Gegenseite erreicht ihn außerhalb des Systems und wird von ihm erfasst, mit Angabe der antragstellenden Person (`terminationRequestedBy`). Ein Antragsvorgang mit eigenem Statusmodell wäre ein Zustand für einen Vorgang, den niemand im System führt. `KB` und `LD` erhalten in 2.2 **kein** `Ä`. Die Genehmigung der Kundenseite trägt 3.7 jetzt als `terminationApprovedAt` / `terminationApprovedById`. |
@@ -5864,17 +6195,17 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 46 | **Sieht der Disponent (`MD`) das Protokoll zu den Lieferanten, die er steuert?** Fußnote [39] lässt ihm „Einträge zu Objekten der eigenen Organisation bzw. des betreuten Kunden“, und 3.12 sagt dazu ausdrücklich „`MD` zu Objekten der betreuten Kunden“ — ein Lieferantenmandant ist keines von beidem. Dabei weist 4.6 gerade **ihm** die Sperre eines Lieferanten zu ([5]): er vollzieht den Übergang und kann den Eintrag darauf nicht lesen, während `LA` ihn als Eintrag der eigenen Organisation sieht. Die Umsetzung folgt dem Wortlaut und verweigert; sichtbar bleibt das Protokoll zu Lieferanten damit nur `MA` (ohne Fußnote) und dem Lieferanten selbst. Zu entscheiden: [39] auf „betreute Kunden **und** Lieferanten“ erweitern (dann hängt sie an *Frage 34*, weil die Betreuungszuordnung Lieferanten nicht kennt), oder beim Wortlaut bleiben und die Durchsicht des Lieferantenprotokolls dem `MA` zuweisen. | Kapitel 2.2, 3.12, 4.6 | **entschieden:** **ja** — der `MD` sieht das Protokoll zu den Lieferanten, die er steuert. Wer einen Lieferanten sperren und freigeben darf ([5], 4.6), muss seine eigene Entscheidung nachlesen können. Fußnote [39] wird auf „betreute Kunden **und** Lieferanten“ erweitert; weil alle Lieferanten ohnehin sichtbar sind (*Frage 34*), ist das keine neue Zuordnung, sondern nur eine Erlaubnis. |
 
 | 47 | **Welche Kundenrolle trägt die kundenseitige Freigabestufe in der Vorbelegung — `KB` oder `KG`?** Die Entscheidung zu *Frage 5* macht die Stufenfolge zur Konfiguration je Kunde; welche Rolle in der **Vorbelegung** steht, ist damit noch nicht gesagt. 2.2 gibt beiden `S[29]`, beide sind also zulässig. Fachlich sprechen Gründe für beide: der **Bedarfsträger** (`KB`) hat die Person angefordert und führt sie fachlich — er weiß, ob die Stunden erbracht wurden; der **Genehmiger** (`KG`) ist nach 2.1 die Rolle, die Freigaben trägt, und sieht die Kostenwirkung ([8]). Die Umsetzung belegt vorerst `KB` vor, weil die erste Stufe die **Leistung** bestätigt und nicht das Budget — die kaufmännische Prüfung ist die zweite Stufe. Zu entscheiden ist die Vorbelegung; jeder Kunde kann sie ohnehin überschreiben. | Kapitel 2.1, 2.2, 3.1, 4.4 | **entschieden** (erweitert): **`KB`** in der Vorbelegung, **wo die Stufe im System entschieden wird** — die erste Stufe bestätigt die Leistung, die kaufmännische Prüfung ist die zweite. <br>**Die Prüfung vom 27.11.2026 hat die Frage dahinter beantwortet:** „Stundenzettel an sich gibt es keine. Es gibt Stundenjournale, die vom Kunden geprüft und freigegeben werden. Eine Unterschrift gibt es nicht. Das Zumailen der Stundenjournale entspricht gleich der Freigabe der Stunden durch den Entleihbetrieb." Daraus folgen drei Festlegungen: (1) der **Fachbegriff** ist **Stundenjournal** (3.8, Vorwort); (2) die Kundenstufe wird in der Vorbelegung **nicht angeklickt**, sondern durch den **Journaleingang** erfüllt — `customerApprovalMode = journalReceipt` (3.1, 4.4), belegt durch das Objekt `journalReceipt` (3.8); (3) eine **Unterschrift** ist nirgends Vorbedingung. `inSystem` mit `KB` bleibt die Form für Kunden, die im System freigeben. Umsetzung offen — eigene Arbeitseinheit. |
-| 48 | **Wie werden Stunden gerundet, wenn sie aus einem Abschnitt gerechnet werden?** Mit der Entscheidung zu *Frage 16* kann `hours` aus Ende − Beginn − Pause folgen — und damit auf die Minute genau. Abgerechnet wird in der Arbeitnehmerüberlassung aber üblicherweise in Einheiten (Viertel-, Zehntel- oder halbe Stunde), und ob **auf**, **ab** oder **kaufmännisch** gerundet wird, ist eine Vertragsfrage mit unmittelbarer Geldwirkung. Zu entscheiden sind Einheit und Richtung sowie die Ebene, auf der die Rundung gilt: je Abschnitt, je Tag oder erst auf der Summe des Journals — die drei ergeben verschiedene Beträge. Denkbar als Konfiguration am Rahmenvertrag (3.3), weil sie zwischen Betreiber und Gegenpartei vereinbart wird. Solange die Frage offen ist, rechnet die Umsetzung **ungerundet** und hält die Minutendifferenz damit sichtbar, statt sie stillschweigend zu glätten. | Kapitel 3.3, 3.8, 3.9 | **entschieden** (ergänzt): **je Rahmenvertrag konfigurierbar** (3.3), Vorbelegung Viertelstunde, kaufmännisch, je Kalendertag. <br>**Die Prüfung vom 27.11.2026 hat die Frage vorher aufgeteilt:** „Mal gibt es Schichtmodelle, bei denen die Arbeitszeiten definiert sind, unabhängig um wie viel früher man einstempelt. Mal gibt es auch minutengenaue Zeiterfassung." Die Rundung ist deshalb **nur bei minutengenauer Erfassung** eine Frage. Das neue **Zeitmodell** am Standort (3.8) trägt die Erfassungsart: bei `shiftSchedule` sind die Stunden die **Sollzeiten** des Modells und es wird nicht gerundet, bei `actualMinutes` gilt die Vereinbarung aus 3.3. Umsetzung offen — eigene Arbeitseinheit an 3.3 und 3.8. |
+| 48 | **Wie werden Stunden gerundet, wenn sie aus einem Abschnitt gerechnet werden?** Mit der Entscheidung zu *Frage 16* kann `hours` aus Ende − Beginn − Pause folgen — und damit auf die Minute genau. Abgerechnet wird in der Arbeitnehmerüberlassung aber üblicherweise in Einheiten (Viertel-, Zehntel- oder halbe Stunde), und ob **auf**, **ab** oder **kaufmännisch** gerundet wird, ist eine Vertragsfrage mit unmittelbarer Geldwirkung. Zu entscheiden sind Einheit und Richtung sowie die Ebene, auf der die Rundung gilt: je Abschnitt, je Tag oder erst auf der Summe des Journals — die drei ergeben verschiedene Beträge. Denkbar als Konfiguration am Rahmenvertrag (3.3), weil sie zwischen Betreiber und Gegenpartei vereinbart wird. Solange die Frage offen ist, rechnet die Umsetzung **ungerundet** und hält die Minutendifferenz damit sichtbar, statt sie stillschweigend zu glätten. | Kapitel 3.3, 3.8, 3.9 | **entschieden** (ergänzt): **je Rahmenvertrag konfigurierbar** (3.3), Vorbelegung Viertelstunde, kaufmännisch, je Kalendertag. <br>**Die Prüfung vom 27.11.2026 hat die Frage vorher aufgeteilt:** „Mal gibt es Schichtmodelle, bei denen die Arbeitszeiten definiert sind, unabhängig um wie viel früher man einstempelt. Mal gibt es auch minutengenaue Zeiterfassung." Die Rundung ist deshalb **nur bei minutengenauer Erfassung** eine Frage. Das neue **Zeitmodell** am Standort (3.8) trägt die Erfassungsart: bei `shiftSchedule` sind die Stunden die **Sollzeiten** des Modells und es wird nicht gerundet, bei `actualMinutes` gilt die Vereinbarung aus 3.3. <br>**Ort richtig gestellt am 03.12.2026** (*Frage 62*): Die Rundung steht im **Überlassungsvertrag** (`hourRoundingUnit`, `hourRoundingMode`, `hourRoundingLevel`, 3.3), nicht im Organisationsvertrag — sie wirkt zwischen Entleiher und Verleiher. Die Entscheidung selbst ist unverändert. Umsetzung offen — eigene Arbeitseinheit an 3.3 und 3.8. |
 
 | 49 | **Darf der Lieferantendisponent (`LD`) ein abgelehntes Stundenjournal nacharbeiten?** 4.4 nennt ihn in der Zeile `rejected` → `recorded` ausdrücklich unter den auslösenden Rollen (neben `AN` und `MD`), die Zeile „Stundenjournal, Freigabeschritt" in 2.2 gibt ihm aber nur `S[20]` — und [20] deckt ausschließlich „Einreichen und Zurückziehen des eigenen Vorgangs". Das Nacharbeiten nach einer Ablehnung ist keines von beiden. Beides ist Spezifikation, und eines von beidem ist zu ändern: entweder erweitert [20] sich auf das Nacharbeiten (oder die Zelle trägt eine zweite Fußnote), oder 4.4 streicht `LD` dort und die Nacharbeit läuft über den Betreiber. Die Umsetzung nennt die Rolle am Übergang wie 4.4 und lässt die Prüffunktion sie anhand von 2.2 verweigern — der Widerspruch wird damit zu einer Verweigerung mit Fundstelle und nicht zu einer stillen Entscheidung. Praktisch läuft die Nacharbeit deshalb heute über `MD`, dessen Zelle `S` ohne Fußnote trägt. Dieselbe Bauart wie *Frage 42*. | Kapitel 2.2, 4.4 | **entschieden:** **4.4 streicht `LD`.** Die Nacharbeit läuft **ausschließlich über den Betreiber** — und erst, nachdem der Kunde zugestimmt oder ein neues, korrigiertes Stundenjournal geschickt hat (fachliche Prüfung, 27.11.2026). Fußnote [20] bleibt unverändert: der Widerspruch löst sich auf der Seite des Statusmodells, nicht auf der der Matrix. Die Zustimmung des Kunden ist am Übergang zu belegen — Verweis auf das eingegangene Journal oder Begründung (3.12). |
 
 | 50 | **Wie wird eine Pause auf die Zuschlagsfenster verteilt?** Mit der Entscheidung zu *Frage 16* kann ein Abschnitt eine Pause tragen, und bei `derivationBasis = timeOfDay` entscheidet die Lage der Pause über die Zuschlagsstunden: eine halbe Stunde Pause um 01:00 verringert die Nachtstunden, eine um 19:00 nicht. **Wo im Abschnitt die Pause lag, führt 3.8 nicht** — und ein zweites Zeitfeld je Pause wäre eine neue Erfassungsform. Denkbar: pro rata über den Abschnitt verteilen, der Pause einen eigenen Abschnitt geben (dann zwei Positionen statt einer, Invariante 4 trägt das), oder die Pause bei der Ableitung außer Betracht lassen. Die Umsetzung rechnet die Überdeckung **brutto** und begrenzt sie auf die bezahlten Stunden der Position — mehr Zuschlagsstunden als Arbeitsstunden wären in jedem Fall falsch, der Rest ist offen. | Kapitel 3.8 | **entschieden:** die Lage der Pause kommt aus dem **Zeitmodell des Standorts** — „Vorgabe der Zeitmodelle (Arbeits- und Pausenzeiten) durch den Kunden (Entleihbetrieb)" (fachliche Prüfung, 27.11.2026). Das Modell führt **Pausenfenster mit Beginn und Ende** (3.8), die Lage ist damit bekannt und die Überdeckung der Zuschlagsfenster exakt rechenbar — kein pro rata, keine erfundene zweite Erfassungsform. **Offen bleibt der Fall ohne Modell:** trägt der Standort keines, bleibt es bei der Brutto-Rechnung mit Begrenzung auf die bezahlten Stunden. Umsetzung offen — eigene Arbeitseinheit mit dem Zeitmodell. |
 | 51 | **Woher kommt der Feiertagskalender?** 3.8 führt `Feiertag` als Anlass einer Zuschlagsart, und mit `derivationBasis = calendarDay` wäre er rechenbar — **Kapitel 3 führt aber keinen Kalender**. Feiertage sind bundeslandabhängig, und maßgeblich ist das Land des **Einsatzorts** (3.1, Standort), nicht das des Entleihers oder des Verleihers. Denkbar: ein Katalog je Bundesland als Konfiguration am Standort, ein Zukauf, oder die Erfassung als `declared` je Position. Bis zur Antwort bleibt ein Feiertagszuschlag **nicht ableitbar** und damit `declared` — er ist eine Angabe, die die freigebende Stufe mitentscheidet (4.4). | Kapitel 3.1, 3.8 | **entschieden:** Der Feiertagszuschlag wird **abgeleitet** (`derived`) — aus dem Kalender, den das System seit der Entscheidung zu *Frage 59* selbst führt: Bundesland des Einsatzorts plus die gemeindegebundenen Feiertage des Standorts (`lib/process/arbeitstage.ts`). Kein Zukauf, keine Erfassung je Position. Die Zuschlagsart „Feiertag“ erhält `derivationBasis = calendarDay`. |
 
-| 52 | **Woher kommt der Steuersatz eines Abrechnungsbelegs?** 3.9 macht `taxAmount` zur Pflicht und zu einem *abgeleiteten* Wert — abgeleitet wird er aber aus einem Satz, den **kein Kapitel führt**. Denkbar: am Rahmenvertrag (3.3, wie die Währung an der Preisliste), am Kunden bzw. Lieferanten (3.1, 3.2), oder je Beleg mit Vorbelegung aus dem Land der Gegenpartei — Letzteres, sobald grenzüberschreitend abgerechnet wird, weil dann Steuerbefreiung und Umkehr der Steuerschuld hinzukommen. Bis zur Antwort führt der Beleg den Satz als **eigene Angabe** (`taxRate`): ein Steuersatz im Code wäre ein Festwert ohne Fundstelle, und 0 % wäre eine stillschweigende Behauptung über die Steuerpflicht. Berührt 1.4 (Zahlungsabwicklung ist nicht im Umfang, die Besteuerung des Belegs aber schon). | Kapitel 3.3, 3.9 | **entschieden:** **betreiberweite Einstellung** — ein Steuersatz als Konfiguration, nicht als Festwert im Code, am Beleg für den Ausnahmefall überschreibbar. Abgerechnet wird nur mit deutschen Unternehmen (fachliche Prüfung, 02.12.2026); Steuerbefreiung und Umkehr der Steuerschuld kommen damit nicht vor. `taxRate` am Beleg bleibt als Angabe, erbt aber die Einstellung. |
+| 52 | **Woher kommt der Steuersatz eines Abrechnungsbelegs?** 3.9 macht `taxAmount` zur Pflicht und zu einem *abgeleiteten* Wert — abgeleitet wird er aber aus einem Satz, den **kein Kapitel führt**. Denkbar: am Rahmenvertrag (3.3, wie die Währung an der Preisliste), am Kunden bzw. Lieferanten (3.1, 3.2), oder je Beleg mit Vorbelegung aus dem Land der Gegenpartei — Letzteres, sobald grenzüberschreitend abgerechnet wird, weil dann Steuerbefreiung und Umkehr der Steuerschuld hinzukommen. Bis zur Antwort führt der Beleg den Satz als **eigene Angabe** (`taxRate`): ein Steuersatz im Code wäre ein Festwert ohne Fundstelle, und 0 % wäre eine stillschweigende Behauptung über die Steuerpflicht. Berührt 1.4 (Zahlungsabwicklung ist nicht im Umfang, die Besteuerung des Belegs aber schon). | Kapitel 3.3, 3.9 | **entschieden:** **betreiberweite Einstellung** — ein Steuersatz als Konfiguration, nicht als Festwert im Code, am Beleg für den Ausnahmefall überschreibbar. Abgerechnet wird nur mit deutschen Unternehmen (fachliche Prüfung, 02.12.2026); Steuerbefreiung und Umkehr der Steuerschuld kommen damit nicht vor. `taxRate` am Beleg bleibt als Angabe, erbt aber die Einstellung. <br>**Gegenstandslos seit 03.12.2026** (*Frage 62*): Es gibt keinen Beleg des Betreibers mehr, und die **Abrechnungsaufstellung ist netto** (3.9) — die Umsatzsteuer gehört auf die Rechnung des Verleihers und ist seine Sache. `taxRate`, `taxAmount` und `grossAmount` sind entfallen. Die Antwort bleibt notiert für den Fall, dass die Rechnungsvorschau später eine Steuerzeile zur Information zeigen soll. |
 | 53 | **Wie werden Geldbeträge gerundet — und auf welcher Ebene?** 3.0, Festlegung 1 verweist die Rundungs- und Nachkommaregeln ausdrücklich „zu Kapitel 3.9 … und sind dort je Belegart zu entscheiden"; 3.9 entscheidet sie nicht. Zu entscheiden sind Nachkommastellen und Rundungsrichtung sowie die Ebene: je Belegposition, je Beleg oder erst auf der Steuer — die drei ergeben Differenzen von Cent-Beträgen, die in der Summe über eine Periode nicht mehr klein sind, und sie entscheiden, ob `netAmount` die Summe der gerundeten Positionen oder die gerundete Summe ist. Bis zur Antwort rechnet die Umsetzung **ungerundet** mit vier Nachkommastellen (wie die Konditionen in 3.3) und hält die Differenz damit sichtbar. Dieselbe Bauart wie *Frage 48*, die dasselbe für die **Stunden** offen lässt; beide Antworten gehören zusammen, weil Menge mal Preis den Betrag ergibt. | Kapitel 3.0, 3.9 | **entschieden:** **zwei Nachkommastellen je Belegposition**, kaufmännisch gerundet; `netAmount` ist die **Summe der gerundeten Positionen**, nicht die gerundete Summe. Maßgeblich ist die Nachprüfbarkeit: der Empfänger rechnet jede Zeile des Belegs nach, und die Summe muss stimmen. Konditionen bleiben mit vier Stellen geführt (3.3) — gerundet wird erst der Betrag. Umsetzung offen — eigene Arbeitseinheit an 3.9. |
 
-| 54 | **Worauf bezieht sich die Mindestabrechnung?** 3.3 führt an der Preisposition `minimumHours` („Mindestabrechnung"), und 3.9 sagt nicht, wie sie in den Beleg eingeht. „Mindestens vier Stunden" je **Überlassungstag**, je **Journal** oder je **Abrechnungsperiode** ergeben sehr verschiedene Beträge — und bei einem Einsatz mit wenigen kurzen Tagen ist der Unterschied der größere Teil der Rechnung. Zu entscheiden sind die Bezugseinheit und die Frage, ob die Mindestmenge auch auf die **Zuschlagspositionen** wirkt oder nur auf die Grundleistung. Bis zur Antwort wird `minimumHours` bei der Belegableitung **nicht angewandt**: eine erfundene Bezugseinheit wäre eine stillschweigende Preisentscheidung. Hängt an *Frage 48* und *Frage 53*, weil Menge mal Preis den Betrag ergibt. | Kapitel 3.3, 3.9 | **entschieden:** `minimumHours` **entfällt ersatzlos.** Abgerechnet wird ausschließlich, was geleistet wurde — eine Mindestabrechnung gibt es in den Verträgen nicht (fachliche Prüfung, 02.12.2026). Damit entfallen auch die Teilfrage nach der Wirkung auf die Zuschlagspositionen und die Abhängigkeit von den Fragen 48 und 53. <br>*Zuvor: Bezugseinheit sei das Stundenjournal. Das war die Antwort auf eine Frage, die sich nicht stellt.* |
+| 54 | **Worauf bezieht sich die Mindestabrechnung?** 3.3 führt an der Preisposition `minimumHours` („Mindestabrechnung"), und 3.9 sagt nicht, wie sie in den Beleg eingeht. „Mindestens vier Stunden" je **Überlassungstag**, je **Journal** oder je **Abrechnungsperiode** ergeben sehr verschiedene Beträge — und bei einem Einsatz mit wenigen kurzen Tagen ist der Unterschied der größere Teil der Rechnung. Zu entscheiden sind die Bezugseinheit und die Frage, ob die Mindestmenge auch auf die **Zuschlagspositionen** wirkt oder nur auf die Grundleistung. Bis zur Antwort wird `minimumHours` bei der Belegableitung **nicht angewandt**: eine erfundene Bezugseinheit wäre eine stillschweigende Preisentscheidung. Hängt an *Frage 48* und *Frage 53*, weil Menge mal Preis den Betrag ergibt. | Kapitel 3.3, 3.9 | **entschieden:** `minimumHours` **entfällt ersatzlos** — am 03.12.2026 aus der Preisposition in 3.3 **entfernt** (*Frage 62*). Abgerechnet wird ausschließlich, was geleistet wurde — eine Mindestabrechnung gibt es in den Verträgen nicht (fachliche Prüfung, 02.12.2026). Damit entfallen auch die Teilfrage nach der Wirkung auf die Zuschlagspositionen und die Abhängigkeit von den Fragen 48 und 53. <br>*Zuvor: Bezugseinheit sei das Stundenjournal. Das war die Antwort auf eine Frage, die sich nicht stellt.* |
 
 | 55 | **Wie sieht ein Lieferant die Abrechnungsperiode, deren Schlusstermin seine Frist ist?** 2.2 gibt `LD` und `LA` an der Zeile „Abrechnungsperiode (3.9)" ein `L[7]`, und [7] lautet „nur die eigene Lieferantenorganisation". Die Periode gehört aber dem **Betreiber** und nennt **keinen** Lieferanten — mehrere liefern in dieselbe Periode, und 3.9 führt für sie kein Feld, nur das optionale `customerRef`. Damit ist [7] an dieser Zeile nicht erfüllbar, obwohl 2.4 gerade den `closingDate` zum Eskalationsanlass gegenüber `LD` macht: er soll die Frist kennen, die ihn trifft. Denkbar: die Sicht über die **Beauftragung** führen (wie [3] es für Kunden und Standorte tut), oder die Periode je Lieferant führen (dann wird aus einer Periode je Kunde eine je Vertragsverhältnis). Die Umsetzung folgt dem Wortlaut und verweigert; sichtbar bleibt die Periode damit dem Betreiber und — bei einer kundenbezogenen Periode — dem `KE` über [2]. Dieselbe Bauart wie *Frage 42* und *Frage 49*. | Kapitel 2.2, 2.4, 3.9 | **entschieden:** Es gibt **keinen Schlusstermin.** Er ließe sich nicht angeben, weil er von Wochentagen, Feier- und Brückentagen abhängt — die Zeiten kommen „schnellstmöglich“ (fachliche Prüfung, 02.12.2026). `closingDate` wird optional; an seine Stelle tritt eine **Erinnerung nach Tagen** ab Periodenende (`reminderAfterDays`, 3.9). Damit entfällt der Anlass, dem Lieferanten die Periode zu zeigen: die Erinnerung erreicht ihn, die Periode bleibt beim Betreiber. 2.4 und 4.5.1 sind zu berichtigen. |
 
@@ -5884,6 +6215,8 @@ Lockerung der Feldliste ist dafür also nicht erforderlich.
 | 59 | **Gelten gemeindegebundene Feiertage?** Das Bundesland am Standort (3.1) bestimmt die Feiertage der Arbeitstagfristen (4.0). Drei Feiertage gelten aber nur in Teilen eines Landes: das Augsburger Friedensfest (8. August) in der Stadt Augsburg, Mariä Himmelfahrt in den überwiegend katholischen Gemeinden Bayerns, Fronleichnam in einzelnen Gemeinden Sachsens und Thüringens. Nötig wären ein Gemeindeschlüssel am Standort und eine Pflegeliste. Bis zur Antwort rechnet das System sie nicht als Feiertag; eine Prozessfrist endet dort einen Arbeitstag früher als vor Ort. | Kapitel 3.1, 4.0 | **entschieden:** **sie gelten** — alle Feiertage sind zu berücksichtigen, das Augsburger Friedensfest eingeschlossen (fachliche Prüfung, 27.11.2026). Geführt werden sie **am Standort** (`municipalHolidays`, 3.1) und nicht in einer Gemeindeschlüsseltabelle: ob Mariä Himmelfahrt gilt, hängt in Bayern an der Konfession der Mehrheit in über 2 000 Gemeinden, und eine unvollständige Pflegeliste wäre ein stillschweigend falscher Kalender. Das Bundesland bleibt die Plausibilitätsschranke. Umgesetzt und geprüft; 4.0 trägt die drei Zeilen. |
 | 60 | **Welches Zeitmodell gilt für einen Einsatz, wenn der Standort mehrere führt?** Mit der Entscheidung zu *Frage 50* führt der Standort Zeitmodelle (3.8) — ein Werk hat aber in der Regel mehrere, etwa Früh-, Spät- und Nachtschicht. Welches für eine Zeitposition gilt, sagt die Spezifikation nicht: denkbar sind die Zuordnung **am Einsatz** (eine Person arbeitet in einer Schicht), **je Zeitposition** (die erfassende Seite wählt) oder **aus der Lage der Zeiten** abgeleitet (das Modell, dessen Fenster die Position trifft). Davon hängt ab, ob die Sollzeit eines Schichtmodells überhaupt bestimmbar ist. Solange die Frage offen ist, kann das Zeitmodell nicht umgesetzt werden. | Kapitel 3.7, 3.8 | **entschieden:** Das Zeitmodell hängt **am Einsatz** als Vorbelegung und ist **je Zeitposition änderbar.** Eine Person arbeitet in der Regel in einer Schicht — der Wechsel bleibt damit abbildbar, ohne für jede Schicht einen eigenen Einsatz zu verlangen. Die Sollzeit ist in jedem Fall bestimmbar. |
 | 61 | **Was gilt, wenn die gelieferten Stunden von der Sollzeit des Schichtmodells abweichen?** Bei `recordingMode = shiftSchedule` sind die Stunden die Sollzeit des Fensters (3.8) — „unabhängig um wie viel früher man einstempelt". Mehrarbeit und Fehlzeit gibt es aber: eine Schicht, die zwei Stunden länger ging, und eine, die nach einer Stunde endete. Zu entscheiden ist, ob die Abweichung (a) als eigene Zeitposition neben der Sollzeit erfasst wird, (b) die Sollzeit ersetzt, oder (c) eine Begründungspflicht auslöst. Die Entscheidung zu *Frage 21* (nur produktive Zeiten) schließt eine Abwesenheitsart aus; eine **Mehrarbeits**position ist davon nicht betroffen. Ohne Antwort rechnet ein Schichtmodell jede Schicht gleich lang — und das ist in der Praxis falsch. | Kapitel 3.8, 4.4 | **entschieden:** Die Abweichung wird als **eigene Zeitposition neben der Sollzeit** erfasst — Mehrarbeit wie Minderzeit. Die Sollzeit des Fensters bleibt stehen; beide Teile bleiben getrennt sichtbar, zuschlagsfähig und prüfbar. Die Entscheidung zu *Frage 21* (nur produktive Zeiten) steht dem nicht entgegen: eine Mehrarbeitsposition ist keine Abwesenheitsart. |
-| 62 | **Wie führt das System den Arbeitnehmerüberlassungsvertrag (AÜV) — Feldsatz, Preisanlage, Pflege und Freigabe?** Mit 1.2 ist der AÜV zwischen Kunde und Lieferant der **maßgebliche** Vertrag: er trägt die Verrechnungssätze und die Zuschläge, und das Verhältnis zwischen Entleiher und Verleiher soll über das System geregelt werden. Zu entscheiden sind der Feldsatz, wer ihn anlegt und freigibt (vermutlich der Betreiber), wie die Preisanlage daran hängt — eine neue Anlage je Preisänderung, gültig **ab Stichtag für alle Einsätze**, die alte bleibt für die Zeit davor maßgeblich — und was aus den beiden Preislisten in 3.3 wird. Daran hängt der Umbau von 3.3, 3.7, 3.9 und 4.5 samt dem gebauten Abrechnungscode. | Kapitel 1.2, 3.3, 3.7, 3.9, 4.5 | offen |
+| 62 | **Wie führt das System den Arbeitnehmerüberlassungsvertrag (AÜV) — Feldsatz, Preisanlage, Pflege und Freigabe?** Mit 1.2 ist der AÜV zwischen Kunde und Lieferant der **maßgebliche** Vertrag: er trägt die Verrechnungssätze und die Zuschläge, und das Verhältnis zwischen Entleiher und Verleiher soll über das System geregelt werden. Zu entscheiden sind der Feldsatz, wer ihn anlegt und freigibt (vermutlich der Betreiber), wie die Preisanlage daran hängt — eine neue Anlage je Preisänderung, gültig **ab Stichtag für alle Einsätze**, die alte bleibt für die Zeit davor maßgeblich — und was aus den beiden Preislisten in 3.3 wird. Daran hängt der Umbau von 3.3, 3.7, 3.9 und 4.5 samt dem gebauten Abrechnungscode. | Kapitel 1.2, 3.3, 3.7, 3.9, 4.5 | **entschieden und spezifiziert (03.12.2026).** Der AÜV ist ein **eigenes Objekt** `temporaryWorkAgreement` (3.3) je Kunde-Lieferant-Paar, mit dem Feldsatz des § 12 AÜG: Bezeichnung als Arbeitnehmerüberlassung, Erlaubniserklärung mit Verweis auf den geführten Erlaubnissatz, Tätigkeitsmerkmale, erforderliche Qualifikation, wesentliche Arbeitsbedingungen, Arbeitsschutzangaben — dazu Stundenrundung und Zahlungsziel. **Anlegen** und pflegen der Betreiber, **in Kraft setzen die beiden Parteien** (Statusmodell 4.8.2, Fußnote [49]): es ist ihr Vertrag. <br>**Die Preise hängen nicht am AÜV, sondern am Kunden:** eine **Preisanlage** je Kunde („Anlage 1" zum Kundenvertrag), je Tag genau eine gültige, eine Preisrunde erzeugt eine neue ab Stichtag für alle Einsätze. Der AÜV nimmt sie in Bezug — ein Satz je Qualifikation für alle Lieferanten (*Frage 37*). Der **Einsatz speichert keinen Satz**, sondern seine Qualifikationsstufe; aufgelöst wird je Leistungstag (3.7, 3.9). <br>Aus den beiden Preislisten wird **eine** Preisanlage; aus dem Abrechnungsbeleg die **Abrechnungsaufstellung** (3.9, 4.5) — Rechnungsvorschau für den Lieferanten und Prüfliste für den Kunden in **einem** Datensatz, netto, mit ausgewiesener Gebührenbemessung. <br>**Umsetzung offen** — eigene Arbeitseinheit: Datenbankschema, `lib/services/billing.ts`, `lib/billing/items.ts`, `lib/status/billingDocument.ts`, `lib/aueg/regeln/p8Konkretisierung.ts`, `lib/services/common.ts` und `tests/aueg/revolving-door-and-strike.feature` (K1). |
+| 63 | **Was geschieht mit einem genehmigten Abweichungssatz, wenn eine Preisrunde den Regelsatz über ihn hinaushebt?** Eine Abweichung nach *Frage 17* ist ein **absoluter** Satz, am Einsatz vereinbart und von beiden Seiten genehmigt. Eine Preisrunde gilt „ab dem vereinbarten Zeitpunkt für alle Einsätze" (*Frage 62*) — sie lässt den Abweichungssatz aber unberührt, weil er eigens genehmigt wurde. Steigt der Regelsatz über ihn, würde der Einsatz mit dem **Mangelberuf-Zuschlag** billiger abgerechnet als ein gewöhnlicher. Denkbar sind: (a) die Abweichung gilt unverändert weiter, (b) maßgeblich ist der **höhere** der beiden Sätze, (c) die Abweichung endet mit der Preisrunde und wird neu genehmigt. Die drei ergeben verschiedene Beträge, und (c) hält am Vereinbarungsgedanken fest, kostet aber eine Genehmigungsrunde je Preisrunde. Bis zur Antwort gilt (a), der Wortlaut der Vereinbarung — und 3.3 nennt den Fall ausdrücklich, statt ihn zu verschweigen. | Kapitel 3.3, 3.7 | offen |
+| 64 | **Genügt die Freigabe beider Parteien im System der Form des § 12 Abs. 1 Satz 1 AÜG — oder braucht der Überlassungsvertrag eine Urkunde außerhalb?** § 12 Abs. 1 Satz 1 AÜG verlangt für den Vertrag zwischen Verleiher und Entleiher eine Form; nach dem Bürokratieentlastungsgesetz IV ist es **Textform** statt wie zuvor Schriftform. Ob zwei protokollierte Freigaben im System diese Form erfüllen — und ob der Betreiber als Dritter den Vertragstext stellen darf, ohne Partei zu sein — ist eine **Rechtsfrage** und wird hier nicht geraten. Die Folge ist greifbar: erfüllt die Freigabe die Form nicht, ist der Vertrag formunwirksam, und § 9 Abs. 1 Nr. 1 AÜG macht aus der Überlassung ein Arbeitsverhältnis beim Entleiher. Der Feldsatz in 3.3 trägt beide Fälle: `documentRefs` nimmt eine Urkunde auf, die Freigabevermerke bleiben davon unberührt. | Kapitel 3.3, 4.8 | offen — **juristisch zu klären** |
 
 Neue Fragen werden hier ergänzt, nicht im Code beantwortet.

@@ -5,6 +5,153 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Frage 62: der Überlassungsvertrag, die Preisanlage, die Abrechnung
+
+### Gemacht
+
+Die Grundkorrektur vom 2. Dezember hat vier Kapitel als veraltet
+zurückgelassen. Diese Einheit baut sie um — **in der Spezifikation**, nicht im
+Code. Kein Anwendungscode geändert; Tests unverändert grün (1 243
+Vitest-Prüfungen, alle AÜG-Features ohne Fehlschlag).
+
+**Der Überlassungsvertrag (AÜV) ist jetzt ein eigenes Objekt**
+(`temporaryWorkAgreement`, SPEC 3.3), je Kunde-Lieferant-Paar, mit dem Feldsatz,
+den § 12 AÜG verlangt: Bezeichnung als Arbeitnehmerüberlassung, Erlaubnis-
+erklärung des Verleihers, Tätigkeitsmerkmale, erforderliche Qualifikation,
+wesentliche Arbeitsbedingungen einschließlich Vergleichsentgelt, Angaben zum
+Arbeitsschutz. Dazu, weil sie zwischen diesen beiden wirken: Stundenrundung und
+Zahlungsziel.
+
+Drei Entscheidungen darin, die über den Feldsatz hinausgehen:
+
+1. **Angelegt vom Betreiber, in Kraft gesetzt von den Parteien.** Frage 62
+   hatte „vermutlich der Betreiber" vermutet. Richtig ist beides zugleich: der
+   Betreiber pflegt den Vertrag, weil er das Verfahren organisiert, aber
+   **wirksam** wird er erst mit der Freigabe beider Parteien (Statusmodell
+   4.8.2, Fußnote [49]). Es ist ihr Vertrag.
+2. **Die Erlaubniserklärung verweist auf den geführten Erlaubnissatz.** § 12
+   Abs. 1 Satz 2 AÜG verlangt die Erklärung des Verleihers, er besitze die
+   Erlaubnis. Als Freitext wäre sie eine Behauptung; als Verweis auf
+   `supplierPermit` kann P9 sie prüfen — bei der Freigabebitte und erneut bei
+   der Freigabe, weil dazwischen Wochen liegen können.
+3. **Die Preise hängen nicht am AÜV, sondern am Kunden.** Eine **Preisanlage**
+   („Anlage 1" zum Kundenvertrag) je Kunde, je Tag genau eine gültige; der AÜV
+   nimmt sie in Bezug. Grund ist die Entscheidung zu Frage 37: ein Satz je
+   Qualifikation für alle Lieferanten. Pflege je Kunde-Lieferant-Paar würde
+   genau das möglich machen, was damit ausgeschlossen ist.
+
+**Der Einsatz speichert keinen Preis mehr.** „Eine Preisänderung gilt ab dem
+vereinbarten Zeitpunkt für alle Einsätze" — daraus folgt zwingend, dass der Satz
+**nicht** am Einsatz konserviert werden darf. Der Einsatz trägt seine
+Qualifikationsstufe, die Aufstellungsposition ihren **Leistungstag**, und der
+Satz wird je Tag aus der an diesem Tag gültigen Anlage aufgelöst. Eine
+abgeschlossene Periode rechnet damit weiter mit dem Satz ihrer Zeit, ohne dass
+irgendwo ein Preis eingefroren wird. An die Stelle der beiden Preispositionen am
+Einsatz treten der Verweis auf den AÜV und die Qualifikationsstufe.
+
+**Aus dem Abrechnungsbeleg wird die Abrechnungsaufstellung**
+(`billingStatement`, 3.9): je Periode, Kunde und Lieferant **eine**, netto, mit
+ausgewiesener Gebührenbemessung (`feeBase`, `feeRatePercent`, `feeAmount`). Sie
+ist **ein** Datensatz mit zwei Sichten — Rechnungsvorschau für den Lieferanten,
+Prüfliste für den Kunden. Zwei Objekte wären zwei Wahrheiten über dieselben
+Stunden, und die Beanstandung hätte dann zwei Gegenstände.
+
+**Das Statusmodell des Belegs ist fast unverändert geblieben** (4.5.2) —
+erstellt, in Prüfung, freigegeben, beanstandet, bestätigt, storniert. Weggefallen
+ist nur die Spalte „Seite / Variante". Das ist der aufschlussreichste Teil des
+Umbaus: zu prüfen, freizugeben und zu beanstanden ist an einer
+Abrechnungsgrundlage dasselbe wie an einem Beleg. Falsch war nicht der
+Lebenszyklus, sondern **wer den Beleg ausstellt**.
+
+**Kapitel 4.8 ist neu**: Statusmodelle für Organisationsvertrag,
+Überlassungsvertrag und Preisanlage. Drei Stellen in 3.3 vermerkten seit Monaten
+„Kapitel 4 führt heute kein Modell … ist dort nachzutragen"; der Anlass, es
+endlich zu tun, war die zweiseitige Freigabe — eine Freigabe, die kein Übergang
+ist, wäre eine Freigabe, die nicht protokolliert wird. Das Kapitel steht hinter
+4.7, weil ein Einschub 4.6 und 4.7 umnummeriert hätte.
+
+### Entscheidungen
+
+| Was | Entscheidung | Begründung |
+|---|---|---|
+| Objekt für den AÜV | eigenes Objekt `temporaryWorkAgreement`, nicht `agreementType` am `masterAgreement` | andere Parteien, anderer Feldsatz (§ 12 AÜG), andere Freigabe |
+| Freigabe | beide Parteien; der Betreiber legt nur an | es ist ihr Vertrag, nicht der des Betreibers |
+| Zustand „halb freigegeben" | **keiner** — `inRelease` deckt beides ab | die Reihenfolge der Freigaben hat keine fachliche Bedeutung; ein Zustand je Reihenfolge würde eine behaupten |
+| Ort der Preise | Preisanlage je **Kunde**, vom AÜV in Bezug genommen | ein Satz je Qualifikation für alle Lieferanten (Frage 37) |
+| Preis am Einsatz | **keiner** — Auflösung je Leistungstag | eine Preisrunde gilt ab Stichtag für alle Einsätze |
+| Zuschlagssätze | werden in jede neue Anlage **übernommen**, nicht aus der alten gelesen | eine Vertragsanlage wird als Dokument ausgetauscht und muss für sich lesbar sein |
+| Positionsbezogene Laufzeit | **entfallen** | sie würde „je Kunde an einem Tag genau eine gültige Anlage" aushöhlen |
+| Rechnungsvorschau und Prüfliste | **ein** Objekt, zwei Sichten | zwei Objekte wären zwei Wahrheiten über dieselben Stunden |
+| Umsatzsteuer | **keine** an der Aufstellung | sie gehört auf die Rechnung des Verleihers; er kennt seinen Steuerstatus, das System nicht |
+| Gebührensatz | `feeRatePercent` am Lieferantenvertrag, vorbelegt 3 %, je Lieferant vereinbar | Konfiguration, kein Festwert im Code; zur Aufstellung **zum Aufstellungsdatum** übernommen, damit eine Satzänderung abgeschlossene Perioden nicht verschiebt |
+| Ort der Stundenrundung | **Überlassungsvertrag**, nicht Organisationsvertrag | sie wirkt zwischen Entleiher und Verleiher (Ort von Frage 48 richtig gestellt, Entscheidung unverändert) |
+| Kettenwirkung von Kündigungen | **keine** | einen Vertrag zwischen zwei Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet; ein Einsatz ohne gültigen AÜV ist ein Befund (K1), kein Automatismus |
+
+### Berichtigt
+
+**K1 (Kennzeichnung, SPEC 5.3.3) war rechtlich falsch verankert.** Das Kriterium
+prüfte bisher einen „aktiven **Rahmenvertrag der Lieferantenseite**" über den Weg
+`assignment.agreedRateCardItemRef` → `rateCard.masterAgreementRef` — also den
+Vertrag zwischen **Betreiber und Lieferant**. § 1 Abs. 1 Satz 5 AÜG verlangt die
+ausdrückliche Bezeichnung als Arbeitnehmerüberlassung aber im Verhältnis
+**Verleiher ↔ Entleiher**. Ein Organisationsvertrag kann sie nicht tragen, weil
+der Betreiber nicht überlässt. K1 verweist jetzt auf
+`assignment.temporaryWorkAgreementRef` und auf `designatedAsTemporaryWork`.
+Das ist keine Verschärfung, sondern die Prüfung des richtigen Dokuments — und
+sie hat die schärfste Rechtsfolge des AÜG hinter sich (§ 9 Abs. 1 Nr. 1a, § 10
+Abs. 1).
+
+**Frage 52 (Steuersatz) ist gegenstandslos.** Die Antwort „betreiberweite
+Einstellung" betraf `taxRate` am Beleg. Das Feld ist entfallen, weil die
+Aufstellung netto ist. Die Antwort bleibt notiert für den Fall, dass die
+Rechnungsvorschau später eine Steuerzeile zur Information zeigen soll.
+
+**Der Deckungsbeitrag je Einsatz ist aus 3.15 b) entfernt.** Er setzte eine
+Spanne zwischen Einkauf und Verkauf voraus, die es nicht gibt. An seine Stelle
+tritt das **Gebührenvolumen** je Lieferant und Periode.
+
+**Die Löschfristen (6.5) stehen anders als gedacht.** Die handels- und
+steuerrechtliche Aufbewahrungspflicht trifft die Rechnung des Verleihers, und
+die entsteht außerhalb des Systems. Was bleibt, ist die eigene Nachweisfrist der
+Gebührenbemessung — zu bestimmen, nicht aus § 147 AO abzuschreiben.
+
+### Offen
+
+**Zwei neue Fragen**, weil beide echte Entscheidungen sind und nicht geraten
+werden:
+
+- **Frage 63** (kaufmännisch): Was geschieht mit einem genehmigten
+  Abweichungssatz, wenn eine Preisrunde den Regelsatz **über** ihn hinaushebt?
+  Dann würde der Mangelberuf billiger abgerechnet als der Regelfall. Bis zur
+  Antwort gilt der Wortlaut der Vereinbarung — die Abweichung bleibt stehen —,
+  und 3.3 nennt den Fall ausdrücklich, statt ihn zu verschweigen.
+- **Frage 64** (juristisch, für den Auftraggeber): Genügt die Freigabe beider
+  Parteien im System der Form des § 12 Abs. 1 Satz 1 AÜG (seit dem
+  Bürokratieentlastungsgesetz IV Textform statt Schriftform)? Erfüllt sie sie
+  nicht, ist der Vertrag formunwirksam und § 9 Abs. 1 Nr. 1 AÜG macht aus der
+  Überlassung ein Arbeitsverhältnis beim Entleiher. Der Feldsatz trägt beide
+  Fälle: `documentRefs` nimmt eine Urkunde außerhalb auf.
+
+**Der Umbau des Codes ist die nächste Arbeitseinheit** und größer als diese. Was
+noch dem alten Modell folgt, ist benannt — in 1.2 und in der Zelle zu Frage 62:
+
+| Stelle | Was zu tun ist |
+|---|---|
+| `prisma/schema.prisma` | `TemporaryWorkAgreement` neu; `rateCardScope` und `minimumHours` entfernen; am `Assignment` die beiden Preispositionen durch `temporaryWorkAgreementRef` und `qualificationLevel` ersetzen; `BillingDocument` → `BillingStatement` mit `serviceDate` an der Position |
+| `lib/services/billing.ts`, `lib/billing/items.ts` | Preisauflösung je Leistungstag statt gespeichertem Satz; Gebührenbemessung; keine Steuerfelder |
+| `lib/status/billingDocument.ts` | auf 4.5.2 umstellen (Zustände bleiben, die Seiten fallen weg) |
+| neu: Statusübergänge zu 4.8 | drei Modelle, darunter die zweiseitige Freigabe und drei neue Systemübergänge im Übergangslauf |
+| `lib/aueg/regeln/p8Konkretisierung.ts`, `lib/aueg/lesen/konkretisierungslage.ts` | K1 auf den Überlassungsvertrag umstellen |
+| `tests/aueg/revolving-door-and-strike.feature` | **Änderung einer AÜG-Feature-Datei** — zulässig nach CLAUDE.md Regel 1, weil sich die **Spezifikation** geändert hat: die Szenarien zu K1 (Zeilen um 436, 455, 468, 528) prüfen den „Rahmenvertrag der Lieferantenseite" und müssen den Überlassungsvertrag prüfen. Die Begründung steht hier, der Testlauf erfolgt mit dem Umbau — nicht, um Tests grün zu bekommen, sondern weil sie das falsche Dokument prüfen |
+| `lib/services/common.ts` | Beauftragung aus dem Überlassungsvertrag statt aus den Einladungen (Frage 36) |
+| 2.2-Matrix im Code (`lib/authz/matrix.ts`, `footnotes.ts`) | neue Zeile Überlassungsvertrag, Fußnoten [48] und [49], [41]/[42] gegenstandslos |
+
+Rund 70 Kommentarstellen im Code sagen weiter „offene Frage N" für inzwischen
+entschiedene Fragen. Sie werden mit der jeweiligen Umsetzung mitgezogen, nicht
+in einem Umbenennungslauf.
+
+---
+
 ## 2026-12-02 — Die offenen Fragen beantwortet, das Betriebsmodell berichtigt
 
 ### Gemacht

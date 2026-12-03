@@ -14,12 +14,12 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const STAND = '02.12.2026'
+const STAND = '03.12.2026'
 
 /** Die Fragen, die in dieser Runde entschieden wurden (Kapitel 7, Stand oben). */
 const NEU = new Set([
   6, 10, 17, 24, 25, 26, 27, 29, 31, 32, 34, 35, 36, 37, 38, 41, 43, 44, 46, 51,
-  52, 54, 55, 58, 60, 61, 62,
+  52, 54, 55, 58, 60, 61, 62, 63, 64,
 ])
 
 // ── Kapitel 7 lesen ────────────────────────────────────────────────────────
@@ -289,10 +289,15 @@ function seite(fragen) {
       <strong>Rechnungsvorschau für den Lieferanten</strong> und die
       <strong>Prüfliste für den Kunden</strong>; die Gebührenrechnung entsteht
       außerhalb.</p>
-    <p>Die Spezifikation führte bis heute eine Einkaufs- und eine Verkaufsseite
-      mit Gutschriftverfahren — also das Kettenmodell. Das ist jetzt in
-      Kapitel 1.2 richtiggestellt; die Kapitel 3.3, 3.7, 3.9 und 4.5 tragen einen
-      Hinweis und werden umgebaut (<em>Frage 62</em>).</p>
+    <p>Die Spezifikation führte bis zum 2. Dezember eine Einkaufs- und eine
+      Verkaufsseite mit Gutschriftverfahren — also das Kettenmodell. Kapitel 1.2
+      stellt das richtig, und am 3. Dezember sind die Kapitel 3.3, 3.7, 3.9 und
+      4.5 darauf umgebaut (<em>Frage 62</em>): der
+      <strong>Überlassungsvertrag</strong> als eigenes Objekt mit dem Feldsatz
+      des § 12 AÜG, <strong>eine Preisanlage je Kunde</strong> statt zweier
+      Preislisten, die <strong>Abrechnungsaufstellung</strong> statt des Belegs
+      und ein Statusmodell für die Verträge (4.8). Der <strong>Code folgt noch
+      dem alten Modell</strong> — das ist die nächste Arbeitseinheit.</p>
   </div>
 
   <h2>Neu entschieden <span class="zahl">— bitte gegenprüfen</span></h2>
@@ -302,8 +307,10 @@ function seite(fragen) {
   ${neu.map((f) => blatt(f, true)).join('')}
 
   <h2>Noch offen <span class="zahl">— ${offen.length}</span></h2>
-  <p class="leit">Vier davon sind juristisch und werden vom Auftraggeber selbst
-    geklärt; Frage 62 ist der Umbau, der aus der Grundkorrektur folgt.</p>
+  <p class="leit">Fünf davon sind juristisch und werden vom Auftraggeber selbst
+    geklärt — darunter Frage 64 zur Form des Überlassungsvertrags. Kaufmännisch
+    offen ist nur Frage 63: was aus einem genehmigten Abweichungssatz wird, wenn
+    eine Preisrunde den Regelsatz über ihn hinaushebt.</p>
   ${offen.map((f) => blatt(f, true)).join('')}
 
   <h2>Früher entschieden <span class="zahl">— ${frueher.length}</span></h2>
