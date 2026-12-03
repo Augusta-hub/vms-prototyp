@@ -57,8 +57,9 @@ export default async function Home() {
       <h1>Identität und Rechte</h1>
       <p>
         Anwendungscode zu <code>SPEC.md</code> Kapitel 2, 3.1 bis 3.12. Umgesetzt sind
-        Stammdaten, Bedarfsanfrage, Ausschreibung, Einladung, Lieferantenangebot, Kandidat und
-        Profilvorschlag, der Einsatz mit den Statusmodellen 4.1, 4.2 und 4.3 sowie Dokumente und
+        Stammdaten, der <strong>Überlassungsvertrag</strong> (3.3, 4.8.2) mit Pflege, Freigabe
+        durch beide Parteien und der Urkunde zur Textform (§ 126b BGB), Bedarfsanfrage,
+        Ausschreibung, Einladung, Lieferantenangebot, Kandidat und Profilvorschlag, der Einsatz mit den Statusmodellen 4.1, 4.2 und 4.3 sowie Dokumente und
         Nachweise (3.10) samt ihrem Nachweisfluss aus 5.4.3 — einstellen, anerkennen,
         zurückweisen —, der Lieferantenstatus (4.6), das fachliche Protokoll (3.12), die
         Zeiterfassung (3.8, 4.4) mit Stundenjournalen, zwei Erfassungsformen, Zuschlägen samt

@@ -769,6 +769,7 @@ export async function legeNachweisAn(
     fileRef: eigenes.ablage ?? `ablage://synthetisch/${eigenes.nummer}`,
     fileName: `${eigenes.nummer}.pdf`,
     mimeType: 'application/pdf',
+    temporaryWorkAgreementId: null,
     verificationStatus: anerkennung,
     verifiedAt: anerkennung === 'accepted' ? tag('2025-12-01') : null,
     verifiedById: anerkennung === 'accepted' ? welt.administrator : null,

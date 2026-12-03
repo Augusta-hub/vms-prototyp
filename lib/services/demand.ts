@@ -30,6 +30,7 @@ import { checkPermission, type Subject } from '../authz/check'
 import type { LoadedIdentity } from '../identity/loadSubject'
 import { prisma } from '../prisma'
 import { benachrichtigeUebergang } from './notifications'
+import { laufendeVertraegeAblaufen } from './temporaryWorkAgreements'
 import {
   attemptTransition,
   isTerminal,
@@ -1667,7 +1668,7 @@ const FRISTBEGRUENDUNG =
  * (Regel 4). Kein Benutzer löst sie aus, deshalb werden sie ohne Subjekt
  * angefordert und ihre Protokolleinträge tragen das Systemkennzeichen (3.12).
  *
- * Vier Übergänge, in dieser Reihenfolge:
+ * Fünf Übergänge, in dieser Reihenfolge:
  *
  *  1. **Einladung** → `expired` (4.2.1): Angebotsfrist verstrichen oder
  *     Ausschreibung geschlossen, kein Angebot.
@@ -1676,9 +1677,16 @@ const FRISTBEGRUENDUNG =
  *  3. **Profilvorschlag** → `rejected` (4.2.3): **abgeleitet** aus 2. — die
  *     offenen Vorschläge des abgelaufenen Angebots, mit Fristbegründung.
  *  4. **Bedarfsanfrage** → `expired` (4.1).
+ *  5. **Überlassungsvertrag** → `expired` (4.8.2): die Laufzeit ist
+ *     verstrichen. Kein neuer Einsatz und keine neue Aufstellung zu diesem
+ *     Paar — **laufende Einsätze laufen weiter** (keine Kettenwirkung).
  *
  * Die Reihenfolge trägt: Schritt 3 hat das abgelaufene Angebot zur
  * Vorbedingung und muss deshalb nach Schritt 2 laufen.
+ *
+ * **Zwei der sieben Systemübergänge aus 4.0 Regel 10 fehlen hier noch**: der
+ * Organisationsvertrag (4.8.1) und die Preisanlage (4.8.3). Sie kommen mit
+ * ihrer eigenen Arbeitseinheit; die Modelle stehen in `lib/status/`.
  *
  * **Wann er läuft:** vor dem nächtlichen Prüflauf (5.5.1 c), vom selben
  * Planer. Getrennt, weil der Prüflauf keinen Statuswechsel erzeugt und das so
@@ -1935,6 +1943,10 @@ export async function runUebergangslauf(
     })
     log.push(`Bedarfsanfrage ${request.requestNumber}: ${outcome.label} (4.1)`)
   }
+
+  // 5. Der Überlassungsvertrag (4.8.2) — der Dienst steht bei seinem Objekt,
+  //    weil er die Urkunde, die Parteien und die Benachrichtigungen dort führt.
+  log.push(...(await laufendeVertraegeAblaufen(evaluationDate)))
 
   return log.length === 0 ? ['Keine Frist abgelaufen — kein Übergang.'] : log
 }

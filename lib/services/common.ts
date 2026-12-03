@@ -284,6 +284,37 @@ export function masterAgreementRef(agreement: {
 }
 
 /**
+ * Der **Überlassungsvertrag** (3.3) — der Vertrag der beiden Parteien, geführt
+ * im Betreibermandanten ([49], 4.8.2).
+ *
+ * Offengelegt wird an **beide**: der Entleiher und der Verleiher lesen jeder
+ * den eigenen Vertrag und tragen die eigene Freigabe. Anlegen, ändern und
+ * kündigen bleibt beim Betreiber — das steht nicht hier, sondern in den
+ * Rollen der Übergänge (4.8.2) und in der Matrixzeile.
+ *
+ * `targetStatus` setzt der Aufrufer, wo er einen Übergang prüft; [49] lässt
+ * den Parteien nur den einen, den 4.8.2 ihnen zuweist.
+ */
+export function temporaryWorkAgreementRef(agreement: {
+  readonly tenantId: string
+  readonly status: string
+  readonly customerTenant: string
+  readonly supplierTenant: string
+  readonly targetStatus?: string
+}): ResourceRef {
+  return {
+    type: 'temporaryWorkAgreement',
+    tenantId: agreement.tenantId,
+    tenantType: 'operator',
+    status: agreement.status,
+    customerTenantId: agreement.customerTenant,
+    supplierTenantId: agreement.supplierTenant,
+    disclosedToTenantIds: [agreement.customerTenant, agreement.supplierTenant],
+    ...(agreement.targetStatus === undefined ? {} : { targetStatus: agreement.targetStatus }),
+  }
+}
+
+/**
  * Die Preisanlage (3.3) — sichtbar für **beide** Parteien ([48]).
  *
  * Offengelegt wird an den Kundenmandanten und an die Mandanten der Lieferanten

@@ -2473,6 +2473,12 @@ model Document {
   fileRef      String
   fileName     String
   mimeType     String
+  /// Der **Wortlaut** eines Schriftstücks, das das System selbst erzeugt hat
+  /// (3.10) — heute die Urkunde des Überlassungsvertrags (4.8.2). Sie ist die
+  /// dauerhafte Wiedergabe in Schriftzeichen, die § 126b BGB verlangt; eine
+  /// Datenbanksicht, die sich mit dem nächsten Pflegevorgang ändert, ist
+  /// keine. Bei eingestellten Dateien leer. Wird **einmal** geschrieben.
+  contentText  String?
   uploadedAt   DateTime
   uploadedById String
   uploadedBy   User     @relation("DocumentUploadedBy", fields: [uploadedById], references: [id])

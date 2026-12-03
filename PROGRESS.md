@@ -5,6 +5,111 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Pflege und Freigabe des Überlassungsvertrags, mit Urkunde
+
+### Gemacht
+
+Der AÜV war seit heute Vormittag ein Objekt mit Statusmodell, aber ohne Dienst:
+anlegen, pflegen und freigeben konnte ihn niemand, und die **Urkunde**, die
+4.8.2 zur Vorbedingung der Freigabe macht, erzeugte nichts. Beides ist gebaut.
+
+**Der Dienst** ([lib/services/temporaryWorkAgreements.ts](lib/services/temporaryWorkAgreements.ts)):
+anlegen, Entwurf ändern, zur Freigabe geben, freigeben, zurückziehen, kündigen
+— und der Systemübergang `active` → `expired`, der jetzt im Übergangslauf
+mitläuft (4.0 Regel 10; von den sieben fehlen noch Organisationsvertrag und
+Preisanlage). Dazu die Seite
+[/vertraege](app/vertraege/page.tsx) mit dem vollständigen Feldsatz des § 12
+AÜG, beiden Freigabevermerken, der Urkunde im Wortlaut und dem, was einer
+Freigabebitte heute entgegensteht.
+
+### Drei Entscheidungen, die im Bauen fielen
+
+**1. Die erste Freigabe ist kein Übergang.** 4.8.2 kennt `inRelease` →
+`active`, aber keinen Zustand „halb freigegeben" und keinen Übergang
+`inRelease` → `inRelease`. Die erste Freigabe schreibt deshalb **nur ihren
+Vermerk** und wird als Änderung protokolliert (3.12, `update` mit
+`changedFields`); den Statuswechsel löst die zweite aus. Einen Übergang
+hinzuzuerfinden, den Kapitel 4 nicht nennt, verbietet CLAUDE.md — und er wäre
+auch fachlich falsch: die Reihenfolge der beiden Freigaben hat keine Bedeutung.
+
+**2. Die Urkunde entsteht als `submitted`, nicht als `accepted`.** Die
+Anerkennung ist die Handlung des Betreibers ([34], 5.4.3); ein System erkennt
+sein eigenes Schriftstück nicht an, und `verifiedBy` mit der freigebenden
+Partei zu füllen wäre eine Behauptung über einen Prüfvorgang, den es nicht gab.
+Für die Textform ist das ohne Belang — § 126b BGB verlangt eine dauerhafte
+Wiedergabe, keine Prüfung durch einen Dritten —, und der Katalog in 5.4.4 gibt
+`agreementDocument` keine Sperre. In 4.8.2 nachgetragen.
+
+**3. Die Urkunde trägt ihren Wortlaut.** Neues Feld `contentText` am Dokument
+(3.10, Migration
+[20261203131122_urkunde_wortlaut](prisma/migrations/20261203131122_urkunde_wortlaut/migration.sql),
+datenerhaltend). Ohne es wäre die „dauerhafte Wiedergabe" eine Behauptung
+gewesen: der Prototyp hat keine Dateiablage (offene Fragen 1 und 2), und eine
+Datenbanksicht schließt § 126b BGB ausdrücklich aus. Der Text wird **einmal**
+geschrieben, mit dem Übergang, und nennt beide Parteien, beide Erklärenden mit
+Zeitpunkt, die Erlaubnis des Verleihers, die Angaben des Entleihers nach § 12
+Abs. 1 Satz 4 AÜG und den Arbeitsschutz nach § 11 Abs. 6 AÜG.
+
+### Zwei Lücken, die dabei auffielen
+
+**`temporaryWorkAgreement` fehlte als Bezugsobjektart.** 3.10 führte sechs
+Arten, das Schema sieben, und 3.3 behauptete die Beziehung „1
+Überlassungsvertrag : n Dokumente". Die Spezifikation ist nachgezogen, die
+Invariante in [lib/masterdata/invariants.ts](lib/masterdata/invariants.ts) und
+der Nachweisdienst ebenfalls.
+
+**Die Urkunde wäre für beide Parteien unsichtbar gewesen.** Die Invariante zu
+3.10 verbot `assignmentParties` für jede Vertragsunterlage — begründet mit
+Fußnote [35], die aber von Vertragsunterlagen **des Lieferanten** spricht. Die
+Urkunde des AÜV ist keine: sie ist die gemeinsame Urkunde der beiden Parteien
+([49]). Eine Urkunde, die eine Vertragspartei nicht lesen darf, wäre keine
+Wiedergabe im Sinne des § 126b BGB. Ausnahme eingebaut, eng gefasst auf
+`agreementDocument` am Überlassungsvertrag.
+
+### Am laufenden Stand vorgeführt
+
+Der Seed führt jetzt **fünf** AÜV: vier aktive wie bisher und einen
+**Entwurf** — den Nachfolger des auslaufenden Vertrags zwischen Südharz
+Logistik und Rheinpersonal (dessen Laufzeit endet dafür am 31.12.2027). Ohne
+ihn wäre der Weg nicht vorführbar: je Paar ist einer gültig (3.3), und alle
+vier Kombinationen waren belegt.
+
+Durch die Oberfläche gegangen: Betreiber gibt zur Freigabe → Einkauf von
+Südharz gibt frei (Vermerk, **kein** Statuswechsel) → Disponent von
+Rheinpersonal gibt frei → `aktiv`, Urkunde **DOK-2026-0007** festgeschrieben.
+Der Betreiber bekam die Freigabe gemeldet, der Entleiher ebenfalls — die
+Partei, die gerade freigegeben hat, nicht.
+
+### Prüfungen
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` | 1 271 Prüfungen (52 Dateien, **+24**: das Statusmodell 4.8.2) |
+| `npm run test:services` | 379 Prüfungen (13 Dateien, **+20**: der Dienst) |
+| `npm run test:aueg` | 267 Szenarien, kein Fehlschlag |
+| `npx tsc --noEmit` | sauber |
+
+Der Diensttest prüft den ganzen Weg gegen eine echte Datenbank: Anlage,
+Überlappungssperre, die benannten Hindernisse der Freigabebitte, P9 bei Bitte
+**und** Freigabe, die erste Freigabe ohne Statuswechsel, die zweite mit
+Urkunde, den Rückzug samt Verfall beider Vermerke, die Kündigung mit Partei
+und Grund, den Ablauf im Übergangslauf und die Sichtbarkeit nach [49].
+
+### Offen
+
+- **Die Genehmigung der Satzabweichung** (*Frage 17*): Felder ja, Ablauf nein.
+- **Organisationsvertrag (4.8.1) und Preisanlage (4.8.3)** haben Statusmodelle,
+  aber keinen Dienst — sie werden weiter direkt gepflegt, und ihre beiden
+  Systemübergänge fehlen im Übergangslauf.
+- **Die Stundenrundung** aus dem AÜV wirkt erst mit dem Zeitmodell (3.8,
+  Fragen 60 und 61).
+- **Die Unterrichtung nach § 12 Abs. 2 AÜG** (Wegfall der Erlaubnis) ist
+  spezifiziert, nicht gebaut.
+- Die Urkunde liegt als Text in der Datenbank, nicht als Datei: eine Ablage
+  hat der Prototyp nicht (offene Fragen 1 und 2).
+
+---
+
 ## 2026-12-03 — Die Oberfläche auf die Aufstellung umgebaut, am laufenden Stand bewiesen
 
 ### Gemacht

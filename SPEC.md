@@ -2392,7 +2392,7 @@ das VMS nicht.
 |---|---|---|---|---|
 | Dokumentnummer | `documentNumber` | Text | Pflicht | |
 | Nachweisart | `documentCategory` | `permitCertificate`, `safetyBriefing`, `qualificationCertificate`, `workPermit`, `clearanceCertificate`, `agreementDocument`, `other` | Pflicht | Katalog; welche Art Pflicht ist und ob sie sperrt, steht im Pflichtkatalog in 5.4 |
-| Bezugsobjekt (Art) | `subjectType` | `supplier`, `customer`, `candidate`, `assignment`, `site`, `masterAgreement` | Pflicht | |
+| Bezugsobjekt (Art) | `subjectType` | `supplier`, `customer`, `candidate`, `assignment`, `site`, `masterAgreement`, `temporaryWorkAgreement` | Pflicht | `temporaryWorkAgreement` ergänzt am 03.12.2026: 3.3 führt den Überlassungsvertrag mit Dokumenten, und die Urkunde zur Textform (4.8.2) hängt an ihm |
 | Bezugsobjekt | `subjectRef` | Verweis | Pflicht | genau eines |
 | Ausgestellt von | `issuer` | Text | optional | |
 | Ausgestellt am | `issuedOn` | Datum | optional | |
@@ -2400,6 +2400,7 @@ das VMS nicht.
 | Ablageverweis | `fileRef` | undurchsichtiger Verweis | Pflicht | Ablageort und -verfahren folgen den **offenen Fragen 1 und 2** |
 | Dateiname | `fileName` | Text | Pflicht | |
 | Dateityp | `mimeType` | Text | Pflicht | |
+| Wortlaut | `contentText` | Text | optional | **nur bei Schriftstücken, die das System selbst erzeugt** — heute die Urkunde des Überlassungsvertrags (4.8.2). Sie ist die *dauerhafte Wiedergabe in Schriftzeichen*, die § 126b BGB verlangt; bei eingestellten Dateien bleibt das Feld leer, dort trägt `fileRef` den Inhalt. Geschrieben wird er **einmal**, mit dem Übergang, und danach nicht mehr geändert — sonst wäre er keine dauerhafte Wiedergabe |
 | Hochgeladen am / von | `uploadedAt` / `uploadedBy` | Zeitpunkt / Verweis | Pflicht | |
 | Anerkennungsstatus | `verificationStatus` | `submitted`, `accepted`, `rejected` | Pflicht | Anerkennung durch `MD` ([34]); Änderung durch den Einsteller nur bis zur Anerkennung ([37]) |
 | Anerkannt am / von | `verifiedAt` / `verifiedBy` | Zeitpunkt / Verweis | Pflicht bei `accepted` | |
@@ -4428,6 +4429,16 @@ Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet.
 | `inRelease` | `draft` | `MA` | Begründung Pflicht | **Alle Freigabevermerke werden gelöscht** — eine Änderung nach der Freigabe macht die Freigabe gegenstandslos; Benachrichtigung an beide Parteien |
 | `active` | `expired` | **Systemübergang** (4.0, Regel 10) | `validTo` verstrichen | Kein neuer Einsatz, keine neue Aufstellung; laufende Einsätze laufen weiter |
 | `draft`, `inRelease`, `active` | `terminated` | `MA` | `terminationReason` und `terminationRequestedByRef` Pflicht | Wie `expired`; Eskalation an `MA`, wenn noch aktive Einsätze zu diesem Paar bestehen |
+
+**Wie die Urkunde entsteht.** Das System schreibt sie in **derselben**
+Transaktion wie den Statuswechsel: Nachweisart `agreementDocument`,
+Bezugsobjekt der Überlassungsvertrag, der Wortlaut in `contentText` (3.10) —
+beide Parteien, beide Freigabevermerke, der vollständige Inhalt und der
+Zeitpunkt. Ihr Anerkennungsstatus ist `submitted`: die Anerkennung ist die
+Handlung des Betreibers ([34], 5.4.3), und ein System erkennt sein eigenes
+Schriftstück nicht an. Für die Textform ist das ohne Belang — § 126b BGB
+verlangt eine dauerhafte Wiedergabe, keine Prüfung durch einen Dritten —, und
+der Pflichtkatalog in 5.4.4 gibt `agreementDocument` keine Sperre.
 
 **Die Freigabe ist ein Vorgang, den jede Partei einmal ausführt** — den
 Statuswechsel löst die **zweite** aus. Einen Zustand „halb freigegeben" gibt es

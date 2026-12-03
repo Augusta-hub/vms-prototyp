@@ -833,9 +833,18 @@ export const FOOTNOTES = {
       '`KE` und `LD`/`LA` lesen jeder den eigenen Vertrag und tragen die eigene Freigabe — den ' +
       'einen Statuswechsel, den 4.8.2 ihnen zuweist. Anlegen, ändern und kündigen bleibt beim ' +
       'Betreiber.',
+    // Zwei Bedingungen, beide aus dem Wortlaut. „Nie den eines anderen
+    // Mandanten": der Zugreifende ist Partei — oder der Betreiber, dem der
+    // Vertrag gehört. „Den **einen** Statuswechsel, den 4.8.2 ihnen zuweist":
+    // das ist die Freigabe nach `active`. Das ist die zweite Schicht neben den
+    // Rollen im Statusmodell; beim **Lesen** trägt die Lage keinen Zielstatus,
+    // dann greift nur die erste Bedingung.
     isSatisfied: (ctx) =>
-      ctx.resource.tenantId === ctx.subject.tenantId ||
-      (ctx.resource.disclosedToTenantIds ?? []).includes(ctx.subject.tenantId),
+      (ctx.resource.tenantId === ctx.subject.tenantId ||
+        (ctx.resource.disclosedToTenantIds ?? []).includes(ctx.subject.tenantId)) &&
+      (ctx.resource.targetStatus === undefined ||
+        ctx.resource.tenantId === ctx.subject.tenantId ||
+        ctx.resource.targetStatus === 'active'),
   },
   44: {
     number: 44,

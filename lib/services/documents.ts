@@ -362,6 +362,8 @@ export async function submitDocument(
     assignmentId: input.subjectType === 'assignment' ? subject.id : null,
     siteId: input.subjectType === 'site' ? subject.id : null,
     masterAgreementId: input.subjectType === 'masterAgreement' ? subject.id : null,
+    temporaryWorkAgreementId:
+      input.subjectType === 'temporaryWorkAgreement' ? subject.id : null,
     fileRef,
     fileName: input.fileName.trim(),
     mimeType: input.mimeType.trim(),
@@ -765,6 +767,18 @@ const DOCUMENT_INCLUDE = {
       supplier: { select: { tenantId: true } },
     },
   },
+  // Der **Überlassungsvertrag** (3.3): an ihm hängt die Urkunde zur Textform
+  // (4.8.2). Beide Parteien sind seine Parteien — anders als beim
+  // Organisationsvertrag, der nur eine hat.
+  temporaryWorkAgreement: {
+    select: {
+      id: true,
+      tenantId: true,
+      agreementNumber: true,
+      customer: { select: { tenantId: true } },
+      supplier: { select: { tenantId: true } },
+    },
+  },
 } as const
 
 type LoadedDocument = Awaited<
@@ -860,6 +874,14 @@ function subjectSides(row: LoadedDocument): {
       customerTenantIds:
         row.masterAgreement.customer === null ? [] : [row.masterAgreement.customer.tenantId],
       supplierTenantId: row.masterAgreement.supplier?.tenantId ?? null,
+      siteId: null,
+    }
+  }
+  if (row.temporaryWorkAgreement !== null) {
+    return {
+      tenantType: 'operator',
+      customerTenantIds: [row.temporaryWorkAgreement.customer.tenantId],
+      supplierTenantId: row.temporaryWorkAgreement.supplier.tenantId,
       siteId: null,
     }
   }
@@ -1048,6 +1070,28 @@ async function loadSubjectObject(
             siteId: null,
           }
     }
+    // Der **Überlassungsvertrag** (3.3): er gehört dem Betreibermandanten, hat
+    // aber **zwei** Parteien, und beide erreichen ihn ([49]). Die Urkunde zur
+    // Textform (4.8.2) hängt hier.
+    case 'temporaryWorkAgreement': {
+      const row = await prisma.temporaryWorkAgreement.findUnique({
+        where: { id: subjectId },
+        include: {
+          customer: { select: { tenantId: true } },
+          supplier: { select: { tenantId: true } },
+        },
+      })
+      return row === null
+        ? null
+        : {
+            id: row.id,
+            tenantId: row.tenantId,
+            tenantType: 'operator',
+            customerTenantIds: [row.customer.tenantId],
+            supplierTenantId: row.supplier.tenantId,
+            siteId: null,
+          }
+    }
   }
 }
 
@@ -1216,7 +1260,10 @@ function subjectLabel(row: LoadedDocument): string {
   if (row.assignment !== null) return `Einsatz ${row.assignment.assignmentNumber}`
   if (row.site !== null) return `Standort ${row.site.name}`
   if (row.masterAgreement !== null) {
-    return `Rahmenvertrag ${row.masterAgreement.agreementNumber}`
+    return `Organisationsvertrag ${row.masterAgreement.agreementNumber}`
+  }
+  if (row.temporaryWorkAgreement !== null) {
+    return `Überlassungsvertrag ${row.temporaryWorkAgreement.agreementNumber}`
   }
   return 'ohne Bezugsobjekt'
 }

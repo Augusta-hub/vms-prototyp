@@ -52,6 +52,8 @@ export type Bezugsobjektart =
   | 'assignment'
   | 'site'
   | 'masterAgreement'
+  /** Der AÜV (3.3) — an ihm hängt die Urkunde zur Textform (4.8.2). */
+  | 'temporaryWorkAgreement'
 
 /** Anerkennungsstatus (`verificationStatus`, SPEC 3.10, Fluss in 5.4.3). */
 export type Anerkennung = 'submitted' | 'accepted' | 'rejected'
@@ -69,6 +71,7 @@ export interface Dokumentfelder {
   readonly assignmentId: string | null
   readonly siteId: string | null
   readonly masterAgreementId: string | null
+  readonly temporaryWorkAgreementId: string | null
   readonly fileRef: string
   readonly fileName: string
   readonly mimeType: string
@@ -96,6 +99,7 @@ const VERWEIS: Readonly<Record<Bezugsobjektart, keyof Dokumentfelder>> = {
   assignment: 'assignmentId',
   site: 'siteId',
   masterAgreement: 'masterAgreementId',
+  temporaryWorkAgreement: 'temporaryWorkAgreementId',
 }
 
 /**
@@ -203,9 +207,19 @@ export function pruefeDokument(felder: Dokumentfelder): readonly Verletzung[] {
   //    `assignmentParties` an einer Erlaubnisurkunde,
   //    Unbedenklichkeitsbescheinigung oder Vertragsunterlage widerspricht dem
   //    Satz, mit dem das Feld eingeführt ist.
+  //    **Eine Ausnahme, und sie steht im Wortlaut der Regel:** „Vertragsunterlagen
+  //    des **Lieferanten**". Die Urkunde des Überlassungsvertrags ist keine —
+  //    sie ist die Unterlage **beider Parteien** (3.3, 4.8.2), und [49] gibt
+  //    beiden ausdrücklich Zugang zu ihrem Vertrag. Eine Urkunde, die eine der
+  //    beiden Vertragsparteien nicht lesen darf, wäre keine Wiedergabe im Sinne
+  //    des § 126b BGB, sondern eine Behauptung des Betreibers.
+  const urkundeDerParteien =
+    felder.documentCategory === 'agreementDocument' &&
+    felder.subjectType === 'temporaryWorkAgreement'
   if (
     VERTRAGSUNTERLAGEN.includes(felder.documentCategory) &&
-    felder.confidentiality === 'assignmentParties'
+    felder.confidentiality === 'assignmentParties' &&
+    !urkundeDerParteien
   ) {
     verletzungen.push({
       feld: 'confidentiality',

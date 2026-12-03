@@ -21,6 +21,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <nav>
             <Link href="/">Identität und Rechte</Link>
             <Link href="/stammdaten">Stammdaten</Link>
+            <Link href="/vertraege">Überlassungsverträge</Link>
             <Link href="/bedarf">Bedarfsanfragen</Link>
             <Link href="/einladungen">Einladungen</Link>
             <Link href="/besetzung">Besetzung</Link>

@@ -935,7 +935,14 @@ async function main(): Promise<void> {
   // zeigt die Lage, nicht den Weg dorthin — wie bei den Einsätzen, die auch
   // nicht über ihre Übergänge entstehen. Die **Urkunde**, die der Übergang
   // `inRelease` → `active` festschreibt (Textform, § 126b BGB, 4.8.2), legt der
-  // Seed deshalb nicht an; im Betrieb entsteht sie mit der zweiten Freigabe.
+  // Seed deshalb nicht an; sie entsteht im Betrieb mit der zweiten Freigabe
+  // (`lib/services/temporaryWorkAgreements.ts`).
+  //
+  // **Einer ist ein Entwurf** (`alsEntwurf`): der Nachfolgevertrag eines
+  // auslaufenden Paares. An ihm ist der Weg zu sehen — Freigabebitte, zwei
+  // Freigaben, Urkunde —, und ohne ihn wäre er im Beispielstand nicht
+  // vorführbar: je Paar ist nur **einer** gültig (3.3), und alle vier
+  // Kombinationen sind belegt.
   const ueberlassungsvertrag = async (eingabe: {
     readonly agreementNumber: string
     readonly customerId: string
@@ -943,6 +950,8 @@ async function main(): Promise<void> {
     readonly permitId: string
     readonly requiredQualification: string
     readonly validFrom: Date
+    readonly validTo?: Date
+    readonly alsEntwurf?: boolean
   }) =>
     prisma.temporaryWorkAgreement.create({
       data: {
@@ -951,6 +960,7 @@ async function main(): Promise<void> {
         customerId: eingabe.customerId,
         supplierId: eingabe.supplierId,
         validFrom: eingabe.validFrom,
+        validTo: eingabe.validTo ?? null,
         // § 1 Abs. 1 Satz 5 AÜG — ohne sie ist K1 nicht erfüllt (5.3.3).
         designatedAsTemporaryWork: true,
         // § 12 Abs. 1 Satz 3 AÜG — die Erklärung verweist auf den geführten
@@ -971,11 +981,13 @@ async function main(): Promise<void> {
           'Zuschläge nach Ziffer 7 des Vertrags; maschinenlesbar in der Preisanlage des ' +
           'Kunden (3.3).',
         paymentTermsDays: 30,
-        customerReleasedAt: SEED_DATE,
-        customerReleasedById: userId('procurementController1'),
-        supplierReleasedAt: SEED_DATE,
-        supplierReleasedById: userId('supplierCoordinator1'),
-        status: 'active',
+        noticePeriodDays: 30,
+        customerReleasedAt: eingabe.alsEntwurf === true ? null : SEED_DATE,
+        customerReleasedById:
+          eingabe.alsEntwurf === true ? null : userId('procurementController1'),
+        supplierReleasedAt: eingabe.alsEntwurf === true ? null : SEED_DATE,
+        supplierReleasedById: eingabe.alsEntwurf === true ? null : userId('supplierCoordinator1'),
+        status: eingabe.alsEntwurf === true ? 'draft' : 'active',
         createdById: operatorAdminId,
         createdAt: SEED_DATE,
       },
@@ -1006,6 +1018,7 @@ async function main(): Promise<void> {
     requiredQualification: 'Fachkraft Metall',
     validFrom: day('2025-04-01'),
   })
+  // **Dieser läuft aus** — und hat deshalb einen Nachfolger im Entwurf.
   const twaC2S1 = await ueberlassungsvertrag({
     agreementNumber: 'AUEV-1002-2001',
     customerId: customer2.id,
@@ -1013,6 +1026,20 @@ async function main(): Promise<void> {
     permitId: permit1.id,
     requiredQualification: 'Fachkraft Lager',
     validFrom: day('2025-05-01'),
+    validTo: day('2027-12-31'),
+  })
+  // Der Nachfolger: lückenlos anschließend, vollständig ausgefüllt und im
+  // **Entwurf**. Die Erlaubnis von Rheinpersonal ist unbefristet (3.2), also
+  // trägt P9 auch 2028 — sonst wäre die Freigabebitte am Beispielstand
+  // gesperrt, und zwar zu Recht.
+  await ueberlassungsvertrag({
+    agreementNumber: 'AUEV-1002-2001-2',
+    customerId: customer2.id,
+    supplierId: supplier1.id,
+    permitId: permit1.id,
+    requiredQualification: 'Fachkraft Lager',
+    validFrom: day('2028-01-01'),
+    alsEntwurf: true,
   })
   const twaC2S2 = await ueberlassungsvertrag({
     agreementNumber: 'AUEV-1002-2002',

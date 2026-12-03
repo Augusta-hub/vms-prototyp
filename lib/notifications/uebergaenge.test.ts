@@ -17,6 +17,7 @@ import { DEMAND_REQUEST_MODEL } from '../status/demandRequest'
 import { DOCUMENT_MODEL } from '../status/document'
 import { SUPPLIER_MODEL } from '../status/supplier'
 import { SUPPLIER_OFFER_MODEL } from '../status/supplierOffer'
+import { TEMPORARY_WORK_AGREEMENT_MODEL } from '../status/temporaryWorkAgreement'
 import { TENDER_INVITATION_MODEL } from '../status/tenderInvitation'
 import { TIMESHEET_MODEL } from '../status/timesheet'
 import {
@@ -43,6 +44,7 @@ const MODELLE: Readonly<Record<string, { readonly transitions: Readonly<Record<s
     billingStatement: BILLING_STATEMENT_MODEL,
     supplier: SUPPLIER_MODEL,
     document: DOCUMENT_MODEL,
+    temporaryWorkAgreement: TEMPORARY_WORK_AGREEMENT_MODEL,
   }
 
 const BETREIBER = 'tenant-operator'

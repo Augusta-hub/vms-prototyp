@@ -55,6 +55,8 @@ export type Adressatenschluessel =
   | 'beideParteien'
   /** „an die beanstandende Seite" (4.5, `disputed` → `inReview`). */
   | 'beanstandendeSeite'
+  /** „an die **andere** Partei" (4.8.2, die zweite Freigabe des AÜV). */
+  | 'andereVertragspartei'
   /** „an den Einsteller" (5.4, Nachweis). */
   | 'einsteller'
 
@@ -523,6 +525,65 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
   },
 
+  /* --- 4.8.2 Überlassungsvertrag ----------------------------------- */
+  //
+  // Der AÜV ist der Vertrag der **beiden Parteien**; der Betreiber führt ihn,
+  // ohne Partei zu sein (1.2). Deshalb adressiert 4.8.2 die Parteien dort, wo
+  // sie handeln sollen — bei der Freigabebitte und beim Rückzug —, und den
+  // Betreiber dort, wo er erfahren muss, was ohne ihn geschehen ist.
+  temporaryWorkAgreement: {
+    create: {
+      ereignis: 'ist als Entwurf angelegt',
+      adressaten: [],
+      ohneNachricht:
+        '4.8.2 nennt zur Anlage keine Nachricht. Ein Entwurf ist noch kein ' +
+        'Vertrag: die Parteien erfahren ihn mit der Freigabebitte, und eine ' +
+        'Nachricht über einen Text, der sich bis dahin noch ändert, wäre eine ' +
+        'Zusage ohne Gegenstand.',
+      specReference: 'SPEC 4.8.2',
+    },
+    requestRelease: {
+      ereignis: 'liegt zur Freigabe vor (§ 12 AÜG)',
+      adressaten: [INFO('KE'), INFO('LD'), INFO('LA')],
+      specReference: 'SPEC 4.8.2',
+    },
+    release: {
+      ereignis:
+        'ist von beiden Parteien freigegeben und in Kraft; die Urkunde ist festgeschrieben',
+      adressaten: [INFO('MA'), INFO('andereVertragspartei')],
+      specReference: 'SPEC 4.8.2',
+    },
+    withdraw: {
+      // „Benachrichtigung an beide Parteien" (4.8.2) — dieselben Rollen wie
+      // bei der Freigabebitte, denn genau sie haben freigegeben oder hätten es
+      // noch getan.
+      ereignis: 'ist zurückgezogen — die Freigabevermerke sind verfallen',
+      adressaten: [INFO('KE'), INFO('LD'), INFO('LA')],
+      mitBegruendung: true,
+      specReference: 'SPEC 4.8.2',
+    },
+    expire: {
+      ereignis: 'ist abgelaufen',
+      adressaten: [],
+      ohneNachricht:
+        '4.8.2 nennt beim Ablauf nur die Wirkung — kein neuer Einsatz, keine ' +
+        'neue Aufstellung, laufende Einsätze laufen weiter — und keine ' +
+        'Nachricht. Was ein abgelaufener Vertrag für einen **laufenden** ' +
+        'Einsatz bedeutet, sagt K1 (5.3.3) als Befund, nicht dieser Übergang.',
+      specReference: 'SPEC 4.8.2',
+    },
+    terminate: {
+      // 4.8.2: „Eskalation an `MA`, **wenn** noch aktive Einsätze zu diesem
+      // Paar bestehen". Die Bedingung steht nicht hier — der Katalog kennt die
+      // Einsätze nicht —, sondern im Dienst: er schreibt die Nachricht nur in
+      // diesem Fall. Die Zeile sagt, **was** dann entsteht.
+      ereignis: 'ist gekündigt, und zu diesem Paar bestehen noch aktive Einsätze',
+      adressaten: [{ schluessel: 'MA', art: 'escalation', stufe: 2 }],
+      mitBegruendung: true,
+      specReference: 'SPEC 4.8.2',
+    },
+  },
+
   /* --- 4.6 Lieferantenstatus -------------------------------------- */
   supplier: {
     create: {
@@ -613,6 +674,11 @@ export interface Vorgangslage {
   readonly erfassendeSeite?: Rollenkuerzel | null
   /** Rolle, von der die Beanstandung kam (4.5). */
   readonly beanstandendeSeite?: Rollenkuerzel | null
+  /**
+   * Welche **Vertragspartei** den Vorgang ausgelöst hat (4.8.2) — die andere
+   * ist dann die, die 4.8.2 bei der zweiten Freigabe benachrichtigt.
+   */
+  readonly freigebendePartei?: 'customer' | 'supplier' | null
   /** Rolle, die den Nachweis eingestellt hat (5.4). */
   readonly einsteller?: Rollenkuerzel | null
   /** Seite des Belegs — bestimmt „`KE` bzw. `LD`" und „Gegenseite" (4.5). */
@@ -683,6 +749,13 @@ function rollen(schluessel: Adressatenschluessel, lage: Vorgangslage): readonly 
       return lage.erfassendeSeite == null ? [] : [lage.erfassendeSeite]
     case 'beanstandendeSeite':
       return lage.beanstandendeSeite == null ? [] : [lage.beanstandendeSeite]
+    case 'andereVertragspartei':
+      // 4.8.2, `inRelease` → `active`: „Benachrichtigung an `MA` und **die
+      // andere Partei**". Wer freigegeben hat, weiß es; ohne Angabe der Seite
+      // ist „die andere" nicht bestimmbar — dann schweigt der Katalog, statt
+      // zu raten.
+      if (lage.freigebendePartei == null) return []
+      return lage.freigebendePartei === 'customer' ? ['LD', 'LA'] : ['KE']
     case 'einsteller':
       return lage.einsteller == null ? [] : [lage.einsteller]
     case 'beideParteien':
