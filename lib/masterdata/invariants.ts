@@ -657,6 +657,130 @@ export interface Zeitpositionsfelder {
   readonly endMinute: number | null
   readonly breakMinutes: number | null
   readonly hours: number
+  /**
+   * Positionsart (3.8, *Frage 61*). Ohne Angabe `work` — der Regelfall, und
+   * der Stand aller Positionen vor dem 03.12.2026.
+   */
+  readonly entryKind?: Positionsart
+  /**
+   * Erfassungsart des Zeitmodells, das für **diese** Position gilt (3.8,
+   * *Frage 60*). `null` heißt: kein Modell.
+   */
+  readonly recordingMode?: 'shiftSchedule' | 'actualMinutes' | null
+}
+
+/**
+ * Die Invarianten eines **Zeitmodells** (3.8, *Frage 50*).
+ *
+ * Zwei Forderungen, und beide sind dieselbe wie an den Zeitpositionen: eine
+ * Pause außerhalb der Arbeitszeit ist keine, und dieselbe Minute zweimal
+ * abzuziehen wäre falsch. Gerechnet wird auf der 48-Stunden-Achse des
+ * Beginntags, weil eine Nachtschicht über Mitternacht läuft.
+ */
+export function pruefeZeitmodell(felder: {
+  readonly recordingMode: 'shiftSchedule' | 'actualMinutes'
+  readonly windows: readonly { readonly weekday: number; readonly fromMinute: number; readonly toMinute: number }[]
+  readonly breaks: readonly { readonly weekday: number; readonly fromMinute: number; readonly toMinute: number }[]
+}): readonly Verletzung[] {
+  const verletzungen: Verletzung[] = []
+  const spanne = (fenster: { readonly fromMinute: number; readonly toMinute: number }) => ({
+    von: fenster.fromMinute,
+    bis: fenster.toMinute > fenster.fromMinute ? fenster.toMinute : fenster.toMinute + MINUTEN_JE_TAG,
+  })
+
+  for (const fenster of [...felder.windows, ...felder.breaks]) {
+    if (fenster.weekday < 0 || fenster.weekday > 6) {
+      verletzungen.push({
+        feld: 'weekday',
+        grund: 'Ein Wochentag liegt zwischen 0 (Sonntag) und 6 (Samstag).',
+        specReference: 'SPEC 3.8, Zeitmodell',
+      })
+    }
+    for (const [feld, wert] of [
+      ['fromMinute', fenster.fromMinute],
+      ['toMinute', fenster.toMinute],
+    ] as const) {
+      if (wert < 0 || wert >= MINUTEN_JE_TAG) {
+        verletzungen.push({
+          feld,
+          grund: 'Eine Uhrzeit liegt zwischen 00:00 und 23:59.',
+          specReference: 'SPEC 3.8, Zeitmodell',
+        })
+      }
+    }
+  }
+
+  // Ein Schichtmodell ohne Fenster hat keine Sollzeit — und damit keinen
+  // Zweck (3.8).
+  if (felder.recordingMode === 'shiftSchedule' && felder.windows.length === 0) {
+    verletzungen.push({
+      feld: 'windows',
+      grund:
+        'Ein Modell mit Erfassungsart „shiftSchedule" braucht mindestens ein ' +
+        'Arbeitszeitfenster — die Sollzeit kommt aus ihm.',
+      specReference: 'SPEC 3.8, Zeitmodell',
+    })
+  }
+
+  const tage = new Set(felder.windows.map((fenster) => fenster.weekday))
+  if (tage.size !== felder.windows.length) {
+    verletzungen.push({
+      feld: 'windows',
+      grund: 'Je Wochentag führt ein Modell höchstens **ein** Arbeitszeitfenster (3.8).',
+      specReference: 'SPEC 3.8, Zeitmodell',
+    })
+  }
+
+  for (const pause of felder.breaks) {
+    const fenster = felder.windows.find((eintrag) => eintrag.weekday === pause.weekday)
+    if (fenster === undefined) {
+      verletzungen.push({
+        feld: 'breaks',
+        grund:
+          `Am Wochentag ${pause.weekday} gibt es eine Pause, aber kein Arbeitszeitfenster — ` +
+          'eine Pause außerhalb der Arbeitszeit ist keine.',
+        specReference: 'SPEC 3.8, Zeitmodell',
+      })
+      continue
+    }
+    const arbeit = spanne(fenster)
+    const liegt = spanne(pause)
+    if (liegt.von < arbeit.von || liegt.bis > arbeit.bis) {
+      verletzungen.push({
+        feld: 'breaks',
+        grund:
+          `Das Pausenfenster am Wochentag ${pause.weekday} liegt nicht innerhalb des ` +
+          'Arbeitszeitfensters (3.8).',
+        specReference: 'SPEC 3.8, Zeitmodell',
+      })
+    }
+  }
+
+  const pausen = felder.breaks.map((pause) => ({ weekday: pause.weekday, ...spanne(pause) }))
+  for (let i = 0; i < pausen.length; i += 1) {
+    for (let j = i + 1; j < pausen.length; j += 1) {
+      const a = pausen[i]
+      const b = pausen[j]
+      if (a === undefined || b === undefined || a.weekday !== b.weekday) continue
+      if (a.von < b.bis && b.von < a.bis) {
+        verletzungen.push({
+          feld: 'breaks',
+          grund: `Zwei Pausenfenster am Wochentag ${a.weekday} überlappen sich (3.8).`,
+          specReference: 'SPEC 3.8, Zeitmodell',
+        })
+      }
+    }
+  }
+
+  return verletzungen
+}
+
+/** Positionsart (3.8, Katalog `TimeEntryKind`, *Frage 61*). */
+export type Positionsart = 'work' | 'shiftTarget' | 'additionalWork' | 'shortTime'
+
+/** Das Vorzeichen, mit dem eine Positionsart in die Summe eingeht (3.8). */
+export function vorzeichenDerArt(art: Positionsart | undefined): 1 | -1 {
+  return art === 'shortTime' ? -1 : 1
 }
 
 /** Tagessumme oder Abschnitt? Abgeleitet, keine Spalte (3.8, `entryForm`). */
@@ -700,7 +824,17 @@ const STUNDEN_TOLERANZ = 1 / 3600
  * Die vierte — zwei Abschnitte desselben Tages überlappen nicht — betrifft
  * eine **Menge** von Positionen und steht in `pruefeZeitpositionen`.
  */
-export function pruefeZeitposition(felder: Zeitpositionsfelder): readonly Verletzung[] {
+export function pruefeZeitposition(
+  felder: Zeitpositionsfelder,
+  /**
+   * Die Rundungsvereinbarung aus dem Überlassungsvertrag (3.3, *Frage 48*).
+   * Ohne sie wird die genaue Dauer erwartet — der Stand vor dem 03.12.2026.
+   */
+  rundung?: {
+    readonly erwarteteStunden: (dauerInStunden: number) => number
+    readonly beschreibung: string
+  },
+): readonly Verletzung[] {
   const verletzungen: Verletzung[] = []
 
   // 1. Beide oder keines. Eine halbe Uhrzeit ist keine Erfassungsform.
@@ -763,16 +897,60 @@ export function pruefeZeitposition(felder: Zeitpositionsfelder): readonly Verlet
         grund: 'Die Pause ist so lang wie der Abschnitt oder länger — es bleibt keine Arbeitszeit.',
         specReference: 'SPEC 3.8, Zeitposition',
       })
-    } else if (Math.abs(dauer / 60 - felder.hours) > STUNDEN_TOLERANZ) {
-      verletzungen.push({
-        feld: 'hours',
-        grund:
-          `Bei abschnittsweiser Erfassung ist die Menge die Dauer: ${(dauer / 60).toFixed(4)} ` +
-          `statt ${felder.hours} Stunden (Invariante 3). Gerundet wird bis zur Antwort auf ` +
-          'offene Frage 48 nicht.',
-        specReference: 'SPEC 3.8, Zeitposition',
-      })
+    } else {
+      // **Invariante 3 mit Rundung** (3.8, *Frage 48*): erwartet wird die
+      // Dauer, bei Rundungsebene `segment` die **gerundete**. Bei
+      // `calendarDay` bleibt die genaue stehen — dort rundet erst die
+      // Tagessumme (3.9), und die Minuten vorher wegzuwerfen wäre ein zweiter
+      // Fehler.
+      const erwartet = rundung?.erwarteteStunden(dauer / 60) ?? dauer / 60
+      if (Math.abs(erwartet - felder.hours) > STUNDEN_TOLERANZ) {
+        verletzungen.push({
+          feld: 'hours',
+          grund:
+            `Bei abschnittsweiser Erfassung ist die Menge die Dauer: ${erwartet.toFixed(4)} ` +
+            `statt ${felder.hours} Stunden (Invariante 3` +
+            `${rundung === undefined ? '' : `, ${rundung.beschreibung}`}).`,
+          specReference: 'SPEC 3.8, Zeitposition',
+        })
+      }
     }
+  }
+
+  // 5. Sollzeit, Mehrarbeit und Minderzeit setzen ein **Schichtmodell**
+  //    voraus (3.8, *Frage 61*): eine Mehrarbeitsposition ohne Schicht, von
+  //    der sie abweicht, wäre keine. Umgekehrt ist `work` die Art ohne Modell
+  //    und bei minutengenauer Erfassung.
+  const art = felder.entryKind ?? 'work'
+  const modellart = felder.recordingMode ?? null
+  if (art !== 'work' && modellart !== 'shiftSchedule') {
+    verletzungen.push({
+      feld: 'entryKind',
+      grund:
+        `Die Positionsart „${art}" setzt ein Zeitmodell mit Erfassungsart „shiftSchedule" ` +
+        `voraus (Invariante 5); hier gilt ${modellart === null ? 'keines' : `„${modellart}"`}.`,
+      specReference: 'SPEC 3.8, Zeitposition',
+    })
+  }
+  if (art === 'work' && modellart === 'shiftSchedule') {
+    verletzungen.push({
+      feld: 'entryKind',
+      grund:
+        'Unter einem Schichtmodell ist jede Position Sollzeit, Mehrarbeit oder Minderzeit ' +
+        '(Invariante 5) — „work" gibt es dort nicht.',
+      specReference: 'SPEC 3.8, Zeitposition',
+    })
+  }
+  // Die Minderzeit ist eine **Tagessumme** (3.8): ein Abschnitt innerhalb des
+  // Fensters würde mit der Sollzeitposition überlappen (Invariante 4).
+  if (art === 'shortTime' && form === 'interval') {
+    verletzungen.push({
+      feld: 'entryKind',
+      grund:
+        'Minderzeit wird als Tagessumme erfasst; ein Abschnitt innerhalb des Fensters würde ' +
+        'mit der Sollzeit überlappen (3.8, Invariante 4).',
+      specReference: 'SPEC 3.8, Zeitposition',
+    })
   }
 
   // Nur produktive Zeiten (Entscheidung zu Frage 21): eine Position ohne
@@ -815,6 +993,42 @@ export function pruefeZeitpositionen(
         bis: ende > start ? ende : ende + MINUTEN_JE_TAG,
       }
     })
+
+  // 6. Je Tag höchstens **eine** Sollzeitposition, und die Minderzeit zieht
+  //    nie mehr ab, als die Sollzeiten des Tages hergeben. Ein Tag mit
+  //    negativer Stundenzahl ist kein Arbeitstag (3.8, *Frage 61*).
+  const tage = new Map<string, { soll: number; minder: number; sollPositionen: number }>()
+  for (const position of positionen) {
+    const schluessel = position.workDate.toISOString().slice(0, 10)
+    const eintrag = tage.get(schluessel) ?? { soll: 0, minder: 0, sollPositionen: 0 }
+    const art = position.entryKind ?? 'work'
+    if (art === 'shiftTarget') {
+      eintrag.soll += position.hours
+      eintrag.sollPositionen += 1
+    }
+    if (art === 'additionalWork' || art === 'work') eintrag.soll += position.hours
+    if (art === 'shortTime') eintrag.minder += position.hours
+    tage.set(schluessel, eintrag)
+  }
+  for (const [tag, eintrag] of tage) {
+    if (eintrag.sollPositionen > 1) {
+      verletzungen.push({
+        feld: 'entryKind',
+        grund: `Am ${tag} stehen ${eintrag.sollPositionen} Sollzeitpositionen; 3.8 lässt eine zu.`,
+        specReference: 'SPEC 3.8, Zeitposition',
+      })
+    }
+    if (eintrag.minder - eintrag.soll > STUNDEN_TOLERANZ) {
+      verletzungen.push({
+        feld: 'hours',
+        grund:
+          `Am ${tag} zieht die Minderzeit (${eintrag.minder} h) mehr ab, als Sollzeit und ` +
+          `Mehrarbeit hergeben (${eintrag.soll} h). Ein Tag mit negativer Stundenzahl ist kein ` +
+          'Arbeitstag.',
+        specReference: 'SPEC 3.8, Zeitposition',
+      })
+    }
+  }
 
   for (let i = 0; i < abschnitte.length; i += 1) {
     for (let j = i + 1; j < abschnitte.length; j += 1) {

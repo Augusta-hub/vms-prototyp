@@ -123,6 +123,8 @@ model Tenant {
   masterAgreements               MasterAgreement[]
   temporaryWorkAgreements        TemporaryWorkAgreement[]
   rateCards                      RateCard[]
+  /// Zeitmodelle der Standorte dieses Mandanten (3.8).
+  timeModels                     TimeModel[]
   collectiveAgreementAssignments CollectiveAgreementAssignment[]
   comparableWageEntries          ComparableWageEntry[]
   demandRequests                 DemandRequest[]
@@ -233,6 +235,9 @@ model User {
   createdAgreements               MasterAgreement[]               @relation("AgreementCreatedBy")
   updatedAgreements               MasterAgreement[]               @relation("AgreementUpdatedBy")
   deactivatedAgreements           MasterAgreement[]               @relation("AgreementDeactivatedBy")
+  createdTimeModels               TimeModel[]                     @relation("TimeModelCreatedBy")
+  updatedTimeModels               TimeModel[]                     @relation("TimeModelUpdatedBy")
+  deactivatedTimeModels           TimeModel[]                     @relation("TimeModelDeactivatedBy")
   createdRateCards                RateCard[]                      @relation("RateCardCreatedBy")
   updatedRateCards                RateCard[]                      @relation("RateCardUpdatedBy")
   deactivatedRateCards            RateCard[]                      @relation("RateCardDeactivatedBy")
@@ -600,7 +605,36 @@ enum HourRoundingMode {
 enum HourRoundingLevel {
   segment
   calendarDay
-  timesheet
+  /// `timesheet` ist am 03.12.2026 entfallen: die Aufstellung führt **eine**
+  /// Position je Leistungstag (3.9), eine Rundung auf der Journalsumme ließe
+  /// sich darauf nur mit einer erfundenen Verteilungsregel zurückrechnen
+  /// (3.3, *Frage 48*).
+}
+
+/// Erfassungsart eines Zeitmodells (3.8, *Frage 48*).
+enum RecordingMode {
+  /// Die Stunden sind die **Sollzeit** des Fensters abzüglich der
+  /// Pausenfenster — unabhängig davon, wann eingestempelt wurde. Keine
+  /// Rundung: es gibt nichts zu runden.
+  shiftSchedule
+  /// Die Stunden sind die **tatsächliche** Zeit; gerundet wird nach dem
+  /// Überlassungsvertrag (3.3).
+  actualMinutes
+}
+
+/// Positionsart einer Zeitposition (3.8, *Frage 61*). Das Vorzeichen der
+/// Menge steht hier und nicht an `hours`: `hours` ist immer positiv.
+enum TimeEntryKind {
+  /// Der Regelfall ohne Schichtmodell: die erfassten Zeiten selbst.
+  work
+  /// Die **Sollzeit** einer Schicht, aus dem Fenster gerechnet — keine
+  /// Eingabe. Höchstens eine je Tag und Modell.
+  shiftTarget
+  /// Mehrarbeit über das Fenster hinaus; zählt **hinzu**.
+  additionalWork
+  /// Die Schicht endete früher; zieht **ab**. Als Tagessumme, weil ein
+  /// Abschnitt innerhalb des Fensters mit der Sollzeit überlappen würde.
+  shortTime
 }
 
 /// Positionsart einer Preisposition (3.3): Grundsatz oder Zuschlagssatz.
@@ -962,6 +996,8 @@ model Site {
 
   contacts                       ContactPerson[]                 @relation("SiteContacts")
   costCenters                    CostCenter[]
+  /// Die Zeitmodelle, die der Kunde für diesen Standort vorgibt (3.1, 3.8).
+  timeModels                     TimeModel[]
   demandRequests                 DemandRequest[]
   rateCardItems                  RateCardItem[]
   comparableWageEntries          ComparableWageEntry[]
@@ -2203,8 +2239,15 @@ model Assignment {
   actualEndDate                     DateTime?
   weeklyHours                       Decimal                @db.Decimal(5, 2)
   /// Katalogwert (3.7); der Katalog ist Konfiguration und noch nicht als
-  /// Objekt geführt — bis dahin ein benannter Skalar.
+  /// Objekt geführt — bis dahin ein benannter Skalar. Die **rechenbare**
+  /// Vorgabe ist das Zeitmodell darunter.
   shiftModel                        String?
+  /// **Vorbelegung** der Zeitpositionen (3.7, *Frage 60*): eine Person
+  /// arbeitet in der Regel in einer Schicht. Je Position änderbar. Das Modell
+  /// gehört zum Standort des Einsatzes — geprüft in
+  /// lib/masterdata/invariants.ts.
+  timeModelId                       String?
+  timeModel                         TimeModel?             @relation(fields: [timeModelId], references: [id])
   /// Der **AÜV** (3.3), unter dem überlassen wird. Der Einsatz ist dessen
   /// **Konkretisierung** (§ 1 Abs. 1 Satz 6 AÜG) und stützt damit K1 in 5.3.3;
   /// Kunde und Lieferant des Vertrags müssen zu `customerId` und `supplierId`
@@ -2852,11 +2895,89 @@ model TimesheetApproval {
 /// `endTime` gesetzt sind. Die vier Invarianten aus 3.8 prüft
 /// lib/masterdata/invariants.ts — Prisma kann Bedingungen über mehrere Spalten
 /// nicht erzwingen.
+/// Das **Zeitmodell** eines Standorts — SPEC 3.8 (*Frage 50*).
+///
+/// Die Vorgabe des Kunden, wann gearbeitet und wann Pause gemacht wird. Es ist
+/// **keine** Zeiterfassung und kein Dienstplan: es sagt, welche Zeiten gelten,
+/// nicht, wer wann anwesend war. Geführt im **Kundenmandanten**, weil der
+/// Kunde es vorgibt; angelegt wird es wie die übrigen Kundenstammdaten vom
+/// Betreiber (*Frage 12*).
+model TimeModel {
+  id       String @id @default(cuid())
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+  siteId   String
+  site     Site   @relation(fields: [siteId], references: [id])
+  name     String
+
+  recordingMode RecordingMode
+
+  /// Ein Modell wird nie geändert, sondern **abgelöst** (3.0).
+  validFrom DateTime
+  validTo   DateTime?
+
+  externalReference String?
+
+  createdAt       DateTime  @default(now())
+  createdById     String?
+  createdBy       User?     @relation("TimeModelCreatedBy", fields: [createdById], references: [id])
+  updatedAt       DateTime? @updatedAt
+  updatedById     String?
+  updatedBy       User?     @relation("TimeModelUpdatedBy", fields: [updatedById], references: [id])
+  deactivatedAt   DateTime?
+  deactivatedById String?
+  deactivatedBy   User?     @relation("TimeModelDeactivatedBy", fields: [deactivatedById], references: [id])
+
+  windows     TimeModelWindow[]
+  breaks      TimeModelBreak[]
+  assignments Assignment[]
+  timeEntries TimeEntry[]
+
+  @@index([tenantId])
+  @@index([siteId])
+}
+
+/// Arbeitszeitfenster eines Zeitmodells (3.8) — je Wochentag höchstens eines.
+model TimeModelWindow {
+  id          String    @id @default(cuid())
+  timeModelId String
+  timeModel   TimeModel @relation(fields: [timeModelId], references: [id], onDelete: Cascade)
+  /// 0 = Sonntag … 6 = Samstag (wie `Date.getUTCDay`).
+  weekday     Int
+  /// Minuten seit Mitternacht. `toMinute` ≤ `fromMinute` heißt Überschreitung
+  /// von Mitternacht; die Schicht gehört dem Tag ihres **Beginns** (3.8).
+  fromMinute  Int
+  toMinute    Int
+
+  @@unique([timeModelId, weekday])
+}
+
+/// Pausenfenster eines Zeitmodells (3.8) — die **Lage**, nicht nur die Dauer.
+/// Sie entscheidet über die Zuschlagsstunden (*Frage 50*).
+model TimeModelBreak {
+  id          String    @id @default(cuid())
+  timeModelId String
+  timeModel   TimeModel @relation(fields: [timeModelId], references: [id], onDelete: Cascade)
+  weekday     Int
+  fromMinute  Int
+  toMinute    Int
+
+  @@index([timeModelId])
+}
+
 model TimeEntry {
   id          String    @id @default(cuid())
   timesheetId String
   timesheet   Timesheet @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
   workDate    DateTime
+
+  /// Das Zeitmodell, das für **diese** Position gilt (3.8, *Frage 60*).
+  /// Vorbelegt aus dem Einsatz, hier änderbar — ein Schichtwechsel verlangt
+  /// keinen zweiten Einsatz.
+  timeModelId String?
+  timeModel   TimeModel? @relation(fields: [timeModelId], references: [id])
+  /// Sollzeit, Mehrarbeit, Minderzeit oder der Regelfall (3.8, *Frage 61*).
+  entryKind   TimeEntryKind @default(work)
 
   /// Beide oder keines (3.8, Invariante 1). Als Minuten seit Mitternacht, damit
   /// keine Zeitzone mitgeführt wird: ein Dienstbeginn ist eine Uhrzeit, kein
@@ -2867,8 +2988,10 @@ model TimeEntry {
   /// Nur bei abschnittsweiser Erfassung (3.8, Invariante 2).
   breakMinutes Int?
 
-  /// Die abzurechnende Menge. Bei abschnittsweiser Erfassung die Dauer
-  /// (3.8, Invariante 3); ungerundet, bis *Frage 48* entschieden ist.
+  /// Die abzurechnende Menge, **immer positiv** — das Vorzeichen trägt
+  /// `entryKind` (3.8). Bei abschnittsweiser Erfassung die Dauer (Invariante
+  /// 3), gerundet nur bei Rundungsebene `segment`; bei `calendarDay` steht
+  /// hier die genaue Dauer und die Tagessumme rundet (3.3, 3.9, *Frage 48*).
   hours Decimal @db.Decimal(8, 4)
 
   /// Wenn sie von der des Einsatzes abweicht (3.1).

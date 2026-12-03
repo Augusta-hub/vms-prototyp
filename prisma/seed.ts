@@ -530,6 +530,91 @@ async function main(): Promise<void> {
     },
   })
 
+  // ── Zeitmodelle (3.8, Fragen 50, 60 und 61) ──────────────────────────────
+  //
+  // Die Vorgabe des **Kunden**, wann gearbeitet und wann Pause gemacht wird.
+  // Drei Modelle, weil sie drei verschiedene Dinge zeigen:
+  //
+  //  - **Frühschicht**: ein gewöhnliches Schichtmodell. Die Sollzeit sind
+  //    8,0 Stunden — 06:00 bis 14:30 abzüglich 30 Minuten Pause.
+  //  - **Nachtschicht**: über Mitternacht, mit einer Pause **im**
+  //    Nachtzuschlagsfenster. An ihr ist die Entscheidung zu *Frage 50* zu
+  //    sehen: die Pause um 02:00 verringert die Nachtstunden, eine um 19:00
+  //    täte es nicht.
+  //  - **Zeiterfassung Lager**: `actualMinutes`, ohne Fenster. Dort gilt die
+  //    Rundung aus dem Überlassungsvertrag (3.3, *Frage 48*).
+  const werktags = [1, 2, 3, 4, 5]
+  const zeitmodell = async (eingabe: {
+    readonly siteId: string
+    readonly tenantId: string
+    readonly name: string
+    readonly recordingMode: 'shiftSchedule' | 'actualMinutes'
+    readonly von?: number
+    readonly bis?: number
+    readonly pauseVon?: number
+    readonly pauseBis?: number
+  }) =>
+    prisma.timeModel.create({
+      data: {
+        tenantId: eingabe.tenantId,
+        siteId: eingabe.siteId,
+        name: eingabe.name,
+        recordingMode: eingabe.recordingMode,
+        validFrom: day('2025-01-01'),
+        createdById: operatorAdminId,
+        createdAt: SEED_DATE,
+        windows:
+          eingabe.von === undefined || eingabe.bis === undefined
+            ? undefined
+            : {
+                create: werktags.map((weekday) => ({
+                  weekday,
+                  fromMinute: eingabe.von ?? 0,
+                  toMinute: eingabe.bis ?? 0,
+                })),
+              },
+        breaks:
+          eingabe.pauseVon === undefined || eingabe.pauseBis === undefined
+            ? undefined
+            : {
+                create: werktags.map((weekday) => ({
+                  weekday,
+                  fromMinute: eingabe.pauseVon ?? 0,
+                  toMinute: eingabe.pauseBis ?? 0,
+                })),
+              },
+      },
+    })
+
+  const fruehschicht = await zeitmodell({
+    siteId: site1.id,
+    tenantId: customer1.tenantId,
+    name: 'Frühschicht Halle 2',
+    recordingMode: 'shiftSchedule',
+    von: 6 * 60,
+    bis: 14 * 60 + 30,
+    pauseVon: 9 * 60,
+    pauseBis: 9 * 60 + 30,
+  })
+  const nachtschicht = await zeitmodell({
+    siteId: site1.id,
+    tenantId: customer1.tenantId,
+    name: 'Nachtschicht Halle 2',
+    recordingMode: 'shiftSchedule',
+    von: 22 * 60,
+    bis: 6 * 60 + 30,
+    // Die Pause liegt **im** Nachtzuschlagsfenster (23:00–06:00) — genau der
+    // Fall aus *Frage 50*.
+    pauseVon: 2 * 60,
+    pauseBis: 2 * 60 + 30,
+  })
+  const lagerzeiten = await zeitmodell({
+    siteId: site3.id,
+    tenantId: customer2.tenantId,
+    name: 'Zeiterfassung Lager',
+    recordingMode: 'actualMinutes',
+  })
+
   const costCenter1 = await prisma.costCenter.create({
     data: {
       tenantId: customer1.tenantId,
@@ -2248,6 +2333,8 @@ async function main(): Promise<void> {
     readonly actualEndDate: Date | null
     readonly weeklyHours: number
     readonly shiftModel: string | null
+    /** Vorbelegung der Zeitpositionen (3.7, *Frage 60*). */
+    readonly timeModelId?: string
     /** Der AÜV dieses Paares (3.3) — der Einsatz konkretisiert ihn. */
     readonly temporaryWorkAgreementId: string
     /**
@@ -2283,6 +2370,8 @@ async function main(): Promise<void> {
       actualEndDate: null,
       weeklyHours: 40,
       shiftModel: 'Nachtschicht',
+      // Minutengenaue Erfassung: hier wirkt die Rundung aus dem AÜV (3.3).
+      timeModelId: lagerzeiten.id,
       temporaryWorkAgreementId: twaC2S2.id,
       qualificationLevel: 'Fachkraft Lager',
       comparableWage: 17.85,
@@ -2336,6 +2425,8 @@ async function main(): Promise<void> {
       actualEndDate: null,
       weeklyHours: 38.5,
       shiftModel: 'Zweischicht',
+      // Schichtmodell am Standort: die Sollzeit sind 8,0 Stunden (3.8).
+      timeModelId: fruehschicht.id,
       temporaryWorkAgreementId: twaC1S1.id,
       qualificationLevel: 'Helfer',
       comparableWage: 19.42,
@@ -2386,6 +2477,9 @@ async function main(): Promise<void> {
       actualEndDate: day('2026-11-28'),
       weeklyHours: 38.5,
       shiftModel: 'Nachtschicht',
+      // Schichtmodell: die Stunden kommen aus dem Fenster, die Pause liegt im
+      // Nachtzuschlagsfenster (3.8, Fragen 50 und 61).
+      timeModelId: nachtschicht.id,
       temporaryWorkAgreementId: twaC1S1.id,
       qualificationLevel: 'Fachkraft Metall',
       comparableWage: 19.42,
@@ -2426,6 +2520,7 @@ async function main(): Promise<void> {
         actualEndDate: assignment.actualEndDate,
         weeklyHours: assignment.weeklyHours,
         shiftModel: assignment.shiftModel,
+        timeModelId: assignment.timeModelId ?? null,
         temporaryWorkAgreementId: assignment.temporaryWorkAgreementId,
         qualificationLevel: assignment.qualificationLevel,
         currency: 'EUR',
@@ -3036,6 +3131,7 @@ async function main(): Promise<void> {
     'Abrechnungsperioden (3.9)': await prisma.billingPeriod.count(),
     'Abrechnungsaufstellungen (3.9)': await prisma.billingStatement.count(),
     'Benachrichtigungen (3.14)': await prisma.notification.count(),
+    'Zeitmodelle (3.8)': await prisma.timeModel.count(),
     'Freigabestufen je Kunde (3.1)': await prisma.customerTimesheetApprovalStage.count(),
   }
   console.log('Synthetische Demo-Daten angelegt:', counts)

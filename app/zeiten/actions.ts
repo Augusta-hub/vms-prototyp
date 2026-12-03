@@ -105,6 +105,13 @@ export async function addTimeEntryAction(formData: FormData): Promise<void> {
       breakMinutes: integer(formData, 'breakMinutes'),
       hours: decimal(formData, 'hours'),
       note: optionalText(formData, 'note'),
+      // Zeitmodell und Positionsart (3.8, Fragen 60 und 61). Ohne Angabe
+      // wählt der Dienst: die Vorbelegung des Einsatzes und darunter die
+      // Sollzeit.
+      timeModelId: formData.get('timeModelId') === '' ? null : text(formData, 'timeModelId'),
+      ...(text(formData, 'entryKind') === ''
+        ? {}
+        : { entryKind: text(formData, 'entryKind') as 'work' | 'shiftTarget' | 'additionalWork' | 'shortTime' }),
       declaredPremiums:
         premiumTypeId === null || premiumHours === null || premiumHours <= 0
           ? []

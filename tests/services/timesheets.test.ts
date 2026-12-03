@@ -1187,3 +1187,201 @@ describe('Korrekturfassung (4.4, Fußnote [28])', () => {
     )
   })
 })
+
+describe('Zeitmodell: Sollzeit, Abweichung und Rundung (3.8, Fragen 48, 50, 60, 61)', () => {
+  let journal: string
+
+  beforeEach(async () => {
+    journal = await journalAnlegen()
+    // Der Nachtzuschlag 23:00–06:00 — an ihm zeigt sich die Pausenlage.
+    await legeZuschlagsartAn(welt, {
+      code: 'NACHT',
+      grundlage: 'timeOfDay',
+      anlass: 'night',
+      vonMinute: 23 * 60,
+      bisMinute: 6 * 60,
+    })
+  })
+
+  const position = (teile: Partial<Parameters<typeof addTimeEntry>[1]> = {}) => ({
+    timesheetId: journal,
+    // Ein **Montag** — die Modelle des Fixtures führen Mo–Fr ein Fenster.
+    workDate: tag('2026-10-05'),
+    startMinute: null,
+    endMinute: null,
+    breakMinutes: null,
+    hours: null,
+    note: null,
+    declaredPremiums: [],
+    ...teile,
+  })
+
+  it('nimmt die Sollzeit aus dem Fenster — die Eingabe zählt nicht (Frage 61)', async () => {
+    const meldung = ok(
+      await addTimeEntry(
+        disponent,
+        // Eingegeben werden drei Stunden; es gilt die Sollzeit von acht.
+        position({ timeModelId: welt.schichtmodell, hours: 3 }),
+        HEUTE,
+      ),
+    )
+    expect(meldung).toContain('Sollzeit aus dem Zeitmodell')
+    const eintrag = await prisma.timeEntry.findFirstOrThrow()
+    expect(Number(eintrag.hours)).toBe(8)
+    expect(eintrag.entryKind).toBe('shiftTarget')
+    // Die **Lage** kommt mit: ohne sie wäre die Sollzeit eine Tagessumme, und
+    // aus ihr folgte kein Zuschlag nach Uhrzeit (3.8).
+    expect(eintrag.startMinute).toBe(6 * 60)
+    expect(eintrag.endMinute).toBe(14 * 60 + 30)
+    expect(eintrag.breakMinutes).toBe(30)
+  })
+
+  it('verweigert die Sollzeit an einem Tag ohne Fenster — das ist kein Schichttag', async () => {
+    // Ein Sonntag.
+    const ergebnis = await addTimeEntry(
+      disponent,
+      position({ timeModelId: welt.schichtmodell, workDate: tag('2026-10-04') }),
+      HEUTE,
+    )
+    expect(ergebnis.ok).toBe(false)
+    if (!ergebnis.ok) expect(ergebnis.error).toContain('kein')
+  })
+
+  it('zieht die Pause im Nachtfenster von den Nachtstunden ab (Frage 50)', async () => {
+    ok(await addTimeEntry(disponent, position({ timeModelId: welt.nachtmodell }), HEUTE))
+    const eintrag = await prisma.timeEntry.findFirstOrThrow({ include: { premiums: true } })
+    expect(Number(eintrag.hours)).toBe(8)
+    const nacht = eintrag.premiums.find((zuschlag) => Number(zuschlag.hours) > 0)
+    // 23:00–06:00 sind sieben Stunden; die halbe Stunde Pause um 02:00 liegt
+    // darin und geht ab.
+    expect(Number(nacht?.hours)).toBeCloseTo(6.5, 4)
+  })
+
+  it('führt Mehrarbeit und Minderzeit als **eigene** Position (Frage 61)', async () => {
+    ok(await addTimeEntry(disponent, position({ timeModelId: welt.schichtmodell }), HEUTE))
+    ok(
+      await addTimeEntry(
+        disponent,
+        position({
+          timeModelId: welt.schichtmodell,
+          entryKind: 'additionalWork',
+          startMinute: 14 * 60 + 30,
+          endMinute: 16 * 60 + 30,
+        }),
+        HEUTE,
+      ),
+    )
+    const minder = ok(
+      await addTimeEntry(
+        disponent,
+        position({ timeModelId: welt.schichtmodell, entryKind: 'shortTime', hours: 1 }),
+        HEUTE,
+      ),
+    )
+    expect(minder).toContain('zieht ab')
+
+    // Drei Positionen, und die Sollzeit steht unverändert.
+    const eintraege = await prisma.timeEntry.findMany({ orderBy: { entryKind: 'asc' } })
+    expect(eintraege).toHaveLength(3)
+    const soll = eintraege.find((eintrag) => eintrag.entryKind === 'shiftTarget')
+    expect(Number(soll?.hours)).toBe(8)
+
+    // Die Summe des Journals: 8 + 2 − 1 = 9.
+    const sicht = (await loadTimesheets(disponent, HEUTE)).find((zeile) => zeile.id === journal)
+    expect(sicht?.totalHours).toBeCloseTo(9, 4)
+  })
+
+  it('lässt keine zweite Sollzeit am selben Tag zu (Invariante 6)', async () => {
+    ok(await addTimeEntry(disponent, position({ timeModelId: welt.schichtmodell }), HEUTE))
+    const zweite = await addTimeEntry(
+      disponent,
+      position({ timeModelId: welt.schichtmodell }),
+      HEUTE,
+    )
+    expect(zweite.ok).toBe(false)
+  })
+
+  it('lässt die Minderzeit nicht mehr abziehen, als der Tag hergibt (Invariante 6)', async () => {
+    ok(await addTimeEntry(disponent, position({ timeModelId: welt.schichtmodell }), HEUTE))
+    const zuviel = await addTimeEntry(
+      disponent,
+      position({ timeModelId: welt.schichtmodell, entryKind: 'shortTime', hours: 9 }),
+      HEUTE,
+    )
+    expect(zuviel.ok).toBe(false)
+    if (!zuviel.ok) expect(zuviel.error).toContain('negativer Stundenzahl')
+  })
+
+  it('verlangt für Mehrarbeit ein Schichtmodell (Invariante 5)', async () => {
+    const ohneModell = await addTimeEntry(
+      disponent,
+      position({ timeModelId: welt.minutenmodell, entryKind: 'additionalWork', hours: 2 }),
+      HEUTE,
+    )
+    expect(ohneModell.ok).toBe(false)
+    if (!ohneModell.ok) expect(ohneModell.error).toContain('shiftSchedule')
+  })
+
+  it('rundet bei minutengenauer Erfassung — Ebene `segment` an der Position (Frage 48)', async () => {
+    await prisma.temporaryWorkAgreement.update({
+      where: { id: welt.ueberlassungsvertrag },
+      data: { hourRoundingLevel: 'segment' },
+    })
+    ok(
+      await addTimeEntry(
+        disponent,
+        // 06:00 bis 14:20 ohne Pause sind 8,333… Stunden.
+        position({ timeModelId: welt.minutenmodell, startMinute: 360, endMinute: 860 }),
+        HEUTE,
+      ),
+    )
+    const eintrag = await prisma.timeEntry.findFirstOrThrow()
+    // Kaufmännisch auf die Viertelstunde: 8,25.
+    expect(Number(eintrag.hours)).toBeCloseTo(8.25, 4)
+  })
+
+  it('lässt die Position bei Ebene `calendarDay` genau — dort rundet die Abrechnung', async () => {
+    ok(
+      await addTimeEntry(
+        disponent,
+        position({ timeModelId: welt.minutenmodell, startMinute: 360, endMinute: 863 }),
+        HEUTE,
+      ),
+    )
+    const eintrag = await prisma.timeEntry.findFirstOrThrow()
+    expect(Number(eintrag.hours)).toBeCloseTo(8.3833, 3)
+  })
+
+  it('weist ein Zeitmodell eines anderen Standorts zurück (3.7, 3.8)', async () => {
+    const fremderStandort = await prisma.site.create({
+      data: {
+        tenantId: welt.kundenMandant,
+        customerId: welt.kunde,
+        siteNumber: 'S-FREMD',
+        name: 'Anderer Standort',
+        addressStreet: 'Weg 2',
+        addressPostalCode: '20095',
+        addressCity: 'Hamburg',
+        addressCountry: 'DE',
+        safetyBriefingRequired: false,
+        validFrom: tag('2025-01-01'),
+      },
+    })
+    const fremdesModell = await prisma.timeModel.create({
+      data: {
+        tenantId: welt.kundenMandant,
+        siteId: fremderStandort.id,
+        name: 'Fremdes Modell',
+        recordingMode: 'actualMinutes',
+        validFrom: tag('2025-01-01'),
+      },
+    })
+    const ergebnis = await addTimeEntry(
+      disponent,
+      position({ timeModelId: fremdesModell.id, hours: 8 }),
+      HEUTE,
+    )
+    expect(ergebnis.ok).toBe(false)
+    if (!ergebnis.ok) expect(ergebnis.error).toContain('anderen Standort')
+  })
+})

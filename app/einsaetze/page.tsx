@@ -116,6 +116,17 @@ export default async function EinsaetzePage({
                   </select>
                 </label>
                 <label className="field">
+                  Zeitmodell des Einsatzorts (Vorbelegung der Zeitpositionen, Frage 60)
+                  <select name="timeModelId">
+                    <option value="">— keines (die erfassten Zeiten gelten) —</option>
+                    {submission.timeModels.map((modell) => (
+                      <option key={modell.id} value={modell.id}>
+                        {modell.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
                   Geplanter Beginn
                   <input name="plannedStartDate" type="date" required />
                 </label>
@@ -185,6 +196,10 @@ function Einsatz({
           <Zeile label="Tatsächliches Ende" value={assignment.fields.actualEndDate} />
           <Zeile label="Wochenstunden" value={assignment.fields.weeklyHours} />
           <Zeile label="Schichtmodell" value={assignment.fields.shiftModel} />
+          <Zeile
+            label="Zeitmodell (Vorbelegung der Zeitpositionen, 3.8)"
+            value={assignment.fields.timeModel}
+          />
           <Zeile label="Qualifikationsstufe" value={assignment.fields.qualificationLevel} />
           <Zeile
             label="Abweichender Satz (genehmigt, Frage 17)"

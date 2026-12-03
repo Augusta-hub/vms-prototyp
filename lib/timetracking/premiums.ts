@@ -11,12 +11,17 @@
  * **Dieses Modul rechnet, es liest nicht.** Keine Datenbank, keine Rechte —
  * dieselbe Linie wie `lib/aueg/`: eine Lage hinein, ein Ergebnis heraus.
  *
- * **Was es nicht entscheidet.** Wie gerundet wird, ist *offene Frage 48* —
- * gerechnet wird ungerundet. Und wie eine **Pause** auf die Zuschlagsfenster
- * verteilt wird, ist *offene Frage 50*: wo im Abschnitt sie lag, weiß die
- * Position nicht. Bis zur Antwort wird die Überdeckung **brutto** gerechnet
- * und auf die bezahlten Stunden **begrenzt** — ein Zuschlag für mehr Stunden,
- * als gearbeitet wurden, wäre in jedem Fall falsch.
+ * **Wo die Pause liegt, sagt das Zeitmodell** (Entscheidung zu *Frage 50*,
+ * umgesetzt am 03.12.2026). Trägt der Standort ein Modell mit Pausenfenstern,
+ * wird ihre Überdeckung mit dem Zuschlagsfenster **exakt** abgezogen: eine
+ * halbe Stunde Pause um 01:00 verringert die Nachtstunden, eine um 19:00
+ * nicht. Ohne Modell bleibt es beim bisherigen Weg — die Überdeckung
+ * **brutto** gerechnet und auf die bezahlten Stunden **begrenzt**, denn ein
+ * Zuschlag für mehr Stunden, als gearbeitet wurden, wäre in jedem Fall
+ * falsch.
+ *
+ * **Die Rundung steht nicht hier.** Sie gehört zur Menge der Position, nicht
+ * zum Zuschlag, und rechnet in `lib/timetracking/rundung.ts` (*Frage 48*).
  */
 import { MINUTEN_JE_TAG, erfassungsform } from '../masterdata/invariants'
 
@@ -45,6 +50,13 @@ export interface Zeitposition {
   readonly endMinute: number | null
   readonly breakMinutes: number | null
   readonly hours: number
+  /**
+   * Die **Lage** der Pausen aus dem Zeitmodell des Standorts (3.8, *Frage
+   * 50*) — Minuten seit Mitternacht des Tages, über Mitternacht hinaus
+   * fortgesetzt. Leer oder fehlend heißt: kein Modell, Brutto-Rechnung mit
+   * Begrenzung.
+   */
+  readonly pausenspannen?: readonly { readonly von: number; readonly bis: number }[]
 }
 
 export interface AbgeleiteterZuschlag {
@@ -125,14 +137,31 @@ export function abgeleiteteStunden(art: Zuschlagsart, position: Zeitposition): n
           [fensterVon + MINUTEN_JE_TAG, fensterBis + 2 * MINUTEN_JE_TAG],
         ]
 
+  const pausen = position.pausenspannen ?? []
+
   let minuten = 0
   for (const [von, bis] of fenster) {
-    minuten += Math.max(0, Math.min(abschnittBis, bis) - Math.max(abschnittVon, von))
+    const trefferVon = Math.max(abschnittVon, von)
+    const trefferBis = Math.min(abschnittBis, bis)
+    const treffer = Math.max(0, trefferBis - trefferVon)
+    if (treffer === 0) continue
+    // **Die Pause wird herausgeschnitten, nicht abgezogen** (3.8, Frage 50):
+    // maßgeblich ist, ob sie in *dieses* Fenster fällt. Eine Pause um 19:00
+    // verringert die Nachtstunden nicht.
+    let pausenanteil = 0
+    for (const pause of pausen) {
+      pausenanteil += Math.max(
+        0,
+        Math.min(trefferBis, pause.bis) - Math.max(trefferVon, pause.von),
+      )
+    }
+    minuten += Math.max(0, treffer - pausenanteil)
   }
 
-  // Begrenzt auf die bezahlten Stunden: wo im Abschnitt die Pause lag, weiß
-  // die Position nicht (*offene Frage 50*) — mehr Zuschlagsstunden als
-  // Arbeitsstunden wären aber in jedem Fall falsch.
+  // Begrenzt auf die bezahlten Stunden. Ohne Zeitmodell ist das die einzige
+  // Schranke — mehr Zuschlagsstunden als Arbeitsstunden wären in jedem Fall
+  // falsch; mit Modell greift sie in der Regel nicht mehr, weil die Pause
+  // schon heraus ist.
   return Math.min(minuten / 60, position.hours)
 }
 

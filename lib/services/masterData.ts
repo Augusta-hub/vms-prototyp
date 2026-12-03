@@ -24,7 +24,7 @@ import { protokolliere, protokolliereGetrennt } from '../audit/record'
 import { ablehnungsEintrag, uebergangsEintrag } from '../audit/transitions'
 import { checkPermission, type ResourceRef, type Subject } from '../authz/check'
 import type { LoadedIdentity } from '../identity/loadSubject'
-import { pruefeErlaubnis } from '../masterdata/invariants'
+import { pruefeErlaubnis, pruefeZeitmodell } from '../masterdata/invariants'
 import { attemptTransition } from '../status/machine'
 import { SUPPLIER_MODEL, type SupplierFacts } from '../status/supplier'
 import { prisma } from '../prisma'
@@ -169,6 +169,23 @@ export interface RateCardFields {
   readonly validFrom: string
 }
 
+/**
+ * Das Zeitmodell eines Standorts (3.8). Es trägt **keine** eigene Zeile in
+ * 2.2: es folgt der Zeile seines Hauptobjekts, des Standorts (2.2, Lesart) —
+ * wie die Preisposition der Preisanlage folgt.
+ */
+export interface TimeModelFields {
+  readonly name: string
+  readonly site: string
+  readonly customer: string
+  readonly recordingMode: string
+  readonly validFrom: string
+  readonly validTo: string | null
+  /** „Mo 06:00–14:30" je Wochentag, lesbar statt als Minutenzahl. */
+  readonly windows: string
+  readonly breaks: string
+}
+
 export interface CollectiveAgreementFields {
   readonly collectiveAgreement: string
   readonly appliesToType: string
@@ -201,6 +218,7 @@ export interface MasterDataView {
   })[]
   readonly collectiveAgreements: readonly VisibleRow<CollectiveAgreementFields>[]
   readonly comparableWages: readonly VisibleRow<ComparableWageFields>[]
+  readonly timeModels: readonly VisibleRow<TimeModelFields>[]
 }
 
 /** Auswahllisten für die Anlegeformulare, auf das Sichtbare begrenzt. */
@@ -226,6 +244,7 @@ export interface MasterDataOptions {
     readonly supplier: boolean
     readonly supplierPermit: boolean
     readonly comparableWageEntry: boolean
+    readonly timeModel: boolean
   }
 }
 
@@ -289,6 +308,14 @@ export async function loadMasterData(identity: LoadedIdentity): Promise<MasterDa
   const comparableWages = await prisma.comparableWageEntry.findMany({
     include: { site: true },
     orderBy: [{ activityKey: 'asc' }, { validFrom: 'asc' }],
+  })
+  const timeModels = await prisma.timeModel.findMany({
+    include: {
+      site: { include: { customer: true } },
+      windows: { orderBy: { weekday: 'asc' } },
+      breaks: { orderBy: [{ weekday: 'asc' }, { fromMinute: 'asc' }] },
+    },
+    orderBy: [{ site: { siteNumber: 'asc' } }, { validFrom: 'asc' }],
   })
 
   return {
@@ -455,6 +482,24 @@ export async function loadMasterData(identity: LoadedIdentity): Promise<MasterDa
       },
     })),
 
+    // Das Zeitmodell folgt der Zeile des **Standorts** (2.2, Lesart): wer den
+    // Standort sieht, sieht seine Arbeits- und Pausenzeiten — der Lieferant
+    // braucht sie, um Zeiten richtig zu erfassen (3.8).
+    timeModels: visible(subject, timeModels, (modell) => ({
+      id: modell.id,
+      ref: siteRef(modell.site, engagements),
+      fields: {
+        name: modell.name,
+        site: modell.site.name,
+        customer: modell.site.customer.legalName,
+        recordingMode: modell.recordingMode,
+        validFrom: REQUIRED_DATE(modell.validFrom),
+        validTo: DATE(modell.validTo),
+        windows: modell.windows.map(alsFensterText).join(' · '),
+        breaks: modell.breaks.map(alsFensterText).join(' · '),
+      },
+    })),
+
     comparableWages: visible(subject, comparableWages, (entry) => ({
       id: entry.id,
       ref: comparableWageRef(entry),
@@ -564,6 +609,11 @@ export async function loadMasterDataOptions(
           'create',
           comparableWageRef({ tenantId: site.tenantId, siteId: site.id }),
         ).allowed,
+    ),
+    // Das Zeitmodell folgt der Zeile des Standorts (2.2, Lesart): wer den
+    // Standort anlegen darf, legt auch seine Zeitmodelle an.
+    timeModel: visibleSites.some(
+      (site) => checkPermission(subject, 'create', siteRef(site, engagements)).allowed,
     ),
   }
 
@@ -1105,4 +1155,118 @@ export async function createComparableWageEntry(
     return asFailure(error, 'Vergleichsentgelt konnte nicht angelegt werden')
   }
   return success(`Vergleichsentgelt für „${input.activityKey}" gemeldet (3.3, Grundlage 5.2).`)
+}
+
+/* ------------------------------------------------------------------ */
+/* Zeitmodell (3.8)                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Ein Fenster des Modells — Arbeitszeit oder Pause (3.8). */
+export interface NewTimeModelWindowInput {
+  readonly weekday: number
+  readonly fromMinute: number
+  readonly toMinute: number
+}
+
+export interface NewTimeModelInput {
+  readonly siteId: string
+  readonly name: string
+  readonly recordingMode: 'shiftSchedule' | 'actualMinutes'
+  readonly validFrom: Date
+  readonly validTo: Date | null
+  readonly windows: readonly NewTimeModelWindowInput[]
+  readonly breaks: readonly NewTimeModelWindowInput[]
+}
+
+/**
+ * Legt ein Zeitmodell an — SPEC 3.8, Entscheidung zu *Frage 50*.
+ *
+ * **Der Mandant folgt dem Standort** (3.8): der Kunde gibt das Modell vor,
+ * angelegt wird es wie die übrigen Kundenstammdaten vom Betreiber (*Frage
+ * 12*). Geprüft wird deshalb gegen die Standortzeile in 2.2 — das Modell hat
+ * keine eigene.
+ *
+ * **Ein Modell wird nie geändert, sondern abgelöst** (3.0). Deshalb gibt es
+ * hier keine Änderungsfunktion: eine neue Vorgabe ist ein neues Modell mit
+ * eigenem `validFrom`, und die Zeitpositionen davor behalten ihre.
+ */
+export async function createTimeModel(
+  identity: LoadedIdentity,
+  input: NewTimeModelInput,
+): Promise<ActionResult> {
+  const site = await prisma.site.findUnique({ where: { id: input.siteId } })
+  if (site === null) return failure('Unbekannter Standort.')
+  if (input.name.trim() === '') return failure('Die Bezeichnung ist Pflicht (3.8).')
+  if (input.validTo !== null && input.validTo.getTime() < input.validFrom.getTime()) {
+    return failure('Das Ende der Gültigkeit liegt vor ihrem Beginn (3.0).')
+  }
+
+  const verletzungen = pruefeZeitmodell({
+    recordingMode: input.recordingMode,
+    windows: input.windows,
+    breaks: input.breaks,
+  })
+  const erste = verletzungen[0]
+  if (erste !== undefined) return failure(`${erste.feld}: ${erste.grund}`, erste.specReference)
+
+  const engagements = await loadEngagements()
+  const decision = checkPermission(identity.subject, 'create', siteRef(site, engagements))
+  if (!decision.allowed) {
+    return verweigere(identity, decision, 'create', 'site', input.name, site.tenantId)
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const modell = await tx.timeModel.create({
+        data: {
+          tenantId: site.tenantId,
+          siteId: site.id,
+          name: input.name.trim(),
+          recordingMode: input.recordingMode,
+          validFrom: input.validFrom,
+          validTo: input.validTo,
+          createdById: identity.user.id,
+          windows: { create: input.windows.map((fenster) => ({ ...fenster })) },
+          breaks: { create: input.breaks.map((fenster) => ({ ...fenster })) },
+        },
+      })
+      await protokolliere(
+        tx,
+        schreibEintrag({
+          decision,
+          operation: 'create',
+          // Protokolliert am **Standort**: das Zeitmodell hat keine eigene
+          // Zeile in 2.2 und damit keinen eigenen Objektnamen in 3.12.
+          bezug: protokollbezug('site', modell.siteId, modell.tenantId),
+          userId: identity.user.id,
+          occurredAt: new Date(),
+          changedFields: [{ field: 'timeModels', from: '', to: modell.name }],
+        }),
+      )
+    })
+  } catch (error) {
+    return asFailure(error, 'Zeitmodell konnte nicht angelegt werden')
+  }
+
+  const sollzeit =
+    input.recordingMode === 'shiftSchedule'
+      ? ' Die Stunden kommen damit aus den Fenstern — gerundet wird nicht (3.8).'
+      : ' Die Stunden sind die tatsächliche Zeit; gerundet wird nach dem Überlassungsvertrag (3.3).'
+  return success(
+    `Zeitmodell „${input.name.trim()}" für ${site.name} angelegt ` +
+      `(${input.windows.length} Arbeitszeitfenster, ${input.breaks.length} Pausenfenster).` +
+      sollzeit,
+  )
+}
+
+/** „Mo 06:00–14:30" — ein Fenster, wie die Oberfläche es zeigt. */
+function alsFensterText(fenster: {
+  readonly weekday: number
+  readonly fromMinute: number
+  readonly toMinute: number
+}): string {
+  const tage = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+  const uhrzeit = (minuten: number) =>
+    `${String(Math.floor(minuten / 60)).padStart(2, '0')}:${String(minuten % 60).padStart(2, '0')}`
+  return `${tage[fenster.weekday] ?? '?'} ${uhrzeit(fenster.fromMinute)}–${uhrzeit(fenster.toMinute)}`
 }

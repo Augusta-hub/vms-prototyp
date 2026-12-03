@@ -19,6 +19,7 @@ import {
   createSite,
   createSupplier,
   createSupplierPermit,
+  createTimeModel,
 } from '../../lib/services/masterData'
 import {
   transitionSupplier,
@@ -119,6 +120,62 @@ export async function createSiteAction(formData: FormData): Promise<void> {
       standardWeeklyHours: decimal(formData, 'standardWeeklyHours'),
       safetyBriefingRequired: text(formData, 'safetyBriefingRequired') === 'ja',
       validFrom: date(formData, 'validFrom') ?? new Date(),
+    }),
+  )
+}
+
+/**
+ * Legt ein Zeitmodell an (3.8, *Frage 50*).
+ *
+ * Die Fenster kommen als **Uhrzeiten** aus dem Formular und werden hier in
+ * Minuten seit Mitternacht umgerechnet: ein Dienstbeginn ist eine Uhrzeit,
+ * kein Zeitpunkt, und eine Zeitzone hätte an ihm nichts zu suchen (3.8).
+ * Angelegt wird je gewähltem Wochentag **dasselbe** Fenster — mehr verlangt
+ * der Prototyp nicht, und ein Formular je Tag wäre eine Oberfläche, die 3.8
+ * nicht fordert.
+ */
+export async function createTimeModelAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+
+  const minuten = (feld: string): number | null => {
+    const wert = text(formData, feld).trim()
+    const treffer = /^([0-9]{1,2}):([0-9]{2})$/.exec(wert)
+    if (treffer === null) return null
+    const stunden = Number(treffer[1])
+    const rest = Number(treffer[2])
+    if (stunden > 23 || rest > 59) return null
+    return stunden * 60 + rest
+  }
+  const wochentage = formData
+    .getAll('weekdays')
+    .map((wert) => Number(wert))
+    .filter((wert) => Number.isInteger(wert) && wert >= 0 && wert <= 6)
+
+  const modus = text(formData, 'recordingMode') === 'shiftSchedule' ? 'shiftSchedule' : 'actualMinutes'
+  const von = minuten('fromTime')
+  const bis = minuten('toTime')
+  const pauseVon = minuten('breakFromTime')
+  const pauseBis = minuten('breakToTime')
+
+  const fenster =
+    von === null || bis === null
+      ? []
+      : wochentage.map((weekday) => ({ weekday, fromMinute: von, toMinute: bis }))
+  const pausen =
+    pauseVon === null || pauseBis === null
+      ? []
+      : wochentage.map((weekday) => ({ weekday, fromMinute: pauseVon, toMinute: pauseBis }))
+
+  back(
+    await createTimeModel(identity, {
+      siteId: text(formData, 'siteId'),
+      name: text(formData, 'name'),
+      recordingMode: modus,
+      validFrom: date(formData, 'validFrom') ?? new Date(),
+      validTo: date(formData, 'validTo'),
+      windows: fenster,
+      breaks: pausen,
     }),
   )
 }

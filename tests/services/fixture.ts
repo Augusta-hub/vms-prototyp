@@ -68,6 +68,19 @@ export interface Welt {
   readonly ueberlassungsvertrag: string
   /** Der eigene Überlassungsvertrag des zweiten Lieferanten (K1). */
   readonly zweiterUeberlassungsvertrag: string
+  /**
+   * Ein **Schichtmodell** am Standort (3.8): Mo–Fr 06:00–14:30 mit 30 Minuten
+   * Pause um 09:00 — Sollzeit 8,0 Stunden.
+   */
+  readonly schichtmodell: string
+  /**
+   * Ein **Nachtschichtmodell** (3.8): Mo–Fr 22:00–06:30 mit 30 Minuten Pause
+   * um 02:00. An ihm zeigt sich *Frage 50*: die Pause liegt **im**
+   * Nachtzuschlagsfenster.
+   */
+  readonly nachtmodell: string
+  /** Ein Modell mit **minutengenauer** Erfassung — dort rundet 3.3. */
+  readonly minutenmodell: string
 }
 
 /**
@@ -560,6 +573,60 @@ export async function baueWelt(): Promise<Welt> {
     })
   }
 
+  // Die Zeitmodelle des Standorts (3.8, Fragen 50, 60 und 61). Sie hängen
+  // **nicht** am Einsatz: die Vorbelegung setzt jeder Test selbst, damit die
+  // bestehenden Journale unverändert ohne Modell rechnen.
+  const werktags = [1, 2, 3, 4, 5]
+  const legeZeitmodellAn = async (
+    name: string,
+    recordingMode: 'shiftSchedule' | 'actualMinutes',
+    fenster: { readonly von: number; readonly bis: number } | null,
+    pause: { readonly von: number; readonly bis: number } | null,
+  ) =>
+    prisma.timeModel.create({
+      data: {
+        tenantId: kundenMandant.id,
+        siteId: standort.id,
+        name,
+        recordingMode,
+        validFrom: tag('2025-01-01'),
+        windows:
+          fenster === null
+            ? undefined
+            : {
+                create: werktags.map((weekday) => ({
+                  weekday,
+                  fromMinute: fenster.von,
+                  toMinute: fenster.bis,
+                })),
+              },
+        breaks:
+          pause === null
+            ? undefined
+            : {
+                create: werktags.map((weekday) => ({
+                  weekday,
+                  fromMinute: pause.von,
+                  toMinute: pause.bis,
+                })),
+              },
+      },
+    })
+
+  const schichtmodell = await legeZeitmodellAn(
+    'Frühschicht',
+    'shiftSchedule',
+    { von: 6 * 60, bis: 14 * 60 + 30 },
+    { von: 9 * 60, bis: 9 * 60 + 30 },
+  )
+  const nachtmodell = await legeZeitmodellAn(
+    'Nachtschicht',
+    'shiftSchedule',
+    { von: 22 * 60, bis: 6 * 60 + 30 },
+    { von: 2 * 60, bis: 2 * 60 + 30 },
+  )
+  const minutenmodell = await legeZeitmodellAn('Zeiterfassung', 'actualMinutes', null, null)
+
   return {
     betreiberMandant: betreiber.id,
     kundenMandant: kundenMandant.id,
@@ -587,6 +654,9 @@ export async function baueWelt(): Promise<Welt> {
     preisanlage: preisanlage.id,
     ueberlassungsvertrag: ueberlassungsvertrag.id,
     zweiterUeberlassungsvertrag: zweiterUeberlassungsvertrag.id,
+    schichtmodell: schichtmodell.id,
+    nachtmodell: nachtmodell.id,
+    minutenmodell: minutenmodell.id,
   }
 }
 

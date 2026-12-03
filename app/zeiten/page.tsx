@@ -22,6 +22,7 @@
 import {
   loadTimesheetOptions,
   loadTimesheets,
+  type TimeEntryView,
   type TimesheetView,
 } from '../../lib/services/timesheets'
 import { currentIdentity } from '../identity'
@@ -75,10 +76,11 @@ export default async function ZeitenPage({
         Abschnitt mit Beginn und Ende. Die Form entscheidet, welche Zuschläge sich{' '}
         <strong>ableiten</strong> lassen: aus einer Tagessumme folgt kein Nachtzuschlag — er wäre
         anzugeben, und steht dann als <code>angegeben</code> in der Liste. Die{' '}
-        <strong>Rundung</strong> ist entschieden (Frage 48) und steht im Überlassungsvertrag —
-        vorbelegt Viertelstunde, kaufmännisch, je Kalendertag (3.3). <strong>Angewandt</strong>{' '}
-        wird sie erst mit dem Zeitmodell am Standort (3.8, Fragen 60 und 61), das noch nicht
-        gebaut ist; bis dahin wird hier nicht gerundet.
+        <strong>Rundung</strong> steht im Überlassungsvertrag (Frage 48) — vorbelegt
+        Viertelstunde, kaufmännisch, je Kalendertag (3.3) — und wirkt nur bei{' '}
+        <strong>minutengenauer</strong> Erfassung: ein <strong>Schichtmodell</strong> rundet
+        nicht, es vereinbart. Auf der Ebene „je Kalendertag" steht hier die genaue Dauer und
+        gerundet wird die Tagessumme der Abrechnung (3.9).
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -89,7 +91,15 @@ export default async function ZeitenPage({
           oder die Mandantengrenze und die Fußnoten aus 2.2 zeigen sie dieser Rolle nicht (2.3).
         </p>
       ) : (
-        timesheets.map((journal) => <Journal key={journal.id} journal={journal} />)
+        timesheets.map((journal) => (
+          <Journal
+            key={journal.id}
+            journal={journal}
+            modelle={options.timeModels.find(
+              (eintrag) => eintrag.assignmentId === journal.assignmentId,
+            )}
+          />
+        ))
       )}
 
       <h2>Anlegen (4.4, — → erfasst)</h2>
@@ -170,7 +180,26 @@ export default async function ZeitenPage({
   )
 }
 
-function Journal({ journal }: { readonly journal: TimesheetView }) {
+/** Die Positionsart in Worten (3.8, *Frage 61*). */
+const ART_TEXT: Readonly<Record<TimeEntryView['kind'], string>> = {
+  work: 'Arbeitszeit',
+  shiftTarget: 'Sollzeit',
+  additionalWork: 'Mehrarbeit',
+  shortTime: 'Minderzeit',
+}
+
+function Journal({
+  journal,
+  modelle,
+}: {
+  readonly journal: TimesheetView
+  readonly modelle:
+    | {
+        readonly defaultId: string | null
+        readonly models: readonly { readonly id: string; readonly label: string }[]
+      }
+    | undefined
+}) {
   const stufeOffen = journal.approvals.find((stufe) => stufe.decision === null)
   const kannEntscheiden = journal.availableTransitions.some(
     (uebergang) =>
@@ -227,6 +256,8 @@ function Journal({ journal }: { readonly journal: TimesheetView }) {
         <thead>
           <tr>
             <th>Tag</th>
+            <th>Art</th>
+            <th>Zeitmodell</th>
             <th>Form</th>
             <th>Beginn</th>
             <th>Ende</th>
@@ -240,7 +271,7 @@ function Journal({ journal }: { readonly journal: TimesheetView }) {
         <tbody>
           {journal.entries.length === 0 ? (
             <tr>
-              <td colSpan={9}>
+              <td colSpan={11}>
                 Keine Position. Ein Journal ohne Position lässt sich nicht einreichen (4.4).
               </td>
             </tr>
@@ -248,6 +279,12 @@ function Journal({ journal }: { readonly journal: TimesheetView }) {
             journal.entries.map((position) => (
               <tr key={position.id}>
                 <td>{position.workDate}</td>
+                <td>
+                  <code>{ART_TEXT[position.kind]}</code>
+                </td>
+                <td>
+                  <Wert value={position.timeModel} />
+                </td>
                 <td>
                   <code>{position.form === 'interval' ? 'Abschnitt' : 'Tagessumme'}</code>
                 </td>
@@ -262,7 +299,10 @@ function Journal({ journal }: { readonly journal: TimesheetView }) {
                     value={position.breakMinutes === null ? null : `${position.breakMinutes} min`}
                   />
                 </td>
-                <td>{position.hours.toFixed(2)}</td>
+                <td>
+                  {position.kind === 'shortTime' ? '−' : ''}
+                  {position.hours.toFixed(2)}
+                </td>
                 <td>
                   {position.premiums.length === 0 ? (
                     <Wert value={null} />
@@ -367,6 +407,27 @@ function Journal({ journal }: { readonly journal: TimesheetView }) {
           <p>
             <label htmlFor={`workDate-${journal.id}`}>Tag: </label>
             <input id={`workDate-${journal.id}`} name="workDate" type="date" required />{' '}
+            <label htmlFor={`timeModelId-${journal.id}`}>Zeitmodell: </label>
+            <select
+              id={`timeModelId-${journal.id}`}
+              name="timeModelId"
+              defaultValue={modelle?.defaultId ?? ''}
+            >
+              <option value="">— keines (erfasste Zeiten) —</option>
+              {(modelle?.models ?? []).map((modell) => (
+                <option key={modell.id} value={modell.id}>
+                  {modell.label}
+                </option>
+              ))}
+            </select>{' '}
+            <label htmlFor={`entryKind-${journal.id}`}>Art: </label>
+            <select id={`entryKind-${journal.id}`} name="entryKind">
+              <option value="">— nach Modell —</option>
+              <option value="shiftTarget">Sollzeit aus dem Fenster</option>
+              <option value="additionalWork">Mehrarbeit (zählt hinzu)</option>
+              <option value="shortTime">Minderzeit (zieht ab)</option>
+              <option value="work">Arbeitszeit (ohne Schichtmodell)</option>
+            </select>{' '}
             <label htmlFor={`startTime-${journal.id}`}>Beginn: </label>
             <input
               id={`startTime-${journal.id}`}
@@ -388,6 +449,14 @@ function Journal({ journal }: { readonly journal: TimesheetView }) {
             Beginn und Ende <strong>beide oder keines</strong>. Mit beiden entsteht ein Abschnitt,
             und die Stunden werden gerechnet — das Feld „Stunden" bleibt dann leer. Ohne beide
             entsteht eine Tagessumme, und dann ist „Stunden" die Menge.
+          </p>
+          <p className="hint">
+            Unter einem <strong>Schichtmodell</strong> kommt die <strong>Sollzeit</strong> aus dem
+            Fenster des Wochentags abzüglich der Pausenfenster — Beginn, Ende und Stunden sind
+            dann keine Eingabe (3.8, <em>Frage 61</em>). Weicht der Tag ab, wird die Abweichung
+            als <strong>eigene Position</strong> erfasst: Mehrarbeit zählt hinzu, Minderzeit zieht
+            ab, und die Sollzeit bleibt stehen. Bei <strong>minutengenauer</strong> Erfassung gilt
+            die Rundung aus dem Überlassungsvertrag (3.3, <em>Frage 48</em>).
           </p>
         </form>
       ) : null}

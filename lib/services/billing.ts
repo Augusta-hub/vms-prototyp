@@ -57,13 +57,23 @@ import {
   aufstellungssummen,
   summenStimmen,
   type Abrechnungszeile,
+  type Leistungstag,
   type Aufstellungsposition,
   type Preisanlage,
   type Preisposition,
   type Zuschlagsart,
 } from '../billing/items'
 import type { LoadedIdentity } from '../identity/loadSubject'
-import { pruefeAbrechnungsaufstellung } from '../masterdata/invariants'
+import {
+  pruefeAbrechnungsaufstellung,
+  vorzeichenDerArt,
+  type Positionsart,
+} from '../masterdata/invariants'
+import {
+  RUNDUNG_VORBELEGT,
+  stundenDesTages,
+  type Stundenrundung,
+} from '../timetracking/rundung'
 import type { Rollenkuerzel } from '../aueg/typen'
 import { warnungsbefunde } from '../notifications/uebergaenge'
 import { prozessfristTage } from '../process/fristen'
@@ -122,7 +132,18 @@ const STATEMENT_INCLUDE = {
   customer: { select: { id: true, tenantId: true, legalName: true, processDeadlineConfig: true } },
   supplier: { select: { id: true, tenantId: true, legalName: true } },
   temporaryWorkAgreement: {
-    select: { id: true, agreementNumber: true, validFrom: true, validTo: true, status: true },
+    select: {
+      id: true,
+      agreementNumber: true,
+      validFrom: true,
+      validTo: true,
+      status: true,
+      // Die Rundung der Stunden (3.3, *Frage 48*) — sie entscheidet die
+      // Tagessummen und damit den Abgleich in 4.5.2.
+      hourRoundingUnit: true,
+      hourRoundingMode: true,
+      hourRoundingLevel: true,
+    },
   },
   billingPeriod: true,
   createdBy: { select: { givenName: true, familyName: true } },
@@ -1115,6 +1136,13 @@ export async function createBillingStatement(
     billingPeriodId: periode.id,
     customerId: kunde.id,
     supplierId: lieferant.id,
+    // **Die Rundung steht im Überlassungsvertrag dieses Paares** (3.3,
+    // *Frage 48*) — nicht in einer Voreinstellung des Programms.
+    rundung: {
+      unit: vertrag.hourRoundingUnit,
+      mode: vertrag.hourRoundingMode,
+      level: vertrag.hourRoundingLevel,
+    },
   })
   const ableitung = aufstellungspositionen({
     zeilen: auswahl.zeilen,
@@ -1367,10 +1395,69 @@ async function naechsteAufstellungsnummer(tx: Transaktion): Promise<string> {
  * der Aufstellung ist der **Kalendertag** und nicht der Erfassungsabschnitt
  * (3.9); dieselbe Ebene, auf der nach *Frage 48* gerundet wird.
  */
+/**
+ * Die **Leistungstage** eines Journals (3.9) — an **einer** Stelle gerechnet.
+ *
+ * Zweimal gebraucht: beim Erstellen der Aufstellung und beim Abgleich an den
+ * Übergängen (4.5.2). Zwei Fassungen derselben Rechnung würden irgendwann
+ * auseinanderlaufen, und der Abgleich würde einen Fehler melden, den es nicht
+ * gibt.
+ *
+ * Zwei Dinge geschehen hier: das **Vorzeichen** der Positionsart (3.8,
+ * *Frage 61* — Minderzeit zieht ab) und die **Rundung je Kalendertag** (3.3,
+ * *Frage 48*), falls der Überlassungsvertrag sie auf dieser Ebene vereinbart.
+ */
+function tageDesJournals(
+  entries: readonly {
+    readonly workDate: Date
+    readonly hours: unknown
+    readonly entryKind: string
+    readonly premiums: readonly { readonly premiumTypeId: string; readonly hours: unknown }[]
+  }[],
+  rundung: Stundenrundung,
+): readonly Leistungstag[] {
+  const tage = new Map<
+    number,
+    { serviceDate: Date; baseHours: number; premiums: Map<string, number> }
+  >()
+  for (const eintrag of entries) {
+    const schluessel = tagesschluessel(eintrag.workDate)
+    let eintragstag = tage.get(schluessel)
+    if (eintragstag === undefined) {
+      eintragstag = { serviceDate: eintrag.workDate, baseHours: 0, premiums: new Map() }
+      tage.set(schluessel, eintragstag)
+    }
+    const vorzeichen = vorzeichenDerArt(eintrag.entryKind as Positionsart)
+    eintragstag.baseHours += vorzeichen * Number(eintrag.hours)
+    for (const zuschlag of eintrag.premiums) {
+      eintragstag.premiums.set(
+        zuschlag.premiumTypeId,
+        (eintragstag.premiums.get(zuschlag.premiumTypeId) ?? 0) +
+          vorzeichen * Number(zuschlag.hours),
+      )
+    }
+  }
+  return [...tage.values()]
+    .sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime())
+    .map((eintragstag) => ({
+      serviceDate: eintragstag.serviceDate,
+      baseHours: stundenDesTages(eintragstag.baseHours, rundung),
+      premiumHours: [...eintragstag.premiums.entries()].map(([premiumTypeId, hours]) => ({
+        premiumTypeId,
+        hours: stundenDesTages(hours, rundung),
+      })),
+    }))
+}
+
 async function abrechenbareJournale(eingabe: {
   readonly billingPeriodId: string
   readonly customerId: string
   readonly supplierId: string
+  /**
+   * Die Rundung aus dem Überlassungsvertrag dieses Paares (3.3). Sie
+   * entscheidet die Tagessummen — und damit die Beträge.
+   */
+  readonly rundung: Stundenrundung
 }): Promise<{
   readonly zeilen: readonly Abrechnungszeile[]
   readonly preisanlagen: readonly Preisanlage[]
@@ -1406,25 +1493,6 @@ async function abrechenbareJournale(eingabe: {
   const zeilen: Abrechnungszeile[] = []
   for (const zeile of journal) {
     const einsatz = zeile.assignment
-    // Je Kalendertag eine Zeile: Grundstunden summiert, Zuschlagsstunden je
-    // Art summiert (3.8, 3.9).
-    const tage = new Map<number, { serviceDate: Date; baseHours: number; premiums: Map<string, number> }>()
-    for (const eintrag of zeile.entries) {
-      const schluessel = tagesschluessel(eintrag.workDate)
-      let eintragstag = tage.get(schluessel)
-      if (eintragstag === undefined) {
-        eintragstag = { serviceDate: eintrag.workDate, baseHours: 0, premiums: new Map() }
-        tage.set(schluessel, eintragstag)
-      }
-      eintragstag.baseHours += Number(eintrag.hours)
-      for (const zuschlag of eintrag.premiums) {
-        eintragstag.premiums.set(
-          zuschlag.premiumTypeId,
-          (eintragstag.premiums.get(zuschlag.premiumTypeId) ?? 0) + Number(zuschlag.hours),
-        )
-      }
-    }
-
     zeilen.push({
       timesheetId: zeile.id,
       timesheetNumber: zeile.timesheetNumber,
@@ -1435,16 +1503,8 @@ async function abrechenbareJournale(eingabe: {
       siteId: einsatz.siteId,
       agreedHourlyRate:
         einsatz.agreedHourlyRate === null ? null : Number(einsatz.agreedHourlyRate),
-      tage: [...tage.values()]
-        .sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime())
-        .map((eintragstag) => ({
-          serviceDate: eintragstag.serviceDate,
-          baseHours: eintragstag.baseHours,
-          premiumHours: [...eintragstag.premiums.entries()].map(([premiumTypeId, hours]) => ({
-            premiumTypeId,
-            hours,
-          })),
-        })),
+      // Je Kalendertag eine Zeile, mit Vorzeichen und Tagesrundung (3.8, 3.9).
+      tage: tageDesJournals(zeile.entries, eingabe.rundung),
     })
   }
 
@@ -1876,26 +1936,12 @@ async function belegTatsachen(
   // Die Preismerkmale bleiben leer: `summenStimmen` vergleicht Mengen und
   // Summen, nicht Sätze — welcher Satz richtig war, hat die Anlage entschieden
   // und steht in der Position.
+  const rundung: Stundenrundung = {
+    unit: row.temporaryWorkAgreement.hourRoundingUnit,
+    mode: row.temporaryWorkAgreement.hourRoundingMode,
+    level: row.temporaryWorkAgreement.hourRoundingLevel,
+  }
   const zeilen: Abrechnungszeile[] = stand.map((journal) => {
-    const tage = new Map<
-      number,
-      { serviceDate: Date; baseHours: number; premiums: Map<string, number> }
-    >()
-    for (const eintrag of journal.entries) {
-      const schluessel = tagesschluessel(eintrag.workDate)
-      let eintragstag = tage.get(schluessel)
-      if (eintragstag === undefined) {
-        eintragstag = { serviceDate: eintrag.workDate, baseHours: 0, premiums: new Map() }
-        tage.set(schluessel, eintragstag)
-      }
-      eintragstag.baseHours += Number(eintrag.hours)
-      for (const zuschlag of eintrag.premiums) {
-        eintragstag.premiums.set(
-          zuschlag.premiumTypeId,
-          (eintragstag.premiums.get(zuschlag.premiumTypeId) ?? 0) + Number(zuschlag.hours),
-        )
-      }
-    }
     return {
       timesheetId: journal.id,
       timesheetNumber: journal.timesheetNumber,
@@ -1905,16 +1951,7 @@ async function belegTatsachen(
       qualificationLevel: '',
       siteId: '',
       agreedHourlyRate: null,
-      tage: [...tage.values()]
-        .sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime())
-        .map((eintragstag) => ({
-          serviceDate: eintragstag.serviceDate,
-          baseHours: eintragstag.baseHours,
-          premiumHours: [...eintragstag.premiums.entries()].map(([premiumTypeId, hours]) => ({
-            premiumTypeId,
-            hours,
-          })),
-        })),
+      tage: tageDesJournals(journal.entries, rundung),
     }
   })
 
@@ -2072,6 +2109,10 @@ export async function loadBillingOptions(identity: LoadedIdentity): Promise<Bill
           billingPeriodId: periode.id,
           customerId: kunde.id,
           supplierId: lieferant.id,
+          // Diese Übersicht **zählt** Journale, sie rechnet keine Beträge
+          // (unten wird nur `zeilen.length` gelesen). Die Vorbelegung genügt
+          // deshalb; den Vertrag dieses Paares sucht erst die Anlage.
+          rundung: RUNDUNG_VORBELEGT,
         })
         if (auswahl.zeilen.length === 0) continue
         offen.push({

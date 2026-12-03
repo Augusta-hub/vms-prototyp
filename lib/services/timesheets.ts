@@ -39,7 +39,9 @@ import {
   erfassungsform,
   pruefeZeitposition,
   pruefeZeitpositionen,
+  vorzeichenDerArt,
   type Erfassungsform,
+  type Positionsart,
 } from '../masterdata/invariants'
 import { prisma } from '../prisma'
 import { REGELWERK } from '../aueg/regelwerk'
@@ -60,6 +62,15 @@ import {
   type TimesheetTransitionName,
 } from '../status/timesheet'
 import { zuschlaegeDerPosition, type Zuschlagsart } from '../timetracking/premiums'
+import {
+  stundenDerPosition,
+  type Stundenrundung,
+} from '../timetracking/rundung'
+import {
+  pausenspannen,
+  sollzeitDesTages,
+  type Zeitmodell,
+} from '../timetracking/zeitmodell'
 import {
   asFailure,
   failure,
@@ -96,6 +107,11 @@ function istKundenrolle(roleCode: RoleCode): boolean {
 /* Laden                                                              */
 /* ------------------------------------------------------------------ */
 
+const MODELL_INCLUDE = {
+  windows: { orderBy: { weekday: 'asc' } },
+  breaks: { orderBy: { fromMinute: 'asc' } },
+} as const
+
 const TIMESHEET_INCLUDE = {
   assignment: {
     include: {
@@ -105,10 +121,23 @@ const TIMESHEET_INCLUDE = {
       candidate: { select: { pseudonym: true } },
       interruptions: true,
       documents: true,
+      /** Vorbelegung der Zeitpositionen (3.7, *Frage 60*). */
+      timeModel: { include: MODELL_INCLUDE },
+      /** Die Rundungsvereinbarung (3.3, *Frage 48*) — sie steht im AÜV. */
+      temporaryWorkAgreement: {
+        select: {
+          hourRoundingUnit: true,
+          hourRoundingMode: true,
+          hourRoundingLevel: true,
+        },
+      },
     },
   },
   billingPeriod: true,
-  entries: { include: { premiums: true }, orderBy: { workDate: 'asc' } },
+  entries: {
+    include: { premiums: true, timeModel: { include: MODELL_INCLUDE } },
+    orderBy: { workDate: 'asc' },
+  },
   approvals: { orderBy: { level: 'asc' } },
   recordedBy: { select: { givenName: true, familyName: true } },
   /** Die Korrekturfassung zu diesem Journal, falls eine läuft (3.13, 4.4). */
@@ -174,6 +203,10 @@ export interface TimeEntryView {
   readonly id: string
   readonly workDate: string
   readonly form: Erfassungsform
+  /** Sollzeit, Mehrarbeit, Minderzeit oder Arbeitszeit (3.8, *Frage 61*). */
+  readonly kind: Positionsart
+  /** Das Zeitmodell dieser Position, wenn eines gilt (3.8, *Frage 60*). */
+  readonly timeModel: string | null
   readonly startTime: string | null
   readonly endTime: string | null
   readonly breakMinutes: number | null
@@ -203,6 +236,8 @@ export interface TimesheetView {
   readonly status: TimesheetState
   readonly statusLabel: string
   readonly assignmentNumber: string
+  /** Für die Oberfläche: die Zeitmodelle kommen je **Einsatz** (3.8). */
+  readonly assignmentId: string
   readonly candidate: string
   readonly customer: string
   readonly supplier: string
@@ -367,6 +402,7 @@ function asView(
     status,
     statusLabel: TIMESHEET_STATE_LABELS[status],
     assignmentNumber: row.assignment.assignmentNumber,
+    assignmentId: row.assignmentId,
     candidate: row.assignment.candidate.pseudonym,
     customer: row.assignment.customer.legalName,
     supplier: row.assignment.supplier.legalName,
@@ -374,7 +410,13 @@ function asView(
     periodNumber: row.billingPeriod.periodNumber,
     periodStatus: row.billingPeriod.status,
     recordedBy: `${row.recordedBy.givenName} ${row.recordedBy.familyName}`,
-    totalHours: entries.reduce((summe, entry) => summe + entry.hours, 0),
+    // **Mit Vorzeichen** (3.8, *Frage 61*): Minderzeit zieht ab. Die Zahl
+    // steht neben der Sollzeit, sie ersetzt sie nicht — beide Teile bleiben
+    // in der Liste sichtbar.
+    totalHours: entries.reduce(
+      (summe, entry) => summe + vorzeichenDerArt(entry.kind) * entry.hours,
+      0,
+    ),
     totalPremiumHours: [...zuschlagssummen.entries()]
       .map(([code, hours]) => ({ code, hours }))
       .sort((a, b) => a.code.localeCompare(b.code)),
@@ -418,6 +460,8 @@ function entryView(
     id: entry.id,
     workDate: tag(entry.workDate),
     form: erfassungsform(position),
+    kind: entry.entryKind,
+    timeModel: entry.timeModel?.name ?? null,
     startTime: entry.startMinute === null ? null : uhrzeit(entry.startMinute),
     endTime: entry.endMinute === null ? null : uhrzeit(entry.endMinute),
     breakMinutes: entry.breakMinutes,
@@ -916,6 +960,16 @@ export interface NewTimeEntryInput {
   readonly note: string | null
   /** Von Hand angegebene Zuschläge (`declared`, 3.8). */
   readonly declaredPremiums: readonly { readonly premiumTypeId: string; readonly hours: number }[]
+  /**
+   * Das Zeitmodell dieser Position (3.8, *Frage 60*). Ohne Angabe gilt die
+   * Vorbelegung des Einsatzes; `null` heißt ausdrücklich **keines**.
+   */
+  readonly timeModelId?: string | null
+  /**
+   * Positionsart (3.8, *Frage 61*). Ohne Angabe wählt der Dienst: unter einem
+   * Schichtmodell die **Sollzeit**, sonst `work`.
+   */
+  readonly entryKind?: Positionsart
 }
 
 /**
@@ -962,27 +1016,95 @@ export async function addTimeEntry(
     )
   }
 
-  const abschnitt = input.startMinute !== null && input.endMinute !== null
-  const stunden = abschnitt
-    ? abschnittsdauerInMinuten({
-        startMinute: input.startMinute ?? 0,
-        endMinute: input.endMinute ?? 0,
-        breakMinutes: input.breakMinutes,
-      }) / 60
-    : (input.hours ?? 0)
+  // **Welches Zeitmodell gilt?** (3.8, *Frage 60*) Das der Position, sonst die
+  // Vorbelegung des Einsatzes. `null` ausdrücklich heißt: keines.
+  const modellWahl =
+    input.timeModelId === undefined ? (row.assignment.timeModelId ?? null) : input.timeModelId
+  const modellzeile =
+    modellWahl === null
+      ? null
+      : await prisma.timeModel.findUnique({
+          where: { id: modellWahl },
+          include: MODELL_INCLUDE,
+        })
+  if (modellWahl !== null && modellzeile === null) return failure('Unbekanntes Zeitmodell (3.8).')
+  if (modellzeile !== null && modellzeile.siteId !== row.assignment.siteId) {
+    return failure(
+      `Das Zeitmodell „${modellzeile.name}" gehört zu einem anderen Standort; es gilt für den ` +
+        'Einsatzort oder gar nicht (3.8).',
+      'SPEC 3.8, Zeitmodell',
+    )
+  }
+  const modell = modellzeile === null ? null : alsZeitmodell(modellzeile)
+  const schicht = modell?.recordingMode === 'shiftSchedule'
+
+  // Die Positionsart: unter einem Schichtmodell die **Sollzeit**, sonst der
+  // Regelfall. Die Oberfläche kann sie überschreiben — Mehrarbeit und
+  // Minderzeit sind eigene Positionen (3.8, *Frage 61*).
+  const art: Positionsart = input.entryKind ?? (schicht ? 'shiftTarget' : 'work')
+
+  // **Die Rundung steht im Überlassungsvertrag** (3.3, *Frage 48*) und wirkt
+  // nur, wo minutengenau erfasst wird: unter einem Schichtmodell gibt es
+  // nichts zu runden, die Zahl kommt aus dem Fenster.
+  const rundung: Stundenrundung = {
+    unit: row.assignment.temporaryWorkAgreement.hourRoundingUnit,
+    mode: row.assignment.temporaryWorkAgreement.hourRoundingMode,
+    level: row.assignment.temporaryWorkAgreement.hourRoundingLevel,
+  }
+
+  // Die **Sollzeit** ist keine Eingabe: sie kommt aus dem Fenster des Tages
+  // (3.8). Fehlt das Fenster, ist der Tag kein Schichttag — und eine Sollzeit
+  // von null Stunden wäre etwas anderes als keine.
+  const soll =
+    schicht && art === 'shiftTarget' && modell !== null ? sollzeitDesTages(modell, input.workDate) : null
+  if (schicht && art === 'shiftTarget' && soll === null) {
+    return failure(
+      `Das Zeitmodell „${modell?.name ?? ''}" führt für diesen Wochentag kein ` +
+        'Arbeitszeitfenster — an diesem Tag gibt es keine Sollzeit (3.8). Mehrarbeit wird als ' +
+        'eigene Position erfasst.',
+      'SPEC 3.8, Zeitmodell',
+    )
+  }
+
+  const abschnitt =
+    soll !== null || (input.startMinute !== null && input.endMinute !== null)
+  const dauer =
+    soll !== null
+      ? soll.hours
+      : abschnitt
+        ? abschnittsdauerInMinuten({
+            startMinute: input.startMinute ?? 0,
+            endMinute: input.endMinute ?? 0,
+            breakMinutes: input.breakMinutes,
+          }) / 60
+        : (input.hours ?? 0)
+  // Gerundet wird nur bei minutengenauer Erfassung und nur auf der Ebene
+  // `segment`; bei `calendarDay` rundet erst die Tagessumme der Abrechnung
+  // (3.9). Ein Schichtmodell rundet nie.
+  const stunden = !schicht && abschnitt ? stundenDerPosition(dauer, rundung) : dauer
 
   const position = {
     workDate: input.workDate,
-    startMinute: input.startMinute,
-    endMinute: input.endMinute,
-    breakMinutes: abschnitt ? input.breakMinutes : null,
+    startMinute: soll?.startMinute ?? input.startMinute,
+    endMinute: soll?.endMinute ?? input.endMinute,
+    breakMinutes: soll?.breakMinutes ?? (abschnitt ? input.breakMinutes : null),
     hours: stunden,
+    entryKind: art,
+    recordingMode: modell?.recordingMode ?? null,
+    // Auf der Achse des Abschnitts: eine Pause um 02:00 gehört zur
+    // Nachtschicht, die um 22:00 begann (3.8).
+    pausenspannen: pausenspannen(modell, input.workDate, soll?.startMinute ?? input.startMinute ?? 0),
   }
 
   const verletzungen = [
-    ...pruefeZeitposition(position),
+    ...pruefeZeitposition(position, {
+      erwarteteStunden: (dauerInStunden) =>
+        schicht ? dauerInStunden : stundenDerPosition(dauerInStunden, rundung),
+      beschreibung: `Rundung ${rundung.unit}/${rundung.mode} je ${rundung.level}`,
+    }),
     // Invariante 4 gegen die **vorhandenen** Positionen: eine Überlappung
-    // entsteht erst im Zusammenspiel.
+    // entsteht erst im Zusammenspiel. Invariante 6 ebenso — eine zweite
+    // Sollzeit und eine zu große Minderzeit zeigen sich erst am Tag.
     ...pruefeZeitpositionen([
       ...row.entries.map((entry) => ({
         workDate: entry.workDate,
@@ -990,6 +1112,7 @@ export async function addTimeEntry(
         endMinute: entry.endMinute,
         breakMinutes: entry.breakMinutes,
         hours: Number(entry.hours),
+        entryKind: entry.entryKind,
       })),
       position,
     ]),
@@ -1006,8 +1129,10 @@ export async function addTimeEntry(
         data: {
           timesheetId: row.id,
           workDate: input.workDate,
-          startMinute: input.startMinute,
-          endMinute: input.endMinute,
+          timeModelId: modellzeile?.id ?? null,
+          entryKind: art,
+          startMinute: position.startMinute,
+          endMinute: position.endMinute,
           breakMinutes: position.breakMinutes,
           hours: stunden,
           note: input.note,
@@ -1039,10 +1164,25 @@ export async function addTimeEntry(
 
   const abgeleitet = zuschlaege.filter((zuschlag) => zuschlag.origin === 'derived').length
   const angegeben = zuschlaege.filter((zuschlag) => zuschlag.origin === 'declared').length
+  const artText: Readonly<Record<Positionsart, string>> = {
+    work: 'Arbeitszeit',
+    shiftTarget: 'Sollzeit aus dem Zeitmodell',
+    additionalWork: 'Mehrarbeit',
+    shortTime: 'Minderzeit (zieht ab)',
+  }
+  const rundungstext =
+    schicht || !abschnitt
+      ? schicht
+        ? ' Ein Schichtmodell rundet nicht — die Zahl kommt aus dem Fenster (3.8).'
+        : ''
+      : rundung.level === 'segment'
+        ? ` Gerundet auf ${rundung.unit} (${rundung.mode}) je Abschnitt (3.3).`
+        : ` Ungerundet erfasst; gerundet wird die Tagessumme der Abrechnung (${rundung.unit}, ` +
+          `${rundung.mode}, je Kalendertag — 3.3, 3.9).`
   return success(
     `Zeitposition ${tag(input.workDate)} über ${stunden.toFixed(2)} Stunden angelegt ` +
-      `(${abschnitt ? 'Abschnitt' : 'Tagessumme'}, 3.8). Zuschläge: ${abgeleitet} abgeleitet, ` +
-      `${angegeben} angegeben.` +
+      `(${artText[art]}, ${abschnitt ? 'Abschnitt' : 'Tagessumme'}, 3.8). Zuschläge: ` +
+      `${abgeleitet} abgeleitet, ${angegeben} angegeben.${rundungstext}` +
       (abschnitt
         ? ''
         : ' Aus einer Tagessumme folgt kein Zuschlag nach Uhrzeit — er wäre anzugeben (3.8).'),
@@ -1634,6 +1774,11 @@ export async function createCorrectionTimesheet(
           data: {
             timesheetId: fassung.id,
             workDate: eintrag.workDate,
+            // Zeitmodell und Positionsart gehören zur Position (3.8): eine
+            // Korrektur ändert Zeiten, nicht die Grundlage, auf der sie
+            // entstanden sind.
+            timeModelId: eintrag.timeModelId,
+            entryKind: eintrag.entryKind,
             startMinute: eintrag.startMinute,
             endMinute: eintrag.endMinute,
             breakMinutes: eintrag.breakMinutes,
@@ -1788,6 +1933,20 @@ export interface TimesheetOptions {
     readonly derivationBasis: string
   }[]
   readonly mayCreate: boolean
+  /**
+   * Die Zeitmodelle, die für ein Journal in Frage kommen — je Einsatz die des
+   * **Einsatzorts** (3.8, *Frage 60*), mit der Vorbelegung des Einsatzes
+   * vorneweg.
+   */
+  readonly timeModels: readonly {
+    readonly assignmentId: string
+    readonly defaultId: string | null
+    readonly models: readonly {
+      readonly id: string
+      readonly label: string
+      readonly recordingMode: string
+    }[]
+  }[]
 }
 
 export async function loadTimesheetOptions(
@@ -1840,8 +1999,31 @@ export async function loadTimesheetOptions(
     orderBy: { code: 'asc' },
   })
 
+  const modelle = await prisma.timeModel.findMany({
+    where: {
+      siteId: { in: einsaetze.map((einsatz) => einsatz.siteId) },
+      deactivatedAt: null,
+    },
+    orderBy: { validFrom: 'asc' },
+  })
+
   return {
     assignments: erlaubt,
+    timeModels: einsaetze
+      .filter((einsatz) => erlaubt.some((eintrag) => eintrag.id === einsatz.id))
+      .map((einsatz) => ({
+        assignmentId: einsatz.id,
+        defaultId: einsatz.timeModelId,
+        models: modelle
+          .filter((modell) => modell.siteId === einsatz.siteId)
+          .map((modell) => ({
+            id: modell.id,
+            label: `${modell.name} (${
+              modell.recordingMode === 'shiftSchedule' ? 'Schichtmodell' : 'minutengenau'
+            }${modell.id === einsatz.timeModelId ? ', Vorbelegung' : ''})`,
+            recordingMode: modell.recordingMode,
+          })),
+      })),
     periods: perioden.map((periode) => ({
       id: periode.id,
       label: `${periode.periodNumber} (${tag(periode.periodFrom)} bis ${tag(periode.periodTo)})`,
@@ -1853,5 +2035,28 @@ export async function loadTimesheetOptions(
       derivationBasis: art.derivationBasis,
     })),
     mayCreate: erlaubt.length > 0,
+  }
+}
+
+/**
+ * Die Datenbankzeile eines Zeitmodells als Rechenmodell (3.8).
+ *
+ * Die Trennung ist dieselbe wie bei `lib/aueg/anbindung.ts`: der Dienst liest,
+ * `lib/timetracking/zeitmodell.ts` rechnet — und bekommt keine Prisma-Typen
+ * zu sehen.
+ */
+function alsZeitmodell(zeile: {
+  readonly id: string
+  readonly name: string
+  readonly recordingMode: string
+  readonly windows: readonly { readonly weekday: number; readonly fromMinute: number; readonly toMinute: number }[]
+  readonly breaks: readonly { readonly weekday: number; readonly fromMinute: number; readonly toMinute: number }[]
+}): Zeitmodell {
+  return {
+    id: zeile.id,
+    name: zeile.name,
+    recordingMode: zeile.recordingMode === 'shiftSchedule' ? 'shiftSchedule' : 'actualMinutes',
+    windows: zeile.windows.map((fenster) => ({ ...fenster })),
+    breaks: zeile.breaks.map((fenster) => ({ ...fenster })),
   }
 }

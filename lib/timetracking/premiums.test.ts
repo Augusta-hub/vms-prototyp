@@ -238,3 +238,46 @@ describe('Zuschläge einer Position: abgeleitet und angegeben (3.8)', () => {
     expect(zuschlaegeDerPosition(abschnitt(8, 16), katalog)).toEqual([])
   })
 })
+
+describe('Pausenlage aus dem Zeitmodell (3.8, Frage 50)', () => {
+  // Nachtzuschlag 23:00 bis 06:00.
+  const nacht: Zuschlagsart = {
+    id: 'pt-nacht',
+    code: 'NACHT',
+    derivationBasis: 'timeOfDay',
+    fromMinute: 23 * 60,
+    toMinute: 6 * 60,
+  }
+  // Eine Nachtschicht von 22:00 bis 06:30 mit 30 Minuten Pause.
+  const schicht = {
+    workDate: new Date('2026-11-02T00:00:00.000Z'),
+    startMinute: 22 * 60,
+    endMinute: 6 * 60 + 30,
+    breakMinutes: 30,
+    hours: 8,
+  }
+
+  it('zieht eine Pause **im** Nachtfenster von den Nachtstunden ab', () => {
+    // Ohne Modell: 23:00–06:00 sind sieben Stunden, begrenzt auf die
+    // bezahlten acht — also sieben.
+    expect(abgeleiteteStunden(nacht, schicht)).toBeCloseTo(7, 4)
+    // Mit Pausenfenster 02:00–02:30 (auf der Achse des Beginntags: 1560–1590):
+    // sechseinhalb.
+    expect(
+      abgeleiteteStunden(nacht, {
+        ...schicht,
+        pausenspannen: [{ von: 26 * 60, bis: 26 * 60 + 30 }],
+      }),
+    ).toBeCloseTo(6.5, 4)
+  })
+
+  it('lässt eine Pause **außerhalb** des Fensters die Nachtstunden unberührt', () => {
+    // Pause um 22:15 — vor Beginn des Nachtzuschlagsfensters.
+    expect(
+      abgeleiteteStunden(nacht, {
+        ...schicht,
+        pausenspannen: [{ von: 22 * 60 + 15, bis: 22 * 60 + 45 }],
+      }),
+    ).toBeCloseTo(7, 4)
+  })
+})

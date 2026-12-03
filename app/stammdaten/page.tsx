@@ -28,6 +28,7 @@ import {
   createCustomerAction,
   createPermitAction,
   createSiteAction,
+  createTimeModelAction,
   createSupplierAction,
   transitionSupplierAction,
 } from './actions'
@@ -197,6 +198,99 @@ export default async function StammdatenPage({
             </div>
             <button type="submit">Standort anlegen</button>
           </fieldset>
+        </form>
+      ) : null}
+
+      <h2>Zeitmodelle (3.8)</h2>
+      <p className="hint">
+        Die Vorgabe des <strong>Kunden</strong>, wann an einem Standort gearbeitet und wann Pause
+        gemacht wird (<em>Frage 50</em>). Sie entscheidet zweierlei: ob die Stunden aus{' '}
+        <strong>Sollzeiten</strong> kommen oder minutengenau erfasst werden (<em>Frage 48</em>),
+        und <strong>wo die Pause liegt</strong> — eine halbe Stunde um 01:00 verringert die
+        Nachtstunden, eine um 19:00 nicht. Ein Modell wird nie geändert, sondern{' '}
+        <strong>abgelöst</strong> (3.0).
+      </p>
+      {data.timeModels.length === 0 ? (
+        <p className="hint">Kein Zeitmodell sichtbar.</p>
+      ) : (
+        <Liste
+          rows={data.timeModels}
+          columns={[
+            ['Bezeichnung', 'name'],
+            ['Standort', 'site'],
+            ['Kunde', 'customer'],
+            ['Erfassungsart', 'recordingMode'],
+            ['Arbeitszeitfenster', 'windows'],
+            ['Pausenfenster', 'breaks'],
+            ['gültig ab', 'validFrom'],
+          ]}
+        />
+      )}
+      {options.mayCreate.timeModel ? (
+        <form action={createTimeModelAction}>
+          <fieldset>
+            <legend>Zeitmodell anlegen (3.8)</legend>
+            <div className="grid">
+              <label className="field">
+                Standort
+                <select name="siteId" required>
+                  {options.sites.map((standort) => (
+                    <option key={standort.id} value={standort.id}>
+                      {standort.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Feld name="name" label="Bezeichnung" required />
+              <label className="field">
+                Erfassungsart
+                <select name="recordingMode">
+                  <option value="shiftSchedule">
+                    Schichtmodell — Sollzeit aus dem Fenster, keine Rundung
+                  </option>
+                  <option value="actualMinutes">
+                    minutengenau — Rundung nach dem Überlassungsvertrag
+                  </option>
+                </select>
+              </label>
+              <Feld name="fromTime" label="Arbeitszeit von (z. B. 06:00)" />
+              <Feld name="toTime" label="Arbeitszeit bis (z. B. 14:30)" />
+              <Feld name="breakFromTime" label="Pause von (optional)" />
+              <Feld name="breakToTime" label="Pause bis (optional)" />
+              <Feld name="validFrom" label="gültig ab" type="date" required />
+              <Feld name="validTo" label="gültig bis (optional)" type="date" />
+            </div>
+            <fieldset>
+              <legend>Wochentage</legend>
+              {[
+                [1, 'Montag'],
+                [2, 'Dienstag'],
+                [3, 'Mittwoch'],
+                [4, 'Donnerstag'],
+                [5, 'Freitag'],
+                [6, 'Samstag'],
+                [0, 'Sonntag'],
+              ].map(([wert, bezeichnung]) => (
+                <label key={String(wert)} className="field">
+                  <input
+                    type="checkbox"
+                    name="weekdays"
+                    value={String(wert)}
+                    defaultChecked={typeof wert === 'number' && wert >= 1 && wert <= 5}
+                  />{' '}
+                  {bezeichnung}
+                </label>
+              ))}
+            </fieldset>
+            <button type="submit">Zeitmodell anlegen</button>
+          </fieldset>
+          <p className="hint">
+            Dasselbe Fenster gilt für alle angekreuzten Tage. Ein Ende <strong>vor</strong> dem
+            Beginn heißt Überschreitung von Mitternacht — die Nachtschicht gehört dem Tag ihres
+            Beginns (3.8). Das Pausenfenster muss <strong>innerhalb</strong> der Arbeitszeit
+            liegen; ein Schichtmodell ohne Arbeitszeitfenster hätte keine Sollzeit und wird
+            zurückgewiesen.
+          </p>
         </form>
       ) : null}
 

@@ -5,6 +5,116 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-03 — Das Zeitmodell gebaut: Sollzeiten, Pausenlage, Rundung
+
+### Gemacht
+
+Die *Fragen 60 und 61* waren seit dem 2. Dezember entschieden, aber das
+Zeitmodell gab es nur auf dem Papier: in 3.8 beschrieben, im Schema nicht
+vorhanden. Damit hingen drei weitere Entscheidungen in der Luft — die
+Stundenrundung (*Frage 48*), die Pausenlage für die Zuschläge (*Frage 50*)
+und die Sollzeiten selbst. Alle vier sind jetzt umgesetzt.
+
+**Das Objekt** (`TimeModel` mit `TimeModelWindow` und `TimeModelBreak`,
+Migration
+[20261203150000_zeitmodell](prisma/migrations/20261203150000_zeitmodell/migration.sql)):
+die Vorgabe des Kunden je Standort, mit Arbeitszeit- und Pausenfenstern je
+Wochentag und zwei Erfassungsarten. Gepflegt wird es auf der Stammdatenseite,
+gewählt am Einsatz (Vorbelegung) und je Zeitposition (änderbar).
+
+**Die Rechnung** steht in zwei neuen Modulen, die nichts lesen und nichts
+schreiben — dieselbe Linie wie `lib/aueg/`:
+[rundung.ts](lib/timetracking/rundung.ts) (Einheit, Richtung, Ebene) und
+[zeitmodell.ts](lib/timetracking/zeitmodell.ts) (Sollzeit eines Tages,
+Pausenlage). Die Zuschlagsableitung schneidet die Pause jetzt **aus dem
+Zuschlagsfenster heraus**, statt sie pauschal abzuziehen.
+
+### Vier Entscheidungen, die im Bauen fielen
+
+**1. Die Sollzeit ist keine Eingabe.** Trägt die Position ein Schichtmodell,
+kommen Beginn, Ende, Pause und Stunden aus dem Fenster des Wochentags — was
+jemand eintippt, zählt nicht. Führt das Modell für diesen Tag kein Fenster,
+wird die Position **zurückgewiesen**: ein Tag ohne Schicht ist kein
+Schichttag, und eine Sollzeit von null Stunden wäre etwas anderes als keine.
+
+**2. Mehrarbeit und Minderzeit sind eigene Positionen** (*Frage 61*), mit
+einer neuen Spalte `entryKind`. Das **Vorzeichen** steht dort und nicht an
+`hours`: eine negative Stundenzahl in der Datenbank wäre eine Menge, über die
+jede Rechnung zweimal nachdenken müsste. Die Minderzeit ist eine
+**Tagessumme** — ein Abschnitt innerhalb des Fensters würde mit der Sollzeit
+überlappen (Invariante 4) —, und sie nennt **keinen Grund**: ein
+Abwesenheitsgrund käme sonst durch die Hintertür zurück, den die Entscheidung
+zu *Frage 21* ausdrücklich ausschließt.
+
+**3. Die Rundungsebene „je Journal" ist entfallen.** *Frage 48* nannte drei
+Ebenen; seit dem Umbau zu *Frage 62* führt die Aufstellung **eine Position je
+Leistungstag** (3.9), und eine Rundung auf der Journalsumme ließe sich darauf
+nur mit einer erfundenen Verteilungsregel zurückrechnen. Lieber eine Ebene
+weniger als eine Regel, die niemand entschieden hat. Einheit und Richtung sind
+unverändert; die Begründung steht in 3.3 und in der Migration.
+
+**4. Wo gerundet wird, hängt an der Ebene.** Bei `segment` trägt die Position
+die gerundete Dauer, bei `calendarDay` die genaue — und gerundet wird erst die
+Tagessumme der Abrechnung. Die Minuten vorher wegzuwerfen wäre ein zweiter
+Fehler. Dafür rechnet die Abrechnung die Leistungstage jetzt an **einer**
+Stelle (`tageDesJournals`): zwei Fassungen derselben Rechnung — eine beim
+Erstellen, eine beim Abgleich (4.5.2) — wären irgendwann auseinandergelaufen,
+und der Abgleich hätte einen Fehler gemeldet, den es nicht gibt.
+
+### Zwei Fehler, die die Tests gefunden haben
+
+**Die Pause der Nachtschicht verschwand.** Ein Fenster von 22:00 bis 06:30
+liegt auf der 48-Stunden-Achse bei 1320–1830; die Pause um 02:00 steht im
+Modell als 120–150 und gehört zum **Folgetag**. Ohne Verschiebung fiel sie aus
+dem Fenster heraus — die Sollzeit wäre eine halbe Stunde zu lang gewesen und
+der Nachtzuschlag eine halbe Stunde zu hoch.
+
+**Die Zehntelstunde rundete falsch.** `7,2 / 0,1` ergibt in Gleitkomma
+71,99999999999999, und „abrunden" hätte daraus 7,1 gemacht — eine verlorene
+Zehntelstunde aus reiner Darstellung. Gerundet wird deshalb auf einer
+eingenordeten Schrittzahl.
+
+### Am laufenden Stand vorgeführt
+
+Der Seed führt jetzt drei Zeitmodelle: Frühschicht (06:00–14:30, Pause 09:00),
+Nachtschicht (22:00–06:30, Pause **02:00** — mitten im Zuschlagsfenster) und
+eine minutengenaue Erfassung im Lager. Durch die Oberfläche gegangen, Journal
+zu E-2026-0005 (Nachtschicht):
+
+| Position | Art | Form | Stunden | Zuschlag |
+|---|---|---|---|---|
+| 02.11. | Sollzeit | Abschnitt 22:00–06:30, Pause 30 min | 8,00 | NACHT **6,50** h abgeleitet |
+| 02.11. | Mehrarbeit | Abschnitt 06:30–08:30 | 2,00 | — |
+| 02.11. | Minderzeit | Tagessumme | **−**1,00 | — |
+| | | **Summe des Journals** | **9,00** | |
+
+Die 6,50 sind der Beweis für *Frage 50*: das Nachtfenster 23:00–06:00 deckt
+sieben Stunden, die halbe Stunde Pause um 02:00 liegt darin und geht ab. Ohne
+Modell wären es sieben gewesen.
+
+### Prüfungen
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` | 1 292 Prüfungen (54 Dateien, **+21**: Rundung und Zeitmodell) |
+| `npm run test:services` | 389 Prüfungen (**+10**: Sollzeit, Abweichung, Rundung, Standortbindung) |
+| `npm run test:aueg` | 267 Szenarien, kein Fehlschlag |
+| `npx tsc --noEmit` | sauber |
+
+### Offen
+
+- **Der Stundeneingang** (*Frage 7*): die Schnittstelle, die Zeiten einliest,
+  hing am Zeitmodell — sie ist jetzt baubar.
+- **Die Genehmigung der Satzabweichung** (*Frage 17*): Felder ja, Ablauf nein.
+- **Organisationsvertrag (4.8.1) und Preisanlage (4.8.3)** haben Statusmodelle,
+  aber keinen Dienst; ihre beiden Systemübergänge fehlen im Übergangslauf.
+- **Die Unterrichtung nach § 12 Abs. 2 AÜG** ist spezifiziert, nicht gebaut.
+- Ein Zeitmodell wird **abgelöst**, nicht geändert (3.0) — eine
+  Änderungsfunktion gibt es deshalb nicht. Ob der Prototyp ein Ablösen mit
+  einem Griff anbieten soll (neues Modell, altes befristen), ist offen.
+
+---
+
 ## 2026-12-03 — Pflege und Freigabe des Überlassungsvertrags, mit Urkunde
 
 ### Gemacht

@@ -1922,6 +1922,8 @@ export interface AssignmentFields {
   readonly actualEndDate: string | null
   readonly weeklyHours: string
   readonly shiftModel: string | null
+  /** Das Zeitmodell als Vorbelegung der Zeitpositionen (3.7, *Frage 60*). */
+  readonly timeModel: string | null
   readonly qualificationLevel: string
   /** Nur die **genehmigte Abweichung** (*Frage 17*); sonst gilt die Preisanlage. */
   readonly agreedHourlyRate: string | null
@@ -2021,6 +2023,8 @@ const ASSIGNMENT_INCLUDE = {
   // zum Rahmenvertrag der Lieferantenseite (3.3). Ohne diesen Weg ist die
   // Kennzeichnung nicht prüfbar.
   temporaryWorkAgreement: true,
+  /** Die Vorbelegung der Zeitpositionen (3.7, *Frage 60*). */
+  timeModel: { select: { id: true, name: true, recordingMode: true } },
   // K3 vergleicht die Tätigkeitsbeschreibung mit dem Titel der Anfrage (5.3.3).
   demandRequest: true,
   // Der Mandant des Antragstellers entscheidet, ob die Genehmigung der
@@ -2050,6 +2054,7 @@ function describeAssignment(assignment: LoadedAssignment): AssignmentFields {
     actualEndDate: DAY(assignment.actualEndDate),
     weeklyHours: assignment.weeklyHours.toString(),
     shiftModel: assignment.shiftModel,
+    timeModel: assignment.timeModel?.name ?? null,
     qualificationLevel: assignment.qualificationLevel,
     // **Nur** die Abweichung. Den Regelsatz zeigt der Einsatz nicht: er gilt je
     // Leistungstag aus der Preisanlage des Kunden (3.3), und ein hier
@@ -2548,6 +2553,11 @@ export interface NewAssignmentInput {
    * wird nicht übergeben: er gilt je Leistungstag.
    */
   readonly qualificationLevel: string
+  /**
+   * Das Zeitmodell des Einsatzorts als **Vorbelegung** der Zeitpositionen
+   * (3.7, *Frage 60*). Optional: ohne Modell sind die Stunden die erfassten.
+   */
+  readonly timeModelId: string | null
   readonly comparableWage: number | null
 }
 
@@ -2767,6 +2777,20 @@ export async function createAssignment(
     })
   }
 
+  // **Das Zeitmodell gehört zum Einsatzort** (3.7, *Frage 60*): ein Modell
+  // eines anderen Standorts wäre eine Vorgabe, die dort niemand gegeben hat.
+  if (input.timeModelId !== null) {
+    const modell = await prisma.timeModel.findUnique({ where: { id: input.timeModelId } })
+    if (modell === null) return failure('Unbekanntes Zeitmodell (3.8).')
+    if (modell.siteId !== submission.demandRequest.siteId) {
+      return failure(
+        `Das Zeitmodell „${modell.name}" gehört zu einem anderen Standort; es gilt für den ` +
+          'Einsatzort oder gar nicht (3.7, 3.8).',
+        'SPEC 3.7, timeModelRef',
+      )
+    }
+  }
+
   const count = await prisma.assignment.count()
   try {
     await prisma.$transaction(async (tx) => {
@@ -2791,6 +2815,7 @@ export async function createAssignment(
           // schon verweigert — die Vorbedingung verlangt ihn **aktiv**.
           temporaryWorkAgreementId: ueberlassungsvertrag?.id ?? '',
           qualificationLevel: input.qualificationLevel.trim(),
+          timeModelId: input.timeModelId,
           currency: 'EUR',
           comparableWage,
           comparableWageCurrency: comparableWage === null ? null : 'EUR',
@@ -3485,6 +3510,11 @@ export interface StaffingFormOptions {
      * nächsten Preisrunde die falsche.
      */
     readonly qualificationLevels: readonly { readonly id: string; readonly label: string }[]
+    /**
+     * Die Zeitmodelle des **Einsatzorts** (3.7, 3.8, *Frage 60*). Gewählt
+     * wird eines als Vorbelegung; je Zeitposition bleibt es änderbar.
+     */
+    readonly timeModels: readonly { readonly id: string; readonly label: string }[]
   }[]
 }
 
@@ -3545,6 +3575,10 @@ export async function loadStaffingFormOptions(
           // deshalb die **Qualifikationsstufen** der aktiven Anlage — nicht
           // Preispositionen: welche Position gilt, entscheidet erst der
           // Leistungstag (3.9).
+          const zeitmodelle = await prisma.timeModel.findMany({
+            where: { siteId: submission.demandRequest.siteId, deactivatedAt: null },
+            orderBy: { validFrom: 'asc' },
+          })
           const positionen = await prisma.rateCardItem.findMany({
             where: {
               itemType: 'baseRate',
@@ -3576,6 +3610,14 @@ export async function loadStaffingFormOptions(
             // Die Stufen der aktiven Preisanlage des Kunden, mit dem Satz zur
             // Orientierung. Gewählt wird die **Stufe**, nicht der Satz: welcher
             // Satz gilt, entscheidet der Leistungstag (3.3, 3.9).
+            timeModels: zeitmodelle.map((modell) => ({
+              id: modell.id,
+              label: `${modell.name} (${
+                modell.recordingMode === 'shiftSchedule'
+                  ? 'Schichtmodell — Sollzeiten'
+                  : 'minutengenau'
+              })`,
+            })),
             qualificationLevels: stufen.map((stufe) => {
               const position = positionen.find(
                 (eintrag) => eintrag.qualificationLevel === stufe,

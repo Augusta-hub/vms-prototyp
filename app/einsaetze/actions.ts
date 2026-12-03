@@ -68,6 +68,8 @@ export async function createAssignmentAction(formData: FormData): Promise<void> 
       weeklyHours: decimal(formData, 'weeklyHours') ?? 0,
       shiftModel: optionalText(formData, 'shiftModel'),
       qualificationLevel: text(formData, 'qualificationLevel'),
+      // Vorbelegung der Zeitpositionen (3.7, *Frage 60*); leer heißt: keines.
+      timeModelId: optionalText(formData, 'timeModelId'),
       comparableWage: decimal(formData, 'comparableWage'),
     }),
   )
