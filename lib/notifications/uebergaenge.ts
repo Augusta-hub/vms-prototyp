@@ -57,6 +57,8 @@ export type Adressatenschluessel =
   | 'beanstandendeSeite'
   /** „an die **andere** Partei" (4.8.2, die zweite Freigabe des AÜV). */
   | 'andereVertragspartei'
+  /** „an die Gegenpartei" (4.8.1) — Kunde **oder** Lieferant, je Vertrag. */
+  | 'gegenpartei'
   /** „an den Einsteller" (5.4, Nachweis). */
   | 'einsteller'
 
@@ -525,6 +527,74 @@ export const UEBERGANGSKATALOG: Katalog = {
     },
   },
 
+  /* --- 4.8.1 Organisationsvertrag ---------------------------------- */
+  //
+  // Der Vertrag zwischen Betreiber und **einem** anderen Mandanten (3.3).
+  // Adressiert wird deshalb „die Gegenpartei" — und nur sie.
+  masterAgreement: {
+    create: {
+      ereignis: 'ist als Entwurf angelegt',
+      adressaten: [],
+      ohneNachricht:
+        '4.8.1 nennt zur Anlage keine Nachricht: ein Entwurf verpflichtet ' +
+        'niemanden, und die Gegenpartei erfährt den Vertrag, wenn er in Kraft ' +
+        'tritt.',
+      specReference: 'SPEC 4.8.1',
+    },
+    activate: {
+      ereignis: 'ist in Kraft',
+      adressaten: [INFO('gegenpartei')],
+      specReference: 'SPEC 4.8.1',
+    },
+    expire: {
+      // **4.0 Regel 10** führt diesen Systemübergang mit „Benachrichtigung an
+      // `MA`" — die Tabelle dort ist Teil von Kapitel 4 und genauer als die
+      // Spalte „Nebenwirkungen" in 4.8.1, die nur die Wirkung nennt. Der
+      // Betreiber erfährt den Ablauf, weil er das Verfahren führt; die
+      // Gegenpartei hat ihre Laufzeit selbst vereinbart.
+      ereignis: 'ist abgelaufen — keine neue Ausschreibung bzw. Einladung mehr',
+      adressaten: [INFO('MA')],
+      specReference: 'SPEC 4.8.1; 4.0 Regel 10',
+    },
+    terminate: {
+      // 4.8.1: „zusätzlich Eskalation an `MA`, **wenn** noch aktive
+      // Überlassungsverträge der Gegenpartei bestehen". Die Bedingung prüft
+      // der Dienst; die Zeile sagt, was dann entsteht.
+      ereignis: 'ist gekündigt, und die Gegenpartei hat noch aktive Überlassungsverträge',
+      adressaten: [{ schluessel: 'MA', art: 'escalation', stufe: 2 }],
+      mitBegruendung: true,
+      specReference: 'SPEC 4.8.1',
+    },
+  },
+
+  /* --- 4.8.3 Preisanlage -------------------------------------------- */
+  rateCard: {
+    create: {
+      ereignis: 'ist als Entwurf angelegt',
+      adressaten: [],
+      ohneNachricht:
+        '4.8.3 nennt zur Anlage keine Nachricht: ein Entwurf trägt keinen ' +
+        'Preis — die Preisauflösung übergeht ihn (3.3).',
+      specReference: 'SPEC 4.8.3',
+    },
+    activate: {
+      // „Benachrichtigung an `KE` und an die `LD` aller Lieferanten mit
+      // aktivem Überlassungsvertrag bei diesem Kunden" ([48]).
+      ereignis: 'ist vereinbart und gilt ab ihrem Stichtag',
+      adressaten: [INFO('KE'), INFO('LD')],
+      specReference: 'SPEC 4.8.3',
+    },
+    expire: {
+      // **4.0 Regel 10**: „Benachrichtigung an `MA`". Die Parteien haben die
+      // Preisrunde erfahren, als sie vereinbart wurde (`activate`); hier geht
+      // es um den Zeitpunkt, ab dem die alte Anlage keine neuen
+      // Leistungstage mehr trägt.
+      ereignis: 'ist abgelöst — die Nachfolgeanlage gilt',
+      adressaten: [INFO('MA')],
+      specReference: 'SPEC 4.8.3; 4.0 Regel 10',
+    },
+  },
+
   /* --- 4.8.2 Überlassungsvertrag ----------------------------------- */
   //
   // Der AÜV ist der Vertrag der **beiden Parteien**; der Betreiber führt ihn,
@@ -563,14 +633,15 @@ export const UEBERGANGSKATALOG: Katalog = {
       specReference: 'SPEC 4.8.2',
     },
     expire: {
-      ereignis: 'ist abgelaufen',
-      adressaten: [],
-      ohneNachricht:
-        '4.8.2 nennt beim Ablauf nur die Wirkung — kein neuer Einsatz, keine ' +
-        'neue Aufstellung, laufende Einsätze laufen weiter — und keine ' +
-        'Nachricht. Was ein abgelaufener Vertrag für einen **laufenden** ' +
-        'Einsatz bedeutet, sagt K1 (5.3.3) als Befund, nicht dieser Übergang.',
-      specReference: 'SPEC 4.8.2',
+      // **4.0 Regel 10** nennt hier „Benachrichtigung an `MA`, `KE` und
+      // `LD`": anders als beim Organisationsvertrag erfahren es **beide
+      // Parteien**, denn es ist ihr Vertrag, und ohne ihn entsteht kein
+      // neuer Einsatz zu diesem Paar. Was ein abgelaufener Vertrag für einen
+      // **laufenden** Einsatz bedeutet, sagt K1 (5.3.3) als Befund — nicht
+      // dieser Übergang.
+      ereignis: 'ist abgelaufen — kein neuer Einsatz und keine neue Aufstellung zu diesem Paar',
+      adressaten: [INFO('MA'), INFO('KE'), INFO('LD')],
+      specReference: 'SPEC 4.8.2; 4.0 Regel 10',
     },
     terminate: {
       // 4.8.2: „Eskalation an `MA`, **wenn** noch aktive Einsätze zu diesem
@@ -749,6 +820,12 @@ function rollen(schluessel: Adressatenschluessel, lage: Vorgangslage): readonly 
       return lage.erfassendeSeite == null ? [] : [lage.erfassendeSeite]
     case 'beanstandendeSeite':
       return lage.beanstandendeSeite == null ? [] : [lage.beanstandendeSeite]
+    case 'gegenpartei':
+      // 4.8.1 kennt **eine** Gegenpartei je Vertrag (3.3): beim Kundenvertrag
+      // den Kunden, beim Lieferantenvertrag den Lieferanten. Welche es ist,
+      // sagt die Lage — die Rollen der anderen Seite haben dort keinen
+      // Mandanten und fallen in `mandantenDerRolle` heraus.
+      return ['KE', 'LA', 'LD']
     case 'andereVertragspartei':
       // 4.8.2, `inRelease` → `active`: „Benachrichtigung an `MA` und **die
       // andere Partei**". Wer freigegeben hat, weiß es; ohne Angabe der Seite

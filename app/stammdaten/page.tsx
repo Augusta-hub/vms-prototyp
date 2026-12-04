@@ -9,6 +9,7 @@
  * Felder, die eine Fußnote dieser Rolle nicht zeigt, erscheinen als „nicht
  * sichtbar" — benannt, nicht als Lücke.
  */
+import { loadAgreementStatus } from '../../lib/services/agreements'
 import {
   loadMasterData,
   loadMasterDataOptions,
@@ -27,8 +28,12 @@ import {
   createCostCenterAction,
   createCustomerAction,
   createPermitAction,
+  createAgreementAction,
+  createRateCardAction,
   createSiteAction,
   createTimeModelAction,
+  transitionAgreementAction,
+  transitionRateCardAction,
   createSupplierAction,
   transitionSupplierAction,
 } from './actions'
@@ -99,6 +104,7 @@ export default async function StammdatenPage({
   const options = await loadMasterDataOptions(identity)
   const mayCreate = options.mayCreate
   const supplierStatus = await loadSupplierStatus(identity)
+  const vertragsstand = await loadAgreementStatus(identity)
 
   return (
     <>
@@ -447,6 +453,118 @@ export default async function StammdatenPage({
         ]}
       />
 
+      {vertragsstand.agreements.length === 0 ? null : (
+        <>
+          <h3>Führen (4.8.1)</h3>
+          <p className="hint">
+            Der Organisationsvertrag entsteht als <strong>Entwurf</strong> und wird eigens in
+            Kraft gesetzt — er verpflichtet erst dann. Eine Kündigung wirkt{' '}
+            <strong>nicht</strong> auf die Überlassungsverträge der Gegenpartei: einen Vertrag
+            zwischen zwei Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet
+            (4.8.1). Bestehen noch aktive, ist das ein Eskalationsanlass.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Vertrag</th>
+                <th>Gegenpartei</th>
+                <th>Laufzeit</th>
+                <th>Status</th>
+                <th>aktive AÜV</th>
+                <th>was fehlt</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {vertragsstand.agreements.map((vertrag) => (
+                <tr key={vertrag.id}>
+                  <td>{vertrag.agreementNumber}</td>
+                  <td>{vertrag.counterparty}</td>
+                  <td>
+                    {vertrag.validFrom}
+                    {vertrag.validTo === null ? ' (unbefristet)' : ` bis ${vertrag.validTo}`}
+                  </td>
+                  <td>
+                    <Status value={vertrag.statusLabel} />
+                  </td>
+                  <td>{vertrag.activeTemporaryWorkAgreements}</td>
+                  <td>
+                    {vertrag.status === 'draft' && vertrag.blockers.length > 0 ? (
+                      <span className="fehler">{vertrag.blockers.join(' · ')}</span>
+                    ) : (
+                      <Wert value={vertrag.terminationReason} />
+                    )}
+                  </td>
+                  <td>
+                    {vertrag.availableTransitions.map((uebergang) =>
+                      uebergang.name === 'activate' ? (
+                        <form key={uebergang.name} action={transitionAgreementAction}>
+                          <input type="hidden" name="id" value={vertrag.id} />
+                          <input type="hidden" name="transition" value="activate" />
+                          <button type="submit">in Kraft setzen</button>
+                        </form>
+                      ) : (
+                        <form key={uebergang.name} action={transitionAgreementAction}>
+                          <input type="hidden" name="id" value={vertrag.id} />
+                          <input type="hidden" name="transition" value="terminate" />
+                          <input
+                            name="terminationReason"
+                            size={18}
+                            required
+                            placeholder="Kündigungsgrund"
+                          />{' '}
+                          <button type="submit">kündigen</button>
+                        </form>
+                      ),
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {vertragsstand.mayCreate ? (
+        <form action={createAgreementAction}>
+          <fieldset>
+            <legend>Organisationsvertrag anlegen (4.8.1, — → Entwurf)</legend>
+            <div className="grid">
+              <Feld name="agreementNumber" label="Vertragsnummer" required />
+              <label className="field">
+                Art
+                <select name="agreementType">
+                  <option value="customerAgreement">Kundenvertrag</option>
+                  <option value="supplierAgreement">Lieferantenvertrag (mit Gebührensatz)</option>
+                </select>
+              </label>
+              <label className="field">
+                Gegenpartei
+                <select name="counterpartyId" required>
+                  {[...vertragsstand.customers, ...vertragsstand.suppliers].map((partei) => (
+                    <option key={partei.id} value={partei.id}>
+                      {partei.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Feld name="validFrom" label="gültig ab" type="date" required />
+              <Feld name="validTo" label="gültig bis (optional)" type="date" />
+              <Feld name="paymentTermsDays" label="Zahlungsziel (Tage)" />
+              <Feld name="feeRatePercent" label="Gebührensatz in % (nur Lieferantenvertrag)" />
+            </div>
+            <button type="submit">Vertrag anlegen</button>
+          </fieldset>
+          <p className="hint">
+            <strong>Genau eine</strong> Gegenpartei: der Organisationsvertrag läuft zwischen dem
+            Betreiber und einem anderen Mandanten. Der Vertrag zwischen Kunde und Lieferant ist
+            ein eigenes Objekt — der <strong>Überlassungsvertrag</strong> (3.3, 1.2). Beim
+            Lieferantenvertrag ist der <strong>Gebührensatz</strong> Pflicht: ohne ihn ist die
+            Gebührenbemessung an der Aufstellung nicht berechenbar (3.9).
+          </p>
+        </form>
+      ) : null}
+
       <h2>Preisanlagen (3.3)</h2>
       <p className="hint">
         Es gibt <strong>eine</strong> Anlage je Kunde, nicht je Seite: ein Verrechnungssatz je
@@ -497,6 +615,107 @@ export default async function StammdatenPage({
           </div>
         ))
       )}
+
+      {vertragsstand.rateCards.length === 0 ? null : (
+        <>
+          <h3>Führen (4.8.3)</h3>
+          <p className="hint">
+            <strong>Status und Gültigkeit sind zweierlei:</strong> der Status sagt, ob die Anlage{' '}
+            <em>vereinbart</em> ist, das Gilt-ab sagt, für welche{' '}
+            <strong>Leistungstage</strong> sie gilt. Eine Anlage darf aktiv sein, bevor sie gilt —
+            eine Preisrunde wird vereinbart, bevor sie wirkt. Das Inkraftsetzen befristet die
+            Vorgängeranlage auf den Tag davor; <strong>abgelöst</strong> wird sie erst, wenn die
+            neue wirklich gilt (Systemübergang, 4.0 Regel 10).
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Anlage</th>
+                <th>Kunde</th>
+                <th>gilt ab</th>
+                <th>gilt bis</th>
+                <th>Status</th>
+                <th>Sätze</th>
+                <th>was fehlt</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {vertragsstand.rateCards.map((anlage) => (
+                <tr key={anlage.id}>
+                  <td>{anlage.rateCardNumber}</td>
+                  <td>{anlage.customer}</td>
+                  <td>{anlage.validFrom}</td>
+                  <td>
+                    <Wert value={anlage.validTo} />
+                  </td>
+                  <td>
+                    <Status value={anlage.statusLabel} />
+                  </td>
+                  <td>
+                    {anlage.baseRates.map((satz) => `${satz.level}: ${satz.rate}`).join(' · ') ||
+                      anlage.itemCount}
+                  </td>
+                  <td>
+                    {anlage.status === 'draft' && anlage.blockers.length > 0 ? (
+                      <span className="fehler">{anlage.blockers.join(' · ')}</span>
+                    ) : (
+                      <Wert value={null} />
+                    )}
+                  </td>
+                  <td>
+                    {anlage.availableTransitions.length === 0 ? null : (
+                      <form action={transitionRateCardAction}>
+                        <input type="hidden" name="id" value={anlage.id} />
+                        <button type="submit">in Kraft setzen</button>
+                      </form>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      {vertragsstand.mayCreate ? (
+        <form action={createRateCardAction}>
+          <fieldset>
+            <legend>Preisanlage anlegen (4.8.3, — → Entwurf)</legend>
+            <div className="grid">
+              <label className="field">
+                Kundenvertrag
+                <select name="masterAgreementId" required>
+                  {vertragsstand.customerAgreements.map((vertrag) => (
+                    <option key={vertrag.id} value={vertrag.id}>
+                      {vertrag.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Feld name="rateCardNumber" label="Nummer der Anlage" required />
+              <Feld name="validFrom" label="gilt ab" type="date" required />
+              <Feld name="currency" label="Währung" />
+            </div>
+            <label className="field">
+              Verrechnungssätze — je Zeile „Qualifikationsstufe;Satz"
+              <textarea
+                name="baseRates"
+                rows={4}
+                required
+                placeholder={'Helfer;19,80\nFachkraft Metall;33,90'}
+              />
+            </label>
+            <button type="submit">Preisanlage anlegen</button>
+          </fieldset>
+          <p className="hint">
+            Eine <strong>Preisrunde erzeugt eine neue Anlage</strong>, sie ändert keine
+            bestehende (3.3): für Leistungstage vor ihrem Gilt-ab bleibt die alte maßgeblich. Je
+            Qualifikationsstufe trägt die Anlage <strong>einen</strong> Satz — er gilt für alle
+            Lieferanten dieses Kunden (<em>Frage 37</em>).
+          </p>
+        </form>
+      ) : null}
 
       <h2>Tarifzuordnungen (3.3)</h2>
       <Liste

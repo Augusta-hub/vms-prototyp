@@ -22,6 +22,12 @@ import {
   createTimeModel,
 } from '../../lib/services/masterData'
 import {
+  createMasterAgreement,
+  createRateCard,
+  transitionMasterAgreement,
+  transitionRateCard,
+} from '../../lib/services/agreements'
+import {
   transitionSupplier,
   type SupplierTransitionInput,
 } from '../../lib/services/supplierStatus'
@@ -52,6 +58,13 @@ function date(formData: FormData, field: string): Date | null {
   if (value === '') return null
   const parsed = new Date(`${value}T00:00:00.000Z`)
   return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
+function ganzzahl(formData: FormData, field: string): number | null {
+  const wert = text(formData, field).trim()
+  if (wert === '') return null
+  const zahl = Number(wert)
+  return Number.isInteger(zahl) ? zahl : null
 }
 
 function decimal(formData: FormData, field: string): number | null {
@@ -177,6 +190,98 @@ export async function createTimeModelAction(formData: FormData): Promise<void> {
       windows: fenster,
       breaks: pausen,
     }),
+  )
+}
+
+/* --- 4.8.1 Organisationsvertrag ----------------------------------- */
+
+export async function createAgreementAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+  back(
+    await createMasterAgreement(identity, {
+      agreementNumber: text(formData, 'agreementNumber'),
+      agreementType:
+        text(formData, 'agreementType') === 'supplierAgreement'
+          ? 'supplierAgreement'
+          : 'customerAgreement',
+      counterpartyId: text(formData, 'counterpartyId'),
+      validFrom: date(formData, 'validFrom') ?? new Date(),
+      validTo: date(formData, 'validTo'),
+      paymentTermsDays: ganzzahl(formData, 'paymentTermsDays'),
+      feeRatePercent: decimal(formData, 'feeRatePercent'),
+    }),
+  )
+}
+
+export async function transitionAgreementAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+  const gewaehlt = text(formData, 'transition')
+  if (gewaehlt !== 'activate' && gewaehlt !== 'terminate') {
+    back({ ok: false, error: `Unbekannter Übergang „${gewaehlt}" (4.8.1).` })
+  }
+  back(
+    await transitionMasterAgreement(identity, {
+      id: text(formData, 'id'),
+      transition: gewaehlt,
+      terminationReason: optionalText(formData, 'terminationReason'),
+    }),
+  )
+}
+
+/* --- 4.8.3 Preisanlage -------------------------------------------- */
+
+/**
+ * Die Verrechnungssätze kommen als Zeilen „Stufe;Satz" — dieselbe Form wie
+ * die gelieferten Zeilen im Stundeneingang (3.8). Ein Formular je Satz wäre
+ * eine Oberfläche, die 3.3 nicht fordert.
+ */
+export async function createRateCardAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+
+  const saetze: { qualificationLevel: string; hourlyRate: number }[] = []
+  const fehlerhaft: string[] = []
+  text(formData, 'baseRates')
+    .split(/\r?\n/)
+    .forEach((roh, index) => {
+      const zeile = roh.trim()
+      if (zeile === '' || zeile.startsWith('#')) return
+      const [stufe, satz] = zeile.split(/[;\t]/).map((feld) => feld.trim())
+      const betrag = Number((satz ?? '').replace(',', '.'))
+      if ((stufe ?? '') === '' || !Number.isFinite(betrag) || betrag <= 0) {
+        fehlerhaft.push(`Zeile ${index + 1} („${zeile}")`)
+        return
+      }
+      saetze.push({ qualificationLevel: stufe ?? '', hourlyRate: betrag })
+    })
+  if (fehlerhaft.length > 0) {
+    back({
+      ok: false,
+      error:
+        `Diese Zeilen tragen keinen Satz: ${fehlerhaft.join(', ')}. Je Zeile eine ` +
+        'Qualifikationsstufe und ihr Verrechnungssatz, getrennt durch Semikolon (3.3).',
+      specReference: 'SPEC 3.3, Preisposition',
+    })
+  }
+
+  back(
+    await createRateCard(identity, {
+      masterAgreementId: text(formData, 'masterAgreementId'),
+      rateCardNumber: text(formData, 'rateCardNumber'),
+      validFrom: date(formData, 'validFrom') ?? new Date(),
+      currency: text(formData, 'currency').trim() === '' ? 'EUR' : text(formData, 'currency'),
+      baseRates: saetze,
+    }),
+  )
+}
+
+export async function transitionRateCardAction(formData: FormData): Promise<void> {
+  const { identity, hint } = await currentIdentity()
+  if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
+  back(
+    await transitionRateCard(identity, { id: text(formData, 'id'), transition: 'activate' }),
   )
 }
 

@@ -17,6 +17,7 @@ import { DEMAND_REQUEST_MODEL } from '../status/demandRequest'
 import { DOCUMENT_MODEL } from '../status/document'
 import { SUPPLIER_MODEL } from '../status/supplier'
 import { SUPPLIER_OFFER_MODEL } from '../status/supplierOffer'
+import { MASTER_AGREEMENT_MODEL, RATE_CARD_MODEL } from '../status/masterAgreement'
 import { TEMPORARY_WORK_AGREEMENT_MODEL } from '../status/temporaryWorkAgreement'
 import { TENDER_INVITATION_MODEL } from '../status/tenderInvitation'
 import { TIMESHEET_MODEL } from '../status/timesheet'
@@ -45,6 +46,8 @@ const MODELLE: Readonly<Record<string, { readonly transitions: Readonly<Record<s
     supplier: SUPPLIER_MODEL,
     document: DOCUMENT_MODEL,
     temporaryWorkAgreement: TEMPORARY_WORK_AGREEMENT_MODEL,
+    masterAgreement: MASTER_AGREEMENT_MODEL,
+    rateCard: RATE_CARD_MODEL,
   }
 
 const BETREIBER = 'tenant-operator'

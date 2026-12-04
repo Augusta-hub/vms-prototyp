@@ -238,6 +238,7 @@ model User {
   updatedAgreements               MasterAgreement[]               @relation("AgreementUpdatedBy")
   deactivatedAgreements           MasterAgreement[]               @relation("AgreementDeactivatedBy")
   recordedJournalReceipts         JournalReceipt[]                @relation("JournalReceiptRecordedBy")
+  terminatedAgreements            MasterAgreement[]               @relation("AgreementTerminatedBy")
   createdTimeModels               TimeModel[]                     @relation("TimeModelCreatedBy")
   updatedTimeModels               TimeModel[]                     @relation("TimeModelUpdatedBy")
   deactivatedTimeModels           TimeModel[]                     @relation("TimeModelDeactivatedBy")
@@ -1220,6 +1221,14 @@ model MasterAgreement {
   /// Lieferantenvertrag ([40]).
   feeRatePercent    Decimal?        @db.Decimal(6, 4)
   status            AgreementStatus
+  /// Kündigung (4.8.1): der Grund ist Pflicht, sobald der Vertrag gekündigt
+  /// wird. Eine **Kettenwirkung** auf die Überlassungsverträge der
+  /// Gegenpartei gibt es nicht — der Betreiber beendet keinen Vertrag
+  /// zwischen zwei Dritten (1.2).
+  terminationReason String?
+  terminatedAt      DateTime?
+  terminatedById    String?
+  terminatedBy      User?           @relation("AgreementTerminatedBy", fields: [terminatedById], references: [id])
   externalReference String?
 
   createdAt       DateTime  @default(now())

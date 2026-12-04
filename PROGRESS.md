@@ -5,6 +5,80 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-04 — Kapitel 4.8 zu Ende: Organisationsvertrag und Preisanlage
+
+### Gemacht
+
+Die beiden letzten Objekte aus Kapitel 4, die ein Statusmodell hatten, aber
+keinen Weg, es auszulösen: **Organisationsvertrag** (4.8.1) und
+**Preisanlage** (4.8.3). Beide gepflegt wurden sie bisher nur im Seed. Jetzt
+gibt es [agreements.ts](lib/services/agreements.ts) — anlegen, in Kraft
+setzen, kündigen, und die beiden **Systemübergänge** im Übergangslauf. Damit
+laufen **alle sieben** aus 4.0 Regel 10.
+
+Auf der Stammdatenseite steht unter jeder der beiden Listen jetzt ein
+Abschnitt „Führen" mit Zustand, möglichen Übergängen und dem, was einem
+Inkraftsetzen entgegensteht — in der Sprache der Spezifikation, nicht als
+fehlender Knopf.
+
+### Drei Dinge, die fachlich tragen
+
+**1. Keine Kettenwirkung** (4.8.1). Die Kündigung eines Organisationsvertrags
+beendet **keinen** Überlassungsvertrag der Gegenpartei: einen Vertrag zwischen
+zwei Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet
+(1.2). Bestehen noch aktive, eskaliert der Dienst an `MA` — und zwar nur
+dann; die Bedingung steht in 4.8.1 und kann im Katalog nicht stehen, weil der
+die Verträge nicht kennt.
+
+**2. Status und Gültigkeit sind zweierlei** (4.8.3). Das Inkraftsetzen einer
+Preisanlage **befristet die Vorgängerin** auf den Tag davor, lässt sie aber
+`active`: abgelöst ist sie erst, wenn die neue wirklich gilt — und das besorgt
+der Systemübergang. Am Beispielstand zu sehen: PL-K-1001-2026 gilt bis
+31.12.2026 und ist aktiv, PL-K-1001-2027 gilt ab 01.01.2027 und ist es auch.
+Für Leistungstage vor dem Stichtag bleibt die alte maßgeblich (3.9).
+
+**3. Eine Preisrunde erzeugt, sie ändert nicht.** Es gibt deshalb keine
+Änderungsfunktion für eine Anlage — die neue Anlage ist der Weg. Die Sätze
+kommen als Zeilen „Stufe;Satz", dieselbe Form wie die gelieferten Zeilen im
+Stundeneingang; ein Formular je Satz wäre eine Oberfläche, die 3.3 nicht
+fordert.
+
+### Ein Widerspruch im eigenen Code
+
+Die Ablauf-Übergänge trugen in meinem Benachrichtigungskatalog „keine
+Nachricht" — begründet damit, dass 4.8.1 bis 4.8.3 in der Spalte
+„Nebenwirkungen" nur die Wirkung nennen. **Das war zu kurz gelesen:** die
+Tabelle zu 4.0 Regel 10 ist ebenfalls Kapitel 4 und nennt sie ausdrücklich —
+beim Organisationsvertrag und bei der Preisanlage an `MA`, beim
+Überlassungsvertrag an `MA`, `KE` und `LD`. Alle drei Zeilen sind berichtigt;
+die gestrige Zeile zum AÜV war derselbe Fehler.
+
+Dazu eine Lücke im Datenmodell: 4.8.1 macht den **Kündigungsgrund** zur
+Vorbedingung, das Objekt führte ihn nicht. Drei Spalten ergänzt
+([Migration](prisma/migrations/20261204090000_vertragskuendigung/migration.sql),
+datenerhaltend).
+
+### Prüfungen
+
+| Lauf | Ergebnis |
+|---|---|
+| `npm test` | 1 318 Prüfungen (**+15**: die beiden Statusmodelle) |
+| `npm run test:services` | 414 Prüfungen (**+16**: Anlage, Überlappung, Kündigung ohne Kettenwirkung, Preisrunde, Ablösung) |
+| `npm run test:aueg` | 267 Szenarien, kein Fehlschlag |
+| `npx tsc --noEmit` | sauber |
+
+### Offen
+
+- **Die Genehmigung der Satzabweichung** (*Frage 17*): Felder ja, Ablauf nein.
+- **Die Unterrichtung nach § 12 Abs. 2 AÜG** ist spezifiziert, nicht gebaut.
+- **Zuschlagssätze** legt der Preisanlagendienst noch nicht an — nur
+  Grundleistungssätze; die Zuschlagspositionen kommen weiterhin aus dem Seed.
+- **Die Lieferung als Datei** im Stundeneingang (*offene Fragen 1 und 2*).
+- Rund 70 Kommentarstellen sagen weiter „offene Frage N" für entschiedene
+  Fragen.
+
+---
+
 ## 2026-12-03 — Der Stundeneingang: Zeiten und Freigabe aus einer Lieferung
 
 ### Gemacht
