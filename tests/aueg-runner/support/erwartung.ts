@@ -51,7 +51,7 @@ export interface Erwartung {
 const SIGNATUREN: ReadonlyArray<readonly [Erwartungsart, RegExp]> = [
   // Nur die **Zurückweisung**, nicht jeder Satz über eine Übersteuerung: das
   // frühere `Übersteuerung (?:wird|…)` fing auch „die Übersteuerung **wird** in
-  // der Übersteuerungsübersicht des Betreibers geführt" (Q11) und verlangte
+  // der Übersteuerungsübersicht des Vendor Managers geführt" (Q11) und verlangte
   // dann, dass kein Befund den Übergang vollzieht — das Gegenteil einer
   // wirksamen Übersteuerung (5.5.4, Invariante 5). Ebenso muss „Übergang" das
   // Wort „zurückgewiesen" tragen; „der Übergang wird am 15.12.2026 ausgelöst"

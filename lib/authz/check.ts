@@ -6,7 +6,7 @@
  * vertauschbar:
  *
  *  1. **Mandantengrenze** (2.3). Sie geht dem Rollenrecht **vor**. Nur der
- *     Betreibermandant sieht über die Grenze, und auch er nur im Rahmen seiner
+ *     Vendor-Manager-Mandant sieht über die Grenze, und auch er nur im Rahmen seiner
  *     Betreuungszuordnungen.
  *  2. **Rollenrecht** aus der Matrix 2.2. Was die Matrix nicht ausdrücklich
  *     nennt, ist verweigert.
@@ -121,9 +121,9 @@ export interface ResourceRef {
    * Mandanten, denen Kapitel 2 und 3 **ausdrücklich** Zugang zu diesem Objekt
    * eines anderen Mandanten gewähren.
    *
-   * Die Mandantengrenze aus 2.3 lässt für Nicht-Betreiber nur dort eine Kante
+   * Die Mandantengrenze aus 2.3 lässt für Nicht-Vendor Manager nur dort eine Kante
    * zu, „wo Kapitel 2.3 sie ausdrücklich erlaubt" (3.13). Genau diese Fälle
-   * stehen in der Matrix: die Einladung gehört dem Betreiber, „ist aber dem
+   * stehen in der Matrix: die Einladung gehört dem Vendor Manager, „ist aber dem
    * Lieferanten zugänglich" (3.5, `L[16] S[46]`); den Fortschritt der
    * Ausschreibung sieht der Kunde zur eigenen Anfrage (`L[15]`); das Angebot
    * gehört dem Lieferanten und ist dem Kunden im Umfang von [18] zugänglich.
@@ -213,21 +213,21 @@ export function checkPermission(
           kind: 'tenantBoundary',
           reason:
             'Der Vorgang gehört zu einem anderen Mandanten. Ein Recht aus 2.2 wirkt nur auf ' +
-            'Objekte der eigenen Organisation; nur der Betreiber sieht über die Grenze.',
+            'Objekte der eigenen Organisation; nur der Vendor Manager sieht über die Grenze.',
           specReference: 'SPEC 2.3, Grundsatz',
         })
       }
     }
   }
 
-  // Querschnittssicht des Betreibers, eingeschränkt durch die
+  // Querschnittssicht des Vendor Managers, eingeschränkt durch die
   // Betreuungszuordnung (2.3, Bedingung 2). Sie ist in 3.11 für Kunden
   // geführt; Lieferantenmandanten schränkt sie nicht ein — offene Frage 34.
   //
   // Maßgeblich ist der Kunde, den der Vorgang **betrifft**: beim Objekt des
-  // Kundenmandanten sein eigener Mandant, bei einem Vorgang des Betreibers
+  // Kundenmandanten sein eigener Mandant, bei einem Vorgang des Vendor Managers
   // (Ausschreibung, Einladung) der Kunde der zugrunde liegenden Anfrage. Sonst
-  // ließe sich die Einschränkung durch den Umweg über ein Betreiberobjekt
+  // ließe sich die Einschränkung durch den Umweg über ein Vendor-Manager-Objekt
   // umgehen.
   if (subject.tenantType === 'operator' && subject.accountAssignmentCustomerTenantIds.length > 0) {
     const concernedCustomerTenantId =
@@ -241,7 +241,7 @@ export function checkPermission(
         reason:
           'Der MSP-Benutzer ist auf eine Teilmenge der Kunden eingeschränkt; dieser Kunde ' +
           'gehört nicht dazu.',
-        specReference: 'SPEC 2.3, Betreiber: Querschnittssicht, Bedingung 2',
+        specReference: 'SPEC 2.3, Vendor Manager: Querschnittssicht, Bedingung 2',
       })
     }
   }
@@ -365,7 +365,7 @@ export function checkPermission(
           : {}),
         // Die Fußnoten [48] und [49] prüfen die ausdrückliche Offenlegung
         // selbst: die Mandantenschranke oben lässt den Zugriff auf ein Objekt
-        // des Betreibers nur durch, wenn der Mandant in dieser Liste steht —
+        // des Vendor Managers nur durch, wenn der Mandant in dieser Liste steht —
         // welche Liste das war, muss die Fußnote danach noch einmal sehen.
         ...(resource.disclosedToTenantIds !== undefined
           ? { disclosedToTenantIds: resource.disclosedToTenantIds }

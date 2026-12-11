@@ -1,155 +1,1294 @@
+/*
+ * Designsystem der Oberfläche.
+ *
+ * Grundsätze, nach denen hier entschieden wird:
+ *
+ *  - **Ruhe vor Dichte.** Disponenten arbeiten den ganzen Tag in diesen
+ *    Listen; sie sollen gern darin arbeiten. Also: weiße Karten auf hellem
+ *    Grund, weiche Linien, runde Ecken, Luft zwischen den Zeilen — und für
+ *    lange Listen die kompakte Dichte, die das Raster auf 32-px-Zeilen stellt.
+ *    Wer viel sehen will, schaltet um; die Vorbelegung ist Übersicht.
+ *  - **Farbe gehört dem Zustand.** Ein Akzent (Blaugrün) für Bedienbares,
+ *    Ampelfarben ausschließlich für Lage und Frist. Sonst Graustufen.
+ *  - **Erklärung am Ort.** Die Hinweise aus der Spezifikation stehen neben der
+ *    Sache, nicht in einem Handbuch — `p.hint` ist deshalb ein gestalteter
+ *    Baustein und kein Kleingedrucktes.
+ *
+ * Die Seiten schreiben fast kein `className`: gestaltet wird über die
+ * Elemente selbst, damit die Fachseiten Fachcode bleiben.
+ */
+
 :root {
-  color-scheme: light dark;
-  --border: #c9c9c9;
+  /* Flächen und Linien */
+  --papier: #f5f7f7;
+  --flaeche: #ffffff;
+  --flaeche-2: #f1f4f3;
+  --flaeche-3: #e8edeb;
+  --linie: #e3e9e7;
+  --linie-stark: #cbd4d1;
+  /* Schrift */
+  --tinte: #111817;
+  --tinte-2: #4e5a57;
+  --tinte-3: #6e7b78;
+  /* Akzent: das Bedienbare */
+  --akzent: #0d6a73;
+  --akzent-hell: #12838d;
+  --akzent-weich: #e4f2f3;
+  /* Zustände */
+  --gut: #1d6a4a;
+  --gut-weich: #e7f3ec;
+  --warn: #8a5706;
+  --warn-weich: #fcf1dc;
+  --krit: #9a3324;
+  --krit-weich: #fdeae5;
+
+  /* Runde Ecken: Karte, Bedienelement, Pille. */
+  --rund: 14px;
+  --rund-klein: 9px;
+  --pille: 999px;
+
+  --schatten: 0 1px 2px rgba(16, 28, 26, 0.04), 0 12px 32px -20px rgba(16, 28, 26, 0.2);
+  --schrift-titel: "IBM Plex Sans Condensed", "Helvetica Neue", Arial, sans-serif;
+  --schrift-text: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --schrift-zahl: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Zeilenraster: luftig als Vorbelegung, 32 px in der kompakten Dichte. */
+  --zeile-y: 13px;
+  --zeile-x: 18px;
+  --grundschrift: 14px;
+  --seite: 248px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --papier: #0e1413;
+    --flaeche: #161e1d;
+    --flaeche-2: #1e2726;
+    --flaeche-3: #263030;
+    --linie: #263130;
+    --linie-stark: #384443;
+    --tinte: #e6ebe9;
+    --tinte-2: #a7b2af;
+    --tinte-3: #879592;
+    --akzent: #4fb8c2;
+    --akzent-hell: #6fd0d9;
+    --akzent-weich: #17302f;
+    --gut: #6cc295;
+    --gut-weich: #173025;
+    --warn: #dfa848;
+    --warn-weich: #2e2415;
+    --krit: #e78976;
+    --krit-weich: #35211d;
+    --schatten: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -18px rgba(0, 0, 0, 0.8);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --papier: #0e1413;
+  --flaeche: #161e1d;
+  --flaeche-2: #1e2726;
+  --flaeche-3: #263030;
+  --linie: #263130;
+  --linie-stark: #384443;
+  --tinte: #e6ebe9;
+  --tinte-2: #a7b2af;
+  --tinte-3: #879592;
+  --akzent: #4fb8c2;
+  --akzent-hell: #6fd0d9;
+  --akzent-weich: #17302f;
+  --gut: #6cc295;
+  --gut-weich: #173025;
+  --warn: #dfa848;
+  --warn-weich: #2e2415;
+  --krit: #e78976;
+  --krit-weich: #35211d;
+  --schatten: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px -18px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+/* Kompakte Dichte: 32-px-Zeilen für lange Listen. */
+:root[data-dichte="kompakt"] {
+  --zeile-y: 7px;
+  --zeile-x: 13px;
+  --grundschrift: 13px;
+  --rund: 10px;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background: var(--papier);
+  color: var(--tinte);
+  font-family: var(--schrift-text);
+  font-size: var(--grundschrift);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- Gerüst */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--seite) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100%;
+}
+
+.kopf {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 22px;
+  background: var(--flaeche);
+  border-bottom: 1px solid var(--linie);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.marke {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 170px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.marke__zeichen {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--akzent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-family: var(--schrift-titel);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.marke__text {
+  font-family: var(--schrift-titel);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.1;
+}
+
+.marke__text span {
+  display: block;
+  font-family: var(--schrift-text);
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--tinte-3);
+}
+
+.kopf__mitte {
+  flex: 1 1 200px;
+  display: flex;
+  justify-content: center;
+}
+
+.kopf__rechts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.identitaet {
+  font-size: 12px;
+  color: var(--tinte-2);
+  text-align: right;
+  line-height: 1.3;
+}
+
+.identitaet b {
+  display: block;
+  font-weight: 600;
+  color: var(--tinte);
+  font-size: 12.5px;
+}
+
+.kopfknopf {
+  border: 1px solid var(--linie);
+  background: var(--flaeche-2);
+  color: var(--tinte-2);
+  border-radius: var(--pille);
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kopfknopf:hover {
+  border-color: var(--linie-stark);
+  color: var(--tinte);
+}
+
+/* Befehlsleiste: Strg+K öffnet die Suche über alle Arbeitsflächen. */
+.befehl__ausloeser {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(420px, 100%);
+  padding: 7px 12px;
+  border: 1px solid var(--linie);
+  border-radius: var(--pille);
+  background: var(--flaeche-2);
+  color: var(--tinte-3);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.befehl__ausloeser:hover {
+  border-color: var(--linie-stark);
+}
+
+.befehl__ausloeser kbd {
+  margin-left: auto;
+  font-family: var(--schrift-zahl);
+  font-size: 10.5px;
+  border: 1px solid var(--linie);
+  border-radius: 4px;
+  padding: 1px 5px;
+  background: var(--flaeche);
+}
+
+.befehl__schicht {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(17, 24, 23, 0.32);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10vh 16px 16px;
+}
+
+.befehl__feld {
+  width: min(560px, 100%);
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 0 30px 70px -28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.befehl__feld input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: transparent;
+  color: var(--tinte);
+  font: inherit;
+  font-size: 15px;
+  padding: 13px 16px;
+  border-radius: 0;
+}
+
+.befehl__feld input:focus {
+  outline: none;
+}
+
+.befehl__liste {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.befehl__liste li button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--rund-klein);
+  background: transparent;
+  color: var(--tinte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.befehl__liste li button small {
+  margin-left: auto;
+  color: var(--tinte-3);
+  font-size: 11.5px;
+}
+
+.befehl__liste li button[aria-selected="true"],
+.befehl__liste li button:hover {
+  background: var(--akzent-weich);
+  color: var(--akzent);
+}
+
+.befehl__leer {
+  padding: 14px 16px;
+  color: var(--tinte-3);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ Navigation */
+
+nav.seite {
+  background: var(--flaeche);
+  border-right: 1px solid var(--linie);
+  padding: 18px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.nav__gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav__titel {
+  font-family: var(--schrift-titel);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tinte-3);
+  padding: 2px 12px 7px;
+}
+
+nav.seite a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--rund-klein);
+  color: var(--tinte-2);
+  text-decoration: none;
+  font-size: 13.5px;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+nav.seite a::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--linie-stark);
+  flex: 0 0 auto;
+}
+
+nav.seite a:hover {
+  background: var(--flaeche-2);
+  color: var(--tinte);
+}
+
+nav.seite a[aria-current="page"] {
+  background: var(--akzent-weich);
+  color: var(--akzent);
+  font-weight: 600;
+}
+
+nav.seite a[aria-current="page"]::before {
+  background: var(--akzent);
+}
+
+.nav__fuss {
+  margin-top: auto;
+  padding: 10px;
+  border-top: 1px solid var(--linie);
+  font-size: 11px;
+  color: var(--tinte-3);
   line-height: 1.5;
 }
 
-header {
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid var(--border);
+main {
+  padding: 28px 32px 72px;
+  min-width: 0;
+  max-width: 1280px;
 }
 
-main {
-  padding: 1.5rem;
-  max-width: 70rem;
+/* ------------------------------------------------------------- Textebene */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--schrift-titel);
+  text-wrap: balance;
+  letter-spacing: 0.01em;
+  margin: 0;
 }
 
 h1 {
-  font-size: 1.4rem;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
 }
 
+/*
+ * Abschnitte werden durch **Luft** getrennt und nicht durch eine Linie: ein
+ * Trennstrich über jeder Überschrift zerlegt die Seite in Kästen, Weißraum
+ * ordnet sie.
+ */
 h2 {
-  font-size: 1.1rem;
-  margin-top: 2rem;
+  font-size: 17px;
+  font-weight: 600;
+  margin: 38px 0 12px;
+  color: var(--tinte);
 }
 
-table {
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-th,
-td {
-  border: 1px solid var(--border);
-  padding: 0.3rem 0.6rem;
-  text-align: left;
-  vertical-align: top;
-}
-
-code {
-  font-size: 0.85em;
-}
-
-.hint {
-  border-left: 3px solid var(--border);
-  padding-left: 0.8rem;
-}
-
-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: baseline;
-}
-
-header nav {
-  display: flex;
-  gap: 0.9rem;
-}
-
-header .identity {
-  margin-left: auto;
-  font-size: 0.85rem;
-  color: #666;
+h1 + h2 {
+  margin-top: 20px;
 }
 
 h3 {
-  font-size: 1rem;
-  margin-top: 1.5rem;
+  font-size: 14.5px;
+  font-weight: 600;
+  margin: 24px 0 10px;
+  color: var(--tinte-2);
+  text-transform: none;
 }
+
+p {
+  margin: 8px 0;
+  max-width: 88ch;
+}
+
+a {
+  color: var(--akzent);
+  text-underline-offset: 2px;
+}
+
+strong {
+  font-weight: 600;
+}
+
+code {
+  font-family: var(--schrift-zahl);
+  font-size: 0.86em;
+  background: var(--flaeche-2);
+  border: 1px solid var(--linie);
+  border-radius: 4px;
+  padding: 0 4px;
+  color: var(--tinte-2);
+}
+
+:focus-visible {
+  outline: 2px solid var(--akzent-hell);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* --------------------------------------------------------------- Hinweis */
+
+.hint {
+  border: 1px solid var(--linie);
+  background: var(--flaeche-2);
+  border-radius: var(--rund-klein);
+  padding: 11px 14px;
+  margin: 12px 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--tinte-2);
+  max-width: 92ch;
+}
+
+.hint code {
+  background: var(--flaeche);
+}
+
+.meldung,
+.fehler {
+  border: 1px solid var(--linie);
+  border-left-width: 3px;
+  border-radius: 3px var(--rund-klein) var(--rund-klein) 3px;
+  padding: 11px 14px;
+  margin: 12px 0;
+  font-size: 13px;
+  max-width: 92ch;
+}
+
+.meldung {
+  background: var(--gut-weich);
+  border-color: color-mix(in srgb, var(--gut) 30%, transparent);
+  border-left-color: var(--gut);
+  color: var(--gut);
+}
+
+.fehler {
+  background: var(--krit-weich);
+  border-color: color-mix(in srgb, var(--krit) 30%, transparent);
+  border-left-color: var(--krit);
+  color: var(--krit);
+}
+
+.verdeckt {
+  color: var(--tinte-3);
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------- Status */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--pille);
+  font-family: var(--schrift-text);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--flaeche-2);
+  color: var(--tinte-2);
+  border: 0;
+  vertical-align: baseline;
+}
+
+.status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tinte-3);
+  flex: 0 0 auto;
+}
+
+.status--gut {
+  background: var(--gut-weich);
+  color: var(--gut);
+}
+
+.status--gut::before {
+  background: var(--gut);
+}
+
+.status--warn {
+  background: var(--warn-weich);
+  color: var(--warn);
+}
+
+.status--warn::before {
+  background: var(--warn);
+}
+
+.status--krit {
+  background: var(--krit-weich);
+  color: var(--krit);
+}
+
+.status--krit::before {
+  background: var(--krit);
+}
+
+/* --------------------------------------------------------------- Tabelle */
 
 table {
   width: 100%;
-  margin-bottom: 0.5rem;
+  border-collapse: collapse;
+  font-size: var(--grundschrift);
+  margin: 12px 0 18px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--rund);
+  border-spacing: 0;
+  overflow: hidden;
+  box-shadow: var(--schatten);
+}
+
+/*
+ * Spaltenköpfe in **Satzschrift**, nicht in Versalien: eine Kopfzeile aus
+ * Großbuchstaben liest sich wie ein Formular, eine aus Wörtern wie eine Liste.
+ */
+thead th {
+  font-family: var(--schrift-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tinte-3);
+  text-align: left;
+  vertical-align: middle;
+  padding: 11px var(--zeile-x);
+  background: var(--flaeche);
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  position: sticky;
+  top: 60px;
+  z-index: 2;
+}
+
+tbody td {
+  padding: var(--zeile-y) var(--zeile-x);
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  vertical-align: top;
+  text-align: left;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--akzent-weich) 55%, var(--flaeche));
+}
+
+tbody th {
+  padding: var(--zeile-y) var(--zeile-x);
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  text-align: left;
+  font-weight: 600;
+  vertical-align: top;
+}
+
+td code,
+th code {
+  font-size: 11.5px;
+}
+
+/* Zahlen und Nummern laufen in Ziffernbreite. */
+td:has(> code),
+.zahl {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------- Formularelemente */
+
+/* Jede Gruppe ist eine Karte: weiße Fläche, weiche Linie, runde Ecke. */
+fieldset {
+  border: 1px solid var(--linie);
+  border-radius: var(--rund);
+  background: var(--flaeche);
+  margin: 18px 0;
+  padding: 18px 20px 20px;
+  box-shadow: var(--schatten);
+}
+
+/* Die Überschrift der Karte — Text, keine Pille. */
+legend {
+  font-family: var(--schrift-titel);
+  font-weight: 600;
+  font-size: 14.5px;
+  letter-spacing: 0;
+  padding: 0 6px;
+  color: var(--tinte);
+  background: transparent;
+  border: 0;
+}
+
+form {
+  margin: 10px 0;
 }
 
 form.inline {
   display: inline;
 }
 
-fieldset {
-  border: 1px solid var(--border);
-  margin: 0.8rem 0;
-  padding: 0.6rem 0.9rem;
-}
-
-legend {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.5rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 18px;
+  margin: 12px 0;
 }
 
+/* Feldnamen als Wörter, nicht als Versalien — lesbar statt technisch. */
 label.field {
-  display: block;
-  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--schrift-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tinte-2);
 }
 
-label.field input,
-label.field select,
-label.field textarea {
-  width: 100%;
+input,
+select,
+textarea {
+  font-family: var(--schrift-text);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tinte);
+  background: var(--flaeche);
+  border: 1px solid var(--linie-stark);
+  border-radius: var(--rund-klein);
+  padding: 9px 11px;
+  max-width: 100%;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.meldung {
-  border-left: 3px solid #2e7d32;
-  padding: 0.4rem 0.8rem;
-  margin: 0.8rem 0;
-  background: rgba(46, 125, 50, 0.07);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--akzent-hell);
+  box-shadow: 0 0 0 3px var(--akzent-weich);
 }
 
-.fehler {
-  border-left: 3px solid #b71c1c;
-  padding: 0.4rem 0.8rem;
-  margin: 0.8rem 0;
-  background: rgba(183, 28, 28, 0.07);
+textarea {
+  font-family: var(--schrift-zahl);
+  font-size: 12.5px;
+  line-height: 1.6;
+  resize: vertical;
 }
 
-.verdeckt {
-  color: #999;
-  font-style: italic;
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--tinte-3);
 }
 
-.status {
-  font-family: ui-monospace, monospace;
-  font-size: 0.85em;
+input::placeholder,
+textarea::placeholder {
+  color: var(--tinte-3);
+}
+
+button {
+  font-family: var(--schrift-text);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--rund-klein);
+  padding: 8px 14px;
+  cursor: pointer;
+  border: 1px solid var(--linie-stark);
+  background: var(--flaeche);
+  color: var(--tinte);
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+button:hover {
+  background: var(--flaeche-2);
+}
+
+button[type="submit"] {
+  background: var(--akzent);
+  border-color: var(--akzent);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(16, 28, 26, 0.12);
+}
+
+button[type="submit"]:hover {
+  background: var(--akzent-hell);
+  border-color: var(--akzent-hell);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 8px;
   align-items: center;
 }
 
+/* ------------------------------------------------------------- Aufklappen */
+
 details {
-  margin: 0.4rem 0;
+  margin: 12px 0;
+  border: 1px solid var(--linie);
+  border-radius: var(--rund-klein);
+  background: var(--flaeche);
+  padding: 10px 14px;
+}
+
+details[open] {
+  padding-bottom: 12px;
 }
 
 summary {
   cursor: pointer;
-  font-size: 0.9rem;
+  font-family: var(--schrift-titel);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--akzent);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: "▸";
+  font-size: 11px;
+  color: var(--tinte-3);
+}
+
+details[open] > summary::before {
+  content: "▾";
+}
+
+details > *:not(summary) {
+  font-size: 12.5px;
+  color: var(--tinte-2);
+}
+
+details table {
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------- Schmale Schirme */
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  nav.seite {
+    border-right: 0;
+    border-bottom: 1px solid var(--linie);
+    flex-direction: row;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 16px;
+  }
+
+  .nav__gruppe {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .nav__titel,
+  .nav__fuss {
+    display: none;
+  }
+
+  nav.seite a {
+    white-space: nowrap;
+  }
+
+  main {
+    padding: 16px 16px 48px;
+  }
+
+  thead th {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------- Aktionen in der Zeile */
+
+/*
+ * Knöpfe in einer Tabellenzeile sind **Zeilenaktionen**, keine Hauptaktion
+ * der Seite: sie bleiben leise, damit die Daten die Fläche behalten. Die
+ * gefüllte Form ist der einen Handlung vorbehalten, um die es auf der Fläche
+ * geht.
+ */
+td button,
+td button[type='submit'] {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  background: var(--flaeche);
+  border-color: var(--linie-stark);
+  color: var(--tinte-2);
+}
+
+td button:hover,
+td button[type='submit']:hover {
+  background: var(--flaeche-2);
+  border-color: var(--tinte-3);
+  color: var(--tinte);
+}
+
+td form,
+th form {
+  margin: 0;
+  display: inline;
+}
+
+/* Nummern, Beträge und Stunden laufen in Ziffernbreite. */
+td,
+th {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * `span.hint` steht **in** einer Zeile (etwa als Grund, warum ein Übergang
+ * nicht angeboten wird). Als Inline-Element würde der Kasten aus der Zelle
+ * laufen; er bleibt deshalb ein Block, der die Zellenbreite achtet.
+ */
+span.hint {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------- Startseite „Heute" */
+/*
+ * Die einzige Fläche mit eigenen Klassen (siehe `app/heute/page.tsx`): sie
+ * **ist** Gestaltung. Vier Kacheln für die Lage, darunter der Arbeitsvorrat
+ * als Folge von Karten — jede mit einer farbigen Kante, die die Frist zeigt,
+ * und einem Wort, das sagt, warum sie da ist.
+ */
+
+.heute__kopf {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.heute__kopf h1 {
+  margin-bottom: 4px;
+}
+
+.heute__kopf h2 {
+  margin: 0;
+  font-family: var(--schrift-text);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--tinte-3);
+}
+
+.heute__zahl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 20px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+}
+
+.heute__zahl b {
+  font-family: var(--schrift-titel);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--akzent);
+  font-variant-numeric: tabular-nums;
+}
+
+.heute__zahl span {
+  font-size: 11.5px;
+  color: var(--tinte-3);
+  line-height: 1.4;
+}
+
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 24px 0 8px;
+}
+
+.kachel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 20px;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+}
+
+.kachel::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--linie-stark);
+}
+
+.kachel b {
+  font-family: var(--schrift-titel);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kachel strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.kachel .hint {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.kachel--neutral::before {
+  background: var(--akzent);
+}
+
+.kachel--neutral b {
+  color: var(--akzent);
+}
+
+.kachel--gut::before {
+  background: var(--gut);
+}
+
+.kachel--gut b {
+  color: var(--gut);
+}
+
+.kachel--warn::before {
+  background: var(--warn);
+}
+
+.kachel--warn b {
+  color: var(--warn);
+}
+
+.kachel--krit::before {
+  background: var(--krit);
+}
+
+.kachel--krit b {
+  color: var(--krit);
+}
+
+.vorrat {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.posten {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-left: 4px solid var(--linie-stark);
+  border-radius: var(--rund);
+  padding: 15px 18px;
+  box-shadow: var(--schatten);
+}
+
+/* Die Kante trägt die Frist — Farbe gehört dem Zustand. */
+.posten--overdue {
+  border-left-color: var(--krit);
+}
+
+.posten--due {
+  border-left-color: var(--warn);
+}
+
+.posten--ahead {
+  border-left-color: var(--akzent);
+}
+
+.posten__kopf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.posten__titel {
+  font-family: var(--schrift-titel);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--tinte);
+  text-decoration: none;
+}
+
+.posten__titel:hover {
+  color: var(--akzent);
+  text-decoration: underline;
+}
+
+.posten__frist {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tinte-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.posten--overdue .posten__frist {
+  color: var(--krit);
+}
+
+.posten--due .posten__frist {
+  color: var(--warn);
+}
+
+.art {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: var(--pille);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--flaeche-2);
+  color: var(--tinte-2);
+}
+
+.art--decision {
+  background: var(--akzent-weich);
+  color: var(--akzent);
+}
+
+.art--deadline {
+  background: var(--warn-weich);
+  color: var(--warn);
+}
+
+.art--dispute {
+  background: var(--krit-weich);
+  color: var(--krit);
+}
+
+.posten__anliegen {
+  margin: 9px 0 0;
+  font-size: 13px;
+  color: var(--tinte-2);
+  max-width: 104ch;
+}
+
+.posten__hindernis {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  background: var(--krit-weich);
+  border-radius: var(--rund-klein);
+  font-size: 12.5px;
+  color: var(--krit);
+  max-width: 104ch;
+}
+
+.posten__fuss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin: 11px 0 0;
+  font-size: 11.5px;
+  color: var(--tinte-3);
+  max-width: none;
+}
+
+.posten__fuss code {
+  font-size: 10.5px;
+}
+
+.leer {
+  padding: 32px 24px;
+  background: var(--flaeche);
+  border: 1px dashed var(--linie-stark);
+  border-radius: var(--rund);
+  text-align: center;
+  font-size: 13px;
+  color: var(--tinte-3);
+  max-width: none;
+}
+
+/* ------------------------------------------------- Sprungziel (Heute) */
+/*
+ * Ein Posten des Arbeitsvorrats führt auf **den Vorgang**, nicht auf die
+ * Liste (`app/heute/page.tsx` → `anker()` in `lib/worklist/items.ts`). Zwei
+ * Dinge gehören dazu, sonst ist der Sprung unbrauchbar:
+ *
+ *  - Abstand nach oben, weil Kopfzeile und Tabellenkopf kleben — sonst landet
+ *    das Ziel darunter;
+ *  - eine kurze Markierung, damit erkennbar ist, **wo** man gelandet ist.
+ *    Sie verblasst von selbst; ein dauerhafter Rahmen wäre ein Zustand, den
+ *    niemand wieder loswird.
+ */
+:target,
+[data-sprungziel] {
+  /* 60 px Kopfzeile + 42 px klebender Tabellenkopf + Luft. */
+  scroll-margin-top: 108px;
+}
+
+section:target,
+fieldset:target,
+details:target,
+table:target,
+section[data-sprungziel],
+fieldset[data-sprungziel],
+details[data-sprungziel],
+table[data-sprungziel] {
+  outline: 2px solid var(--akzent-hell);
+  outline-offset: 5px;
+  border-radius: var(--rund);
+  animation: sprungziel 3s ease-out forwards;
+}
+
+tr:target td,
+tr:target th,
+tr[data-sprungziel] td,
+tr[data-sprungziel] th {
+  background: var(--akzent-weich);
+  animation: sprungziel-zeile 3s ease-out forwards;
+}
+
+@keyframes sprungziel {
+  0%,
+  55% {
+    outline-color: var(--akzent-hell);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
+@keyframes sprungziel-zeile {
+  0%,
+  55% {
+    background: var(--akzent-weich);
+  }
+  100% {
+    background: transparent;
+  }
 }

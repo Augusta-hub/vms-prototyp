@@ -1,7 +1,7 @@
 /**
  * Der Mailweg — SPEC **3.14** („Zustellweg") und **6.8**.
  *
- * Das System kennt den Weg nicht, es bekommt ihn gesagt. Welcher Betreiber den
+ * Das System kennt den Weg nicht, es bekommt ihn gesagt. Welcher Vendor Manager den
  * Transport leistet, hängt am Hoster (*offene Frage 2*) und steht deshalb
  * nicht im Anwendungscode, sondern in der Umgebung. Eine Zeile mit einem
  * Anbieternamen wäre eine Entscheidung, die dieses Kapitel nicht trifft.

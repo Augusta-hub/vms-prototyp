@@ -284,7 +284,7 @@ export const UEBERGANGSKATALOG: Katalog = {
       adressaten: [],
       ohneNachricht:
         '4.2.3 nennt zur Prüfung die AÜG-Prüfungen und den Doppelvorschlag, der ' +
-        '**nur** beim Betreiber sichtbar ist (2.3, Regel 4) — keine Nachricht.',
+        '**nur** beim Vendor Manager sichtbar ist (2.3, Regel 4) — keine Nachricht.',
       specReference: 'SPEC 4.2.3',
     },
     releaseToCustomer: {
@@ -480,7 +480,7 @@ export const UEBERGANGSKATALOG: Katalog = {
       ereignis: 'ist erstellt',
       adressaten: [],
       ohneNachricht:
-        '4.5.2 nennt zur Anlage keine Nachricht: der Betreiber erstellt die ' +
+        '4.5.2 nennt zur Anlage keine Nachricht: der Vendor Manager erstellt die ' +
         'Aufstellung selbst, und die Parteien erfahren sie mit der Freigabe. ' +
         'Die Variante, in der der Lieferant eine Rechnung einreicht, ist mit ' +
         'dem Umbau ganz entfallen (*Frage 62*) — seine Rechnung schreibt er ' +
@@ -510,7 +510,7 @@ export const UEBERGANGSKATALOG: Katalog = {
       adressaten: [],
       ohneNachricht:
         '4.5.2 nennt bei der Bestätigung den Abschluss der Aufstellung — keine ' +
-        'Nachricht. Der Betreiber sieht sie ohnehin, und eine Übergabe an ein ' +
+        'Nachricht. Der Vendor Manager sieht sie ohnehin, und eine Übergabe an ein ' +
         'Fremdsystem gibt es nicht: die Schnittstellen aus *Frage 7* enden bei ' +
         'der Rechnungsvorschau.',
       specReference: 'SPEC 4.5.2',
@@ -529,7 +529,7 @@ export const UEBERGANGSKATALOG: Katalog = {
 
   /* --- 4.8.1 Organisationsvertrag ---------------------------------- */
   //
-  // Der Vertrag zwischen Betreiber und **einem** anderen Mandanten (3.3).
+  // Der Vertrag zwischen Vendor Manager und **einem** anderen Mandanten (3.3).
   // Adressiert wird deshalb „die Gegenpartei" — und nur sie.
   masterAgreement: {
     create: {
@@ -550,7 +550,7 @@ export const UEBERGANGSKATALOG: Katalog = {
       // **4.0 Regel 10** führt diesen Systemübergang mit „Benachrichtigung an
       // `MA`" — die Tabelle dort ist Teil von Kapitel 4 und genauer als die
       // Spalte „Nebenwirkungen" in 4.8.1, die nur die Wirkung nennt. Der
-      // Betreiber erfährt den Ablauf, weil er das Verfahren führt; die
+      // Vendor Manager erfährt den Ablauf, weil er das Verfahren führt; die
       // Gegenpartei hat ihre Laufzeit selbst vereinbart.
       ereignis: 'ist abgelaufen — keine neue Ausschreibung bzw. Einladung mehr',
       adressaten: [INFO('MA')],
@@ -597,10 +597,10 @@ export const UEBERGANGSKATALOG: Katalog = {
 
   /* --- 4.8.2 Überlassungsvertrag ----------------------------------- */
   //
-  // Der AÜV ist der Vertrag der **beiden Parteien**; der Betreiber führt ihn,
+  // Der AÜV ist der Vertrag der **beiden Parteien**; der Vendor Manager führt ihn,
   // ohne Partei zu sein (1.2). Deshalb adressiert 4.8.2 die Parteien dort, wo
   // sie handeln sollen — bei der Freigabebitte und beim Rückzug —, und den
-  // Betreiber dort, wo er erfahren muss, was ohne ihn geschehen ist.
+  // Vendor Manager dort, wo er erfahren muss, was ohne ihn geschehen ist.
   temporaryWorkAgreement: {
     create: {
       ereignis: 'ist als Entwurf angelegt',
@@ -727,7 +727,7 @@ export const UEBERGANGSKATALOG: Katalog = {
  * Auflösung der Adressaten braucht (3.14, Tabelle der relativen Adressaten).
  */
 export interface Vorgangslage {
-  /** Betreibermandant — `MA` und `MD` wirken dort (2.1). */
+  /** Vendor-Manager-Mandant — `MA` und `MD` wirken dort (2.1). */
   readonly operator: string
   readonly customer?: string | readonly string[] | null
   /**
@@ -766,7 +766,7 @@ export interface Adressat {
 
 /**
  * Die Mandanten, in denen eine Rolle wirkt (2.1). `MA` und `MD` beim
- * Betreiber, `KB`, `KG` und `KE` beim Kunden, `LD` und `LA` beim Lieferanten.
+ * Vendor Manager, `KB`, `KG` und `KE` beim Kunden, `LD` und `LA` beim Lieferanten.
  *
  * Mehrere sind möglich, wo Kapitel 4 mehrere Organisationen adressiert — „`LD`
  * der beteiligten Lieferanten" (4.5.1). Leer heißt **nicht adressierbar**:

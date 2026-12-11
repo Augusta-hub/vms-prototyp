@@ -4,7 +4,7 @@
  *
  * Zwei Objekte in einem Dienst, weil sie zusammengehören: die Preisanlage ist
  * die „Anlage 1" **zum Kundenvertrag** und hat ohne ihn keinen Sinn (3.3).
- * Beide gehören dem Betreibermandanten, beide pflegt `MA` — und beide waren
+ * Beide gehören dem Vendor-Manager-Mandanten, beide pflegt `MA` — und beide waren
  * bis heute die letzten Objekte aus Kapitel 4, die ein Statusmodell hatten,
  * aber keinen Weg, es auszulösen.
  *
@@ -13,7 +13,7 @@
  *  1. **Keine Kettenwirkung** (4.8.1). Der Organisationsvertrag ist
  *     Voraussetzung für das **Entstehen** eines Überlassungsvertrags, nicht
  *     für dessen Fortbestand: einen Vertrag zwischen zwei Dritten beendet der
- *     Betreiber nicht, indem er seinen eigenen beendet. Bestehen bei der
+ *     Vendor Manager nicht, indem er seinen eigenen beendet. Bestehen bei der
  *     Kündigung noch aktive AÜV, ist das ein **Eskalationsanlass**.
  *  2. **Status und Gültigkeit sind zweierlei** (4.8.3). Der Status sagt, ob
  *     die Anlage *vereinbart* ist; `validFrom` sagt, ab welchem
@@ -493,7 +493,7 @@ export async function transitionMasterAgreement(
   const hinweis =
     input.transition === 'terminate' && laufende > 0
       ? ` Zu dieser Gegenpartei bestehen noch ${laufende} aktive Überlassungsvertrag/-verträge — ` +
-        'sie laufen weiter (4.8.1, keine Kettenwirkung). Der Betreiber ist eskaliert worden.'
+        'sie laufen weiter (4.8.1, keine Kettenwirkung). Der Vendor Manager ist eskaliert worden.'
       : ''
   return success(
     `${outcome.label}: ${row.agreementNumber} steht jetzt auf ` +

@@ -5,7 +5,7 @@
 -- optional — datenerhaltend.
 --
 -- **Keine Kettenwirkung:** die Überlassungsverträge der Gegenpartei bleiben
--- unberührt (4.8.1). Der Betreiber beendet keinen Vertrag zwischen zwei
+-- unberührt (4.8.1). Der Vendor Manager beendet keinen Vertrag zwischen zwei
 -- Dritten, indem er seinen eigenen beendet; bestehen noch aktive, ist das
 -- ein Eskalationsanlass.
 

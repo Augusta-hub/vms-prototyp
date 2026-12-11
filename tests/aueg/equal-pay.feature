@@ -50,7 +50,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Fall 2 — Zuordnung vorhanden, Frist nicht angegeben, gesetzliche Regelfrist
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und die Tarifzuordnung der Verleiherseite nennt keine abweichende Equal-Pay-Frist
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
     Dann gilt die gesetzliche Regelfrist von 9 Monaten
     Und das Fristbudget beträgt 273 Tage, nämlich die Kalendertage vom 15.01.2026 bis zum 14.10.2026
     Und die Equal-Pay-Fälligkeit ist der 15.10.2026 als erster Tag mit Equal-Pay-Pflicht
@@ -60,7 +60,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Fall 1 — keine Tarifzuordnung der Verleiherseite, Equal Pay ab dem ersten Tag
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und für den Lieferanten "Rheinpersonal GmbH" ist am Stichtag keine Tarifzuordnung gültig
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
     Dann beträgt die Frist 0 Monate
     Und die Equal-Pay-Fälligkeit ist der 15.01.2026, also der erste Überlassungstag
     Und das Ergebnis der Prüfung P3 ist eine Warnung mit Nennung des fehlenden Verleihertarifs
@@ -71,7 +71,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Fall 3 — tarifliche Frist unterhalb der Regelfrist
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und die Tarifzuordnung der Verleiherseite nennt equalPayDeadlineMonths = 6
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
     Dann gilt die Frist von 6 Monaten
     Und das Fristbudget beträgt 181 Tage, nämlich die Kalendertage vom 15.01.2026 bis zum 14.07.2026
     Und die Equal-Pay-Fälligkeit ist der 15.07.2026
@@ -81,7 +81,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Fall 4 — tarifliche Frist über 9 Monaten mit Branchenzuschlagsschema
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und die Tarifzuordnung der Verleiherseite nennt equalPayDeadlineMonths = 12 und das Branchenzuschlagsschema "Beispielschema B1"
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
     Dann gilt die Frist von 12 Monaten
     Und die Equal-Pay-Fälligkeit ist der 15.01.2027
     Und das Ergebnis der Prüfung P3 ist eine Information
@@ -90,7 +90,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Fall 4 — tarifliche Frist über 15 Monaten wird auf die gesetzliche Obergrenze begrenzt
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und die Tarifzuordnung der Verleiherseite nennt equalPayDeadlineMonths = 18 und das Branchenzuschlagsschema "Beispielschema B1"
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
     Dann wird mit höchstens 15 Monaten gerechnet
     Und das Fristbudget beträgt 455 Tage, nämlich die Kalendertage vom 15.01.2026 bis zum 14.04.2027
     Und die Equal-Pay-Fälligkeit ist der 15.04.2027
@@ -100,7 +100,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Fall 5 — Frist über 9 Monaten ohne Branchenzuschlagsschema ist nicht verwendbar
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und die Tarifzuordnung der Verleiherseite nennt equalPayDeadlineMonths = 12 und kein Branchenzuschlagsschema
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 15.01.2026 rechnet
     Dann wird mit 9 Monaten gerechnet
     Und die Equal-Pay-Fälligkeit ist der 15.10.2026
     Und das Ergebnis der Prüfung P3 ist eine Warnung, die die unzulässige Konfiguration benennt
@@ -437,7 +437,7 @@ Funktionalität: Equal Pay und Equal Treatment
     Angenommen "Tobias Krohn" ist bei "Nordwerk Metall GmbH" seit dem 01.10.2025 überlassen
     Und für den Lieferanten gilt die Regelfrist von 9 Monaten
     Und die Überlassung ist vom 01.04.2026 bis zum 30.06.2026 unterbrochen und wird am 01.07.2026 fortgesetzt
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 01.07.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 01.07.2026 rechnet
     Dann ist die Unterbrechung nicht zählwirksam und die Vorzeiten werden angerechnet
     Und die 182 Überlassungstage vor der Unterbrechung bleiben erhalten
     Und die Equal-Pay-Fälligkeit verschiebt sich um die 91 Lückentage vom 01.07.2026 auf den 30.09.2026
@@ -449,7 +449,7 @@ Funktionalität: Equal Pay und Equal Treatment
     Und für den Lieferanten gilt die Regelfrist von 9 Monaten
     Und Equal Pay war in dieser Kette ab dem 01.03.2026 geschuldet
     Und die Überlassung ist vom 01.04.2026 bis zum 01.07.2026 unterbrochen und wird am 02.07.2026 fortgesetzt
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 02.07.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 02.07.2026 rechnet
     Dann ist die Unterbrechung zählwirksam und eine neue Kette beginnt am 02.07.2026
     Und die Equal-Pay-Fälligkeit ist der 02.04.2027
     Und die Frist beginnt neu, obwohl Equal Pay vor der Unterbrechung schon fällig war
@@ -459,7 +459,7 @@ Funktionalität: Equal Pay und Equal Treatment
     Angenommen "Jana Behrens" war über "Rheinpersonal GmbH" vom 15.01.2026 bis 31.05.2026 bei "Nordwerk Metall GmbH" überlassen
     Und ein neuer Einsatz über "Elbe Zeitarbeit GmbH" beginnt am 01.06.2026 bei demselben Kunden
     Und für "Elbe Zeitarbeit GmbH" ist am Stichtag keine Tarifzuordnung gültig
-    Wenn der Betreiber die Equal-Pay-Fälligkeit zum Stichtag 01.06.2026 rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit zum Stichtag 01.06.2026 rechnet
     Dann läuft die Überlassungskette entleiherbezogen weiter
     Und Equal Pay ist ab dem ersten Tag des neuen Einsatzes, dem 01.06.2026, geschuldet
     Und das Ergebnis der Prüfung P3 ist eine Warnung mit Nennung des fehlenden Verleihertarifs
@@ -482,7 +482,7 @@ Funktionalität: Equal Pay und Equal Treatment
     Angenommen für den Kandidaten "Miriam Falk" bei "Elbe Zeitarbeit GmbH" ist keine bestätigte Personenidentität geführt
     Und über den Kandidatensatz dieses Lieferanten sind 40 Überlassungstage bei "Nordwerk Metall GmbH" bekannt
     Und am Einsatz ist kein Vergleichsentgelt erfasst
-    Wenn der Betreiber die Equal-Pay-Fälligkeit rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit rechnet
     Dann ist die Kette auf einen Lieferanten begrenzt
     Und die Fälligkeit kann dadurch nur zu spät, nie zu früh berechnet werden
     Und das Ergebnis trägt den Vermerk "Zählgrundlage auf einen Lieferanten begrenzt"
@@ -492,7 +492,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Unbestätigter maschineller Identitätsvorschlag zählt für die Frist nicht
     Angenommen der Kandidatensatz "KA-55" ist maschinell mit der Personenidentität "PI-1003" verknüpft, die Verknüpfung ist nicht bestätigt
     Und über die Kandidatensätze dieser Personenidentität sind 300 Überlassungstage bei "Nordwerk Metall GmbH" bekannt
-    Wenn der Betreiber die Equal-Pay-Fälligkeit für einen Einsatz dieses Kandidatensatzes rechnet
+    Wenn der Vendor Manager die Equal-Pay-Fälligkeit für einen Einsatz dieses Kandidatensatzes rechnet
     Dann werden die 300 Tage nicht angerechnet
     Und das Ergebnis trägt die Information, dass ein unbestätigter Identitätsvorschlag vorliegt
 
@@ -501,7 +501,7 @@ Funktionalität: Equal Pay und Equal Treatment
     Angenommen die Bedarfsanfrage nennt die Tätigkeit "Zerspanung Stufe 2"
     Und der Einsatz von "Jana Behrens" nennt die Tätigkeit "Instandhaltung Stufe 3"
     Und für "Instandhaltung Stufe 3" ist am Standort kein Vergleichsentgelt-Eintrag gültig
-    Wenn der Betreiber das Vergleichsentgelt prüft
+    Wenn der Vendor Manager das Vergleichsentgelt prüft
     Dann ist die Tätigkeit des Einsatzes maßgeblich, nicht die der Bedarfsanfrage
     Und das Ergebnis der Prüfung P4 ist eine Warnung mit Nennung von Standort und Tätigkeit
 
@@ -509,7 +509,7 @@ Funktionalität: Equal Pay und Equal Treatment
   Szenario: Standortwechsel innerhalb desselben Kunden wechselt den Vergleichsentgelt-Eintrag
     Angenommen "Jana Behrens" wechselt am 01.07.2026 vom Standort "Werk Süd" zum Standort "Werk Nord" desselben Kunden
     Und für "Werk Nord" ist zur Tätigkeit "Zerspanung Stufe 2" kein Vergleichsentgelt-Eintrag gültig
-    Wenn der Betreiber das Vergleichsentgelt zum Stichtag 01.07.2026 prüft
+    Wenn der Vendor Manager das Vergleichsentgelt zum Stichtag 01.07.2026 prüft
     Dann läuft die Überlassungskette entleiherbezogen weiter
     Und der Vergleichsentgelt-Eintrag wechselt mit dem Standort
     Und das Ergebnis der Prüfung P4 ist eine Warnung an Einkauf und Controlling des Kunden
@@ -526,7 +526,7 @@ Funktionalität: Equal Pay und Equal Treatment
   @p4 @grenzfall
   Szenario: Fehlende Tätigkeitsbeschreibung macht die Prüfung nicht ausführbar
     Angenommen am Einsatz von "Jana Behrens" ist keine Tätigkeitsbeschreibung erfasst
-    Wenn der Betreiber das Vergleichsentgelt prüft
+    Wenn der Vendor Manager das Vergleichsentgelt prüft
     Dann ist die Prüfung P4 nicht ausführbar und wirkt wie ein Treffer
     Und zusätzlich greift die Prüfung P8 aus der Konkretisierungspflicht
 

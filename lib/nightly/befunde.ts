@@ -91,7 +91,7 @@ export interface Nachtbefund {
   readonly adressaten: readonly Rollenkuerzel[]
   /**
    * Die Organisation je Adressat. Eine Rolle wirkt immer in **einem**
-   * Mandanten (2.1): `MD` und `MA` beim Betreiber, `KB`, `KG` und `KE` beim
+   * Mandanten (2.1): `MD` und `MA` beim Vendor Manager, `KB`, `KG` und `KE` beim
    * Kunden, `LD` und `LA` beim Lieferanten. Ohne diese Zuordnung wäre eine
    * Benachrichtigung an „LD" nicht adressierbar, wenn mehrere Lieferanten
    * beteiligt sind.
@@ -148,7 +148,7 @@ const N1_ZUSTAENDE: readonly string[] = ['onboarding', 'active', 'blocked']
 export function befundeN1(
   lieferanten: readonly Lieferantenzeile[],
   stichtag: Date,
-  /** Der Betreibermandant — `MD` und `MA` wirken dort (2.1). */
+  /** Der Vendor-Manager-Mandant — `MD` und `MA` wirken dort (2.1). */
   operatorTenantId: string,
 ): readonly Nachtbefund[] {
   const befunde: Nachtbefund[] = []
@@ -538,8 +538,8 @@ export function befundeJournalNichtEingereicht(
  * Einreichen in den Freigabeschritt kopiert worden.
  *
  * Die Stufenfolge hängt daran: 2.4 führt „Vertretung → `KE` → `MD`", „bei
- * einer Betreiberstufe Vertretung → `MA`". Ohne die Vertretung (Regel 6)
- * bleibt `KE` → `MD` bei einer Kundenstufe und `MA` bei einer Betreiberstufe.
+ * einer Vendor-Manager-Stufe Vertretung → `MA`". Ohne die Vertretung (Regel 6)
+ * bleibt `KE` → `MD` bei einer Kundenstufe und `MA` bei einer Vendor-Manager-Stufe.
  * Trägt die offene Stufe selbst schon eine dieser Rollen, entfällt sie als
  * weitere Stufe — eine Eskalation an sich selbst wäre keine.
  */
@@ -547,8 +547,8 @@ export function befundeJournalNichtEingereicht(
  * Die Stufenfolge zur offenen Freigabestufe (2.4, Zeile „Stundenjournal nicht
  * genehmigt vor Periodenschluss").
  *
- * `MD` und `MA` wirken beim Betreiber (2.1) — eine offene Stufe mit einer
- * dieser Rollen ist eine **Betreiberstufe**, und 2.4 führt dafür `MA` als
+ * `MD` und `MA` wirken beim Vendor Manager (2.1) — eine offene Stufe mit einer
+ * dieser Rollen ist eine **Vendor-Manager-Stufe**, und 2.4 führt dafür `MA` als
  * weitere Stelle. Sonst ist es eine Kundenstufe mit `KE` und danach `MD`.
  */
 function stufenJournalGenehmigung(zustaendig: Rollenkuerzel): readonly Rollenkuerzel[] {
@@ -688,7 +688,7 @@ function arbeitstageSeitFrist(
  *
  * 4.0 schreibt „Erinnerung an `LD`, dann `LA`", und 2.4 führt für diesen Fall
  * **keinen** Eskalationsanlass: es gibt deshalb keine dritte Stufe und keinen
- * Weg zum Betreiber. Eine nicht geöffnete Einladung ist eine Sache des
+ * Weg zum Vendor Manager. Eine nicht geöffnete Einladung ist eine Sache des
  * Lieferanten, solange die Angebotsfrist läuft — läuft sie ab, greift der
  * eigene Anlass „Ausschreibung ohne Angebot" (2.4).
  */
@@ -770,7 +770,7 @@ export interface Einladungslage {
   readonly id: string
   readonly tenderNumber: string
   readonly supplierName: string
-  /** Mandant des Objekts (3.12) — die Einladung gehört dem Betreiber. */
+  /** Mandant des Objekts (3.12) — die Einladung gehört dem Vendor Manager. */
   readonly tenantId: string
   readonly supplierTenantId: string
   readonly customerTenantId: string | null
@@ -909,7 +909,7 @@ export function befundeEinladungOhneKenntnisnahme(
 export interface Vorschlagslage {
   readonly id: string
   readonly submissionNumber: string
-  /** Mandant des Objekts (3.12) — der Profilvorschlag gehört dem Betreiber. */
+  /** Mandant des Objekts (3.12) — der Profilvorschlag gehört dem Vendor Manager. */
   readonly tenantId: string
   readonly customerTenantId: string
   readonly status: string
@@ -929,7 +929,7 @@ export interface Vorschlagslage {
  *
  * Zuständig ist `KB` — er entscheidet über das Profil ([24]) —, danach `KG`
  * und `MD`. Die Meldung nennt den Vorschlag und **nicht** den Kandidaten: der
- * Name gehört nicht in eine Nachricht, die auch der Betreiber liest, solange
+ * Name gehört nicht in eine Nachricht, die auch der Vendor Manager liest, solange
  * 2.3 ihn nicht verlangt.
  */
 export function befundeProfilOhneRueckmeldung(
@@ -976,7 +976,7 @@ export function befundeProfilOhneRueckmeldung(
 export interface Verlaengerungslage {
   readonly id: string
   readonly assignmentNumber: string
-  /** Mandant des Objekts (3.12) — die Verlängerung gehört dem Betreiber. */
+  /** Mandant des Objekts (3.12) — die Verlängerung gehört dem Vendor Manager. */
   readonly tenantId: string
   readonly customerTenantId: string
   readonly status: string

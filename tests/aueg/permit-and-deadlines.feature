@@ -15,7 +15,7 @@
 #   Sperre      - der Uebergang findet nicht statt, der Vorgang bleibt stehen
 #
 # Grenze der Pruefbarkeit (SPEC 5.0): geprueft wird der vom Lieferanten
-# eingestellte und vom Betreiber anerkannte Nachweis, nicht ein Register
+# eingestellte und vom Vendor Manager anerkannte Nachweis, nicht ein Register
 # (offene Frage 7). Was niemand eintraegt, kennt das System nicht.
 #
 # Firmen, Personen, Aktenzeichen und Datumsangaben sind synthetisch.
@@ -47,7 +47,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @p9 @rechenweg
   Szenario: Tagesgenaue Deckung des Prüfzeitraums
     Angenommen für "Rheinpersonal GmbH" soll der Zeitraum vom 01.11.2026 bis 31.12.2026 geprüft werden
-    Wenn der Betreiber die Erlaubnis prüft
+    Wenn der Vendor Manager die Erlaubnis prüft
     Dann ist jeder Tag gedeckt, weil ein anerkannter Erlaubnissatz mit hinterlegter Urkunde ihn umschließt
     Und das Ergebnis der Prüfung P9 ist eine Information
 
@@ -55,7 +55,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   Szenario: Lücke zwischen zwei Erlaubnissätzen ist ein Treffer
     Angenommen für "Rheinpersonal GmbH" ist der Erlaubnissatz "EP-1" bis zum 30.06.2026 gültig
     Und der Nachfolgesatz "EP-2" ist ab dem 02.07.2026 gültig und anerkannt und verweist auf "EP-1" als Vorgänger
-    Wenn der Betreiber den Zeitraum vom 01.06.2026 bis 31.07.2026 prüft
+    Wenn der Vendor Manager den Zeitraum vom 01.06.2026 bis 31.07.2026 prüft
     Dann ist der 01.07.2026 nicht gedeckt
     Und das Ergebnis der Prüfung P9 ist ein Treffer, auch wenn die Lücke nur einen Tag beträgt
     Und der Verweis auf den Vorgänger heilt die Lücke nicht
@@ -63,7 +63,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @p9 @grenzfall
   Szenario: Nicht anerkannte Erlaubnis deckt keinen Tag
     Angenommen "Saale Personal GmbH" hat den Erlaubnissatz "EP-5" mit dem Anerkennungsstatus "submitted" und der Laufzeit vom 01.01.2026 bis 31.12.2026
-    Wenn der Betreiber den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft
+    Wenn der Vendor Manager den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft
     Dann deckt der Satz keinen Tag
     Und das Ergebnis der Prüfung P9 ist ein Treffer
     Und die Meldung an den MSP-Disponenten nennt, dass die Anerkennung aussteht, nicht dass der Nachweis fehlt
@@ -71,14 +71,14 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @p9 @information @grenzfall
   Szenario: Unbefristete Erlaubnis deckt jeden Tag ab dem Beginn
     Angenommen "Elbe Zeitarbeit GmbH" hat den unbefristeten Erlaubnissatz "EP-9" ab dem 01.07.2024 ohne Enddatum
-    Wenn der Betreiber den Zeitraum vom 01.01.2027 bis 31.12.2027 prüft
+    Wenn der Vendor Manager den Zeitraum vom 01.01.2027 bis 31.12.2027 prüft
     Dann ist jeder Tag gedeckt
     Und das Ergebnis der Prüfung P9 ist eine Information
 
   @p9 @grenzfall
   Szenario: Unbefristete Erlaubnis mit Enddatum ist ein Datenfehler
     Angenommen "Elbe Zeitarbeit GmbH" hat den Erlaubnissatz "EP-9" mit der Erlaubnisart "unlimited" und einem Enddatum 31.12.2026
-    Wenn der Betreiber den Zeitraum vom 01.12.2026 bis 31.01.2027 prüft
+    Wenn der Vendor Manager den Zeitraum vom 01.12.2026 bis 31.01.2027 prüft
     Dann rechnet das System mit dem strengeren Wert und behandelt den Satz wie eine befristete Erlaubnis
     Und die Tage ab dem 01.01.2027 sind nicht gedeckt
     Und das Ergebnis der Prüfung P9 ist ein Treffer
@@ -86,14 +86,14 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @p9 @grenzfall
   Szenario: Erlaubnissatz ohne Urkunde deckt nichts
     Angenommen für "Rheinpersonal GmbH" ist am Erlaubnissatz "EP-1" keine Urkunde hinterlegt
-    Wenn der Betreiber den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft
+    Wenn der Vendor Manager den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft
     Dann deckt der Satz keinen Tag
     Und das Ergebnis der Prüfung P9 ist ein Treffer mit Nennung des fehlenden Feldes "documentRef"
 
   @p9 @grenzfall
   Szenario: Befristete Erlaubnis ohne Enddatum deckt nichts
     Angenommen für "Rheinpersonal GmbH" trägt der Erlaubnissatz "EP-1" die Erlaubnisart "fixedTerm" und kein Enddatum
-    Wenn der Betreiber den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft
+    Wenn der Vendor Manager den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft
     Dann ist der Satz ein Datenfehler und deckt keinen Tag
     Und die Meldung geht an den Lieferantenadministrator und den MSP-Disponenten
 
@@ -132,7 +132,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @q04 @p9 @uebersteuerung
   Szenario: Q04 Übersteuerung, weil die Erlaubnis besteht, aber noch nicht anerkannt ist
     Angenommen die Einladung von "Saale Personal GmbH" ist durch die Prüfung P9 gesperrt
-    Und die Erlaubnisurkunde liegt dem Betreiber nachweislich vor, die Anerkennung ist noch nicht vollzogen
+    Und die Erlaubnisurkunde liegt dem Vendor Manager nachweislich vor, die Anerkennung ist noch nicht vollzogen
     Und die Anerkennung ist vor dem Beginn der Angebotsfrist nicht möglich
     Und nach richtiger Datenlage wäre die Einladung zulässig
     Wenn der MSP-Administrator den Übergang mit Pflichtbegründung übersteuert
@@ -245,7 +245,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   Szenario: Q20 Rückwirkend eingestellte Verlängerung wirkt erst ab der Anerkennung
     Angenommen der Einsatzstart am 01.07.2026 wurde durch die Prüfung P9 gesperrt, weil die Erlaubnislücke nicht gedeckt war
     Und am 15.07.2026 wird ein Erlaubnissatz mit Beginn 01.07.2026 eingestellt und anerkannt
-    Wenn der Betreiber die Prüfung P9 erneut rechnet
+    Wenn der Vendor Manager die Prüfung P9 erneut rechnet
     Dann ist die Lücke für alle künftigen Prüfungen geschlossen
     Und der gesperrte Übergang vom 01.07.2026 wird nicht nachträglich wirksam
     Und der Einsatzstart ist erneut auszulösen
@@ -572,7 +572,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
     Angenommen der Lieferantenadministrator hat einen Nachweis eingestellt, der auf "submitted" steht
     Wenn derselbe Lieferantenadministrator den Nachweis anerkennen will
     Dann wird der Übergang zurückgewiesen
-    Und die Anerkennung bleibt die Prüfhandlung des Betreibers
+    Und die Anerkennung bleibt die Prüfhandlung des Vendor Managers
 
   @nachweisfluss @information @grenzfall
   Szenario: Anerkennung eines sperrenden Nachweises ohne Enddatum
@@ -585,7 +585,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @nachweisfluss @grenzfall
   Szenario: Anerkannter Nachweis ohne Datei deckt nichts
     Angenommen ein Erlaubnissatz verweist auf ein Dokument ohne hinterlegte Datei
-    Wenn der Betreiber die Prüfung P9 rechnet
+    Wenn der Vendor Manager die Prüfung P9 rechnet
     Dann ist der Satz ein Datenfehler und deckt keinen Tag
     Und das Ergebnis nennt das fehlende Feld "fileRef"
 
@@ -677,7 +677,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   Szenario: Ein Nachweis eines anderen Kandidatensatzes deckt nicht mit
     Angenommen "Miriam Falk" ist als Kandidat bei "Rheinpersonal GmbH" und bei "Elbe Zeitarbeit GmbH" geführt und beide Sätze sind derselben bestätigten Personenidentität zugeordnet
     Und die Arbeitserlaubnis ist nur am Kandidatensatz bei "Rheinpersonal GmbH" eingestellt
-    Wenn der Betreiber die Pflichtnachweise für einen Einsatz über "Elbe Zeitarbeit GmbH" prüft
+    Wenn der Vendor Manager die Pflichtnachweise für einen Einsatz über "Elbe Zeitarbeit GmbH" prüft
     Dann deckt der Nachweis des anderen Kandidatensatzes nicht mit
     Und das Ergebnis der Prüfung P10 ist am Einsatzstart eine Sperre
     Und der Nachweis gehört dem Verleiher, der ihn eingestellt hat
@@ -685,7 +685,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @p9 @grenzfall
   Szenario: Unterbrechung verkürzt nur den Prüfzeitraum
     Angenommen ein Einsatz über "Rheinpersonal GmbH" ist vom 01.04.2026 bis 30.06.2026 unterbrochen
-    Wenn der Betreiber die Erlaubnis für den Einsatzzeitraum prüft
+    Wenn der Vendor Manager die Erlaubnis für den Einsatzzeitraum prüft
     Dann entfallen die Unterbrechungstage aus dem Prüfzeitraum, weil an ihnen keine Überlassung stattfindet
     Und die Drei-Monats-Regel der Überlassungskette ist für die Prüfungen P9 und P10 ohne Belang
 
@@ -720,7 +720,7 @@ Funktionalität: AÜG-Erlaubnis, Pflichtnachweise und Fristen
   @protokoll
   Szenario: Jedes Prüfergebnis bleibt erhalten
     Angenommen zu einem Einsatz sind die Prüfungen P1, P4, P9 und P10 mit dem Ergebnis Information gelaufen
-    Wenn der Betreiber die Prüfhistorie des Einsatzes auswertet
+    Wenn der Vendor Manager die Prüfhistorie des Einsatzes auswertet
     Dann sind auch die Ergebnisse erhalten, die nichts bewirkt haben
     Und jeder Protokolleintrag nennt die Prüfung und das Ergebnis
     Und Nachweise bleiben mit Gültigkeitszeitraum und Anerkennungsvermerk erhalten, auch nach Ablauf

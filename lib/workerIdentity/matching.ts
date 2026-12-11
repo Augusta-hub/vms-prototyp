@@ -7,7 +7,7 @@
  *
  *  1. **Der Abgleich schlägt vor, er verknüpft nicht selbst.** Dieses Modul
  *     gibt Vorschläge zurück und schreibt nichts. Jede Verknüpfung bestätigt
- *     eine Person beim Betreiber (`confirmedAt`, `confirmedBy`); ein
+ *     eine Person beim Vendor Manager (`confirmedAt`, `confirmedBy`); ein
  *     maschineller Treffer allein löst keine AÜG-Prüfung aus (4.2.3,
  *     „Grundlage von P1 und P6").
  *  2. **Der Merkmalssatz ist abschließend:** Name, Geburtsdatum, Geburtsort.
@@ -18,12 +18,12 @@
  *     und 5.3 sowie die Erkennung von Doppelvorschlägen (2.3, Regel 4). Keine
  *     Nutzung für Auswertungen, Bewertungen oder Lieferantenvergleiche.
  *  4. **Kunden und Lieferanten sehen das Ergebnis nicht** ([43]). Dieses Modul
- *     wird deshalb nur aus dem Betreiberteil der Dienste aufgerufen; die
+ *     wird deshalb nur aus dem Vendor-Manager-Teil der Dienste aufgerufen; die
  *     Prüffunktion verweigert die Zeile allen anderen Rollen.
  *
  * **Kein unscharfer Abgleich.** Verglichen wird nach Normalisierung
  * (Leerraum, Groß- und Kleinschreibung) auf **Gleichheit**. Eine
- * Ähnlichkeitsrechnung würde Treffer erzeugen, die eine Person beim Betreiber
+ * Ähnlichkeitsrechnung würde Treffer erzeugen, die eine Person beim Vendor Manager
  * nicht nachprüfen kann — und ein unbestätigter Treffer hat nach 3.6 ohnehin
  * keine Wirkung. Namensabweichungen sind damit bewusst kein Treffer, sondern
  * ein Fall für die manuelle Zusammenführung.
@@ -54,7 +54,7 @@ export type MatchStrength = 'allAttributes' | 'withoutPlaceOfBirth'
 
 /**
  * Ein **Vorschlag**, nicht eine Verknüpfung. `basis` ist der Satz, den die
- * bestätigende Person beim Betreiber vor sich hat (`proposalBasis`, 3.6).
+ * bestätigende Person beim Vendor Manager vor sich hat (`proposalBasis`, 3.6).
  */
 export interface MatchProposal {
   readonly candidateId: string
@@ -117,7 +117,7 @@ export function compareAttributes(
  * Verglichen wird nur **lieferantenübergreifend**: 3.6 begründet das Objekt mit
  * Kandidatensätzen „verschiedener Lieferanten". Zwei Sätze desselben
  * Lieferanten sind eine Doppelerfassung in **seinen** Daten und keine Frage der
- * Personenidentität — der Betreiber würde sie sonst für ihn bereinigen und
+ * Personenidentität — der Vendor Manager würde sie sonst für ihn bereinigen und
  * dabei Daten zusammenführen, die er nicht pflegt.
  */
 export function proposalsFor(

@@ -13,7 +13,7 @@
  * Nicht vorhanden sind — und damit nicht ausdrückbar:
  *
  *  - `requested` → `effective`: ohne kundenseitige Genehmigung wird keine
- *    Verlängerung wirksam. Der Betreiber ersetzt die Entscheidung nicht (2.4,
+ *    Verlängerung wirksam. Der Vendor Manager ersetzt die Entscheidung nicht (2.4,
  *    Regel 3) — und die Verlängerung ist **immer** genehmigungspflichtig,
  *    unabhängig davon, wer sie beantragt (4.3.1, Zuweisung der Genehmigung).
  *  - `approved` → `rejected`: eine genehmigte, aber nicht gewollte Verlängerung

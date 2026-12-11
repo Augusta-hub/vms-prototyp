@@ -5,7 +5,7 @@
  * Ein Arbeitstag ist Montag bis Freitag ohne gesetzlichen Feiertag des
  * maßgeblichen **Einsatzorts**. Maßgeblich ist der Standort des **Vorgangs**
  * (3.1): der Vorgang hat einen Einsatzort, und der ist für alle Beteiligten
- * derselbe — nicht der Sitz des Lieferanten und nicht der des Betreibers.
+ * derselbe — nicht der Sitz des Lieferanten und nicht der des Vendor Managers.
  * Fehlt das Bundesland, gelten **nur** die bundeseinheitlichen Feiertage.
  *
  * **Der Ort ist mehr als das Land** (Entscheidung zu *Frage 59*). Drei

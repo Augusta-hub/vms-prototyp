@@ -3,13 +3,13 @@
  * (Statusmodell).
  *
  * Der AÜV ist der Vertrag, aus dem überlassen wird: zwischen **einem**
- * Entleiher und **einem** Verleiher, § 12 AÜG. Der Betreiber ist dort
+ * Entleiher und **einem** Verleiher, § 12 AÜG. Der Vendor Manager ist dort
  * **nicht Partei** — er organisiert das Verfahren (1.2). Daraus folgt die
  * Aufgabenteilung, die dieser Dienst abbildet und die Fußnote [49] trägt:
  *
  *  - **Anlegen, ändern, zur Freigabe geben, zurückziehen und kündigen**: `MA`.
  *  - **Freigeben**: `KE` für den Entleiher, `LD`/`LA` für den Verleiher — und
- *    sonst niemand. Auch nicht der Betreiber „im Auftrag".
+ *    sonst niemand. Auch nicht der Vendor Manager „im Auftrag".
  *
  * **Die Freigabe ist ein Vorgang, den jede Partei einmal ausführt.** Den
  * Statuswechsel löst die **zweite** aus (4.8.2). Die erste schreibt nur ihren
@@ -131,7 +131,7 @@ export interface TemporaryWorkAgreementView {
   }[]
   /**
    * Was der Freigabebitte heute entgegensteht — in der Sprache der
-   * Spezifikation. Benannt und nicht verschwiegen: der Betreiber soll sehen,
+   * Spezifikation. Benannt und nicht verschwiegen: der Vendor Manager soll sehen,
    * **was** fehlt, nicht nur, dass ein Knopf fehlt (dieselbe Linie wie 5.4.6
    * und der Lieferantenstatus).
    */
@@ -575,7 +575,7 @@ export interface TransitionInput {
   >
   readonly withdrawalReason?: string | null
   readonly terminationReason?: string | null
-  /** Welche **Partei** gekündigt hat (3.3) — der Betreiber kündigt nicht. */
+  /** Welche **Partei** gekündigt hat (3.3) — der Vendor Manager kündigt nicht. */
   readonly terminationRequestedBy?: 'customer' | 'supplier' | null
 }
 
@@ -691,7 +691,7 @@ export async function transitionTemporaryWorkAgreement(
       : input.transition === 'terminate' && laufendeEinsaetze > 0
         ? ` Zu diesem Paar bestehen noch ${laufendeEinsaetze} laufende(r) Einsatz/Einsätze — ` +
           'sie laufen weiter (4.8.2, keine Kettenwirkung), und K1 führt sie ab jetzt als ' +
-          'Befund (5.3.3). Der Betreiber ist eskaliert worden.'
+          'Befund (5.3.3). Der Vendor Manager ist eskaliert worden.'
         : ''
   return success(
     `${outcome.label}: ${row.agreementNumber} steht jetzt auf ` +
@@ -721,7 +721,7 @@ async function releaseAgreement(
         : null
   if (seite === null) {
     return failure(
-      'Freigeben kann nur eine **Vertragspartei** (4.8.2, [49]) — der Betreiber nicht, auch ' +
+      'Freigeben kann nur eine **Vertragspartei** (4.8.2, [49]) — der Vendor Manager nicht, auch ' +
         'nicht im Auftrag. Es ist ihr Vertrag.',
       'SPEC 4.8.2, inRelease → active',
     )
@@ -849,7 +849,7 @@ async function releaseAgreement(
       await tx.document.create({
         data: {
           // Der Mandant folgt dem Bezugsobjekt (3.10): der Vertrag wird vom
-          // Betreiber geführt, auch wenn er nicht Partei ist (3.3).
+          // Vendor Manager geführt, auch wenn er nicht Partei ist (3.3).
           tenantId: row.tenantId,
           documentNumber: nummer,
           documentCategory: 'agreementDocument',
@@ -866,7 +866,7 @@ async function releaseAgreement(
           uploadedAt: evaluationDate,
           uploadedById: identity.user.id,
           // **`submitted`**, nicht `accepted`: die Anerkennung ist die Handlung
-          // des Betreibers ([34], 5.4.3), und ein System erkennt sein eigenes
+          // des Vendor Managers ([34], 5.4.3), und ein System erkennt sein eigenes
           // Schriftstück nicht an. Für die Textform ist das ohne Belang —
           // § 126b BGB verlangt eine dauerhafte Wiedergabe, keine Prüfung durch
           // einen Dritten —, und der Katalog in 5.4.4 gibt `agreementDocument`
@@ -1210,7 +1210,7 @@ function urkundentext(
     '1. Vertragsparteien',
     zeile('   Entleiher', `${row.customer.legalName} (${row.customer.customerNumber})`),
     zeile('   Verleiher', `${row.supplier.legalName} (${row.supplier.supplierNumber})`),
-    '   Der Betreiber des Vermittlungsverfahrens ist nicht Vertragspartei',
+    '   Der Vendor Manager des Vermittlungsverfahrens ist nicht Vertragspartei',
     '   und überlässt nicht selbst (§ 1 Abs. 1 Satz 3 AÜG).',
     '',
     '2. Laufzeit',

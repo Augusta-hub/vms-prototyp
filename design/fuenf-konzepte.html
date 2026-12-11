@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fünf Konzepte für die Startseite — VMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   Fünf Konzepte für die Startseite.
+
+   Nicht fünf Anstriche: fünf verschiedene **Ordnungsprinzipien**. Jedes
+   beantwortet die Fragen der drei Rollen anders, zeigt anderes zuerst und
+   verschweigt anderes. Das Aussehen ist bei allen fünf absichtlich
+   dasselbe — sonst verwechselt man den Unterschied im Aufbau mit einem
+   Unterschied in der Farbe.
+
+   Eigenentwicklung auf Grundlage von SPEC.md. Kein fremdes Markup, kein
+   fremder Code, kein fremder Text. Alle Namen, Zahlen und Vorgänge sind
+   erfunden. Zeichensatz selbst gezeichnet.
+   ========================================================================== */
+
+:root {
+  --papier: #f6f8f8; --flaeche: #fff; --mulde: #eef2f1; --mulde-2: #e4eae8;
+  --linie: #e5eae9; --linie-stark: #ccd6d3;
+  --tinte: #0d1413; --tinte-2: #566360; --tinte-3: #7e8c89;
+  --akzent: #0b5d66; --akzent-hell: #0f7d88; --akzent-weich: #e6f1f2; --akzent-rand: #bfdcdf;
+  --gut: #15624a; --gut-weich: #e4f1ea;
+  --warn: #8a5207; --warn-weich: #fbf0db;
+  --krit: #97301f; --krit-weich: #fdeae5;
+  --radius: 12px; --radius-klein: 8px; --radius-gross: 16px;
+  --hebung: 0 1px 2px rgba(13,32,30,.05);
+  --hebung-2: 0 2px 5px rgba(13,32,30,.06), 0 14px 30px -20px rgba(13,32,30,.3);
+  --text: "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papier); color: var(--tinte); font-family: var(--text); font-size: 15px; line-height: 1.6; font-feature-settings: "cv01","cv02","ss03"; -webkit-font-smoothing: antialiased; }
+
+/* -------------------------------------------------------- Dokumentrahmen */
+
+.blatt { max-width: 1300px; margin: 0 auto; padding: 52px 26px 90px; }
+h1 { font-size: 34px; line-height: 1.14; letter-spacing: -.025em; margin: 0 0 10px; font-weight: 600; }
+.unter { color: var(--tinte-2); max-width: 74ch; margin: 0 0 8px; }
+.marker { font-family: var(--mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--tinte-3); }
+h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; color: var(--tinte-3); margin: 56px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--linie); }
+.doc p { max-width: 80ch; color: var(--tinte-2); }
+.doc p strong { color: var(--tinte); font-weight: 600; }
+.doc code { font-family: var(--mono); font-size: .88em; background: var(--mulde); padding: 1px 5px; border-radius: 4px; }
+footer { margin-top: 62px; padding-top: 18px; border-top: 1px solid var(--linie); color: var(--tinte-3); font-size: 12.5px; }
+
+.schalter { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin: 0 0 8px; }
+.gruppe { display: flex; align-items: center; gap: 8px; }
+.gruppe > span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-3); font-weight: 600; }
+.segment { display: inline-flex; background: var(--mulde); border-radius: var(--radius-klein); padding: 3px; gap: 2px; }
+.segment button { font: inherit; font-size: 12.5px; font-weight: 500; border: 0; background: transparent; color: var(--tinte-2); padding: 5px 11px; border-radius: 5px; cursor: pointer; transition: all .13s ease; }
+.segment button:hover { color: var(--tinte); }
+.segment button[aria-pressed="true"] { background: var(--flaeche); color: var(--tinte); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.frageleiste { margin: 0 0 16px; font-size: 13px; color: var(--tinte-2); }
+.frageleiste b { color: var(--tinte); font-weight: 600; }
+
+/* ------------------------------------------------------------------ Hülle */
+
+.hülle { border: 1px solid var(--linie); border-radius: var(--radius-gross); background: var(--papier); box-shadow: 0 2px 6px rgba(13,32,30,.06), 0 20px 46px -30px rgba(13,32,30,.4); overflow: hidden; }
+.fensterleiste { display: flex; align-items: center; gap: 7px; padding: 10px 15px; background: var(--flaeche); border-bottom: 1px solid var(--linie); }
+.fensterleiste i { width: 9px; height: 9px; border-radius: 99px; background: var(--mulde-2); }
+.fensterleiste small { margin-left: 10px; font-family: var(--mono); font-size: 11px; color: var(--tinte-3); }
+.app { display: grid; grid-template-columns: 222px 1fr; min-height: 740px; font-size: 13.5px; line-height: 1.5; }
+
+.seite { background: var(--flaeche); border-right: 1px solid var(--linie); padding: 13px 9px; display: flex; flex-direction: column; }
+.marke { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; }
+.marke .zeichen { width: 28px; height: 28px; border-radius: 9px; flex: none; background: linear-gradient(145deg, var(--akzent-hell), var(--akzent)); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.marke b { font-size: 13.5px; font-weight: 600; }
+.marke em { display: block; font-style: normal; font-size: 11px; color: var(--tinte-3); }
+.navgruppe { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tinte-3); font-weight: 600; padding: 13px 10px 5px; }
+.seite a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--radius-klein); color: var(--tinte-2); text-decoration: none; font-weight: 500; }
+.seite a svg { width: 16px; height: 16px; flex: none; opacity: .7; }
+.seite a:hover { background: var(--mulde); color: var(--tinte); }
+.seite a.auf { background: var(--akzent-weich); color: var(--akzent); font-weight: 600; }
+.seite a.auf svg { opacity: 1; }
+.seite a .zahl { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--tinte-3); background: var(--mulde); padding: 1px 6px; border-radius: 99px; }
+.seite a.auf .zahl { background: transparent; }
+.seitenfuss { margin-top: auto; padding: 10px 7px 2px; border-top: 1px solid var(--linie); }
+.ich { display: flex; align-items: center; gap: 9px; padding: 5px 2px; }
+.ich b { font-size: 12.5px; font-weight: 600; display: block; }
+.ich em { font-style: normal; font-size: 11px; color: var(--tinte-3); display: block; }
+
+.oben { display: flex; align-items: center; gap: 11px; padding: 9px 20px; background: var(--flaeche); border-bottom: 1px solid var(--linie); position: sticky; top: 0; z-index: 5; }
+.suche { flex: 1; max-width: 360px; display: flex; align-items: center; gap: 8px; background: var(--mulde); border-radius: var(--radius-klein); padding: 6px 10px; color: var(--tinte-3); font-size: 12.5px; }
+.suche svg { width: 14px; height: 14px; }
+.suche kbd { margin-left: auto; font-family: var(--mono); font-size: 10px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 4px; padding: 1px 5px; }
+.mandant { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--linie-stark); border-radius: 99px; padding: 4px 11px; font-size: 12.5px; font-weight: 500; background: var(--flaeche); }
+.mandant svg { width: 12px; height: 12px; opacity: .6; }
+.obenrechts { margin-left: auto; display: flex; gap: 5px; }
+.rund { width: 30px; height: 30px; border-radius: var(--radius-klein); display: grid; place-items: center; color: var(--tinte-2); position: relative; }
+.rund svg { width: 16px; height: 16px; }
+.rund .punkt { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 99px; background: var(--krit); border: 1.5px solid var(--flaeche); }
+
+.flaeche { padding: 22px 20px 34px; overflow: hidden; }
+.kopfzeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.kopfzeile h3 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.022em; }
+.kopfzeile p { margin: 3px 0 0; color: var(--tinte-3); font-size: 12.5px; }
+.knopf { display: inline-flex; align-items: center; gap: 7px; flex: none; background: var(--akzent); color: #fff; border: 0; border-radius: var(--radius-klein); padding: 8px 14px; font: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+.knopf.still { background: var(--flaeche); color: var(--tinte-2); border: 1px solid var(--linie-stark); }
+.knopf svg { width: 14px; height: 14px; }
+
+.abschnitt { display: flex; align-items: center; gap: 10px; margin: 0 0 11px; }
+.abschnitt h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.abschnitt em { font-style: normal; font-size: 11.5px; color: var(--tinte-3); }
+.abschnitt .strich { flex: 1; height: 1px; background: var(--linie); }
+.abschnitt .anzahl { font-family: var(--mono); font-size: 11px; color: var(--tinte-3); background: var(--mulde); padding: 1px 7px; border-radius: 99px; }
+
+.chip { flex: none; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: var(--mulde); color: var(--tinte-2); border: 1px solid transparent; white-space: nowrap; }
+.chip.e { background: var(--akzent-weich); color: var(--akzent); border-color: var(--akzent-rand); }
+.chip.h { background: var(--krit-weich); color: var(--krit); }
+.kopf { width: 26px; height: 26px; flex: none; border-radius: 99px; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; }
+.kopf.gross { width: 34px; height: 34px; font-size: 12.5px; }
+.kopf.klein { width: 18px; height: 18px; font-size: 8.5px; }
+.balken { height: 3px; border-radius: 99px; background: var(--mulde-2); overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 99px; background: var(--tinte-3); }
+.balken.k i { background: var(--krit); } .balken.w i { background: var(--warn); }
+.tonk { color: var(--krit); } .tonw { color: var(--warn); } .tong { color: var(--gut); }
+
+/* ======================================== Konzept 1 — Posteingang */
+
+.eingang { display: grid; grid-template-columns: 296px 1fr; border: 1px solid var(--linie); border-radius: var(--radius); background: var(--flaeche); overflow: hidden; min-height: 520px; }
+.eingangsliste { border-right: 1px solid var(--linie); background: var(--mulde); overflow: auto; }
+.eingangsliste .trenner { padding: 9px 14px 5px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--tinte-3); }
+.eingangsliste .trenner.k { color: var(--krit); }
+.eingangsliste .trenner.w { color: var(--warn); }
+.zeile { display: block; padding: 10px 14px; border-left: 2.5px solid transparent; cursor: pointer; border-bottom: 1px solid var(--linie); }
+.zeile:hover { background: #fff8; }
+.zeile.gewaehlt { background: var(--flaeche); border-left-color: var(--akzent); }
+.zeile.k { border-left-color: var(--krit); }
+.zeile.gewaehlt.k { border-left-color: var(--krit); }
+.zeile .obenz { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; }
+.zeile .frist { margin-left: auto; font-size: 10.5px; font-family: var(--mono); color: var(--tinte-3); white-space: nowrap; }
+.zeile .frist.k { color: var(--krit); } .zeile .frist.w { color: var(--warn); }
+.zeile b { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zeile em { font-style: normal; font-size: 11.5px; color: var(--tinte-3); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.beleg { padding: 22px 26px 24px; display: flex; flex-direction: column; }
+.beleg .lagezeile { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.beleg h4 { margin: 0 0 4px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.beleg .unterzeile { color: var(--tinte-3); font-size: 12.5px; margin: 0 0 18px; }
+.beleg .satz { font-size: 14px; color: var(--tinte-2); margin: 0 0 16px; max-width: 62ch; }
+.beleg .hindernis { background: var(--krit-weich); color: var(--krit); border-radius: var(--radius-klein); padding: 10px 13px; font-size: 12.5px; margin: 0 0 18px; max-width: 62ch; }
+.felder { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1px; background: var(--linie); border: 1px solid var(--linie); border-radius: var(--radius-klein); overflow: hidden; max-width: 62ch; margin-bottom: 20px; }
+.felder div { background: var(--flaeche); padding: 9px 12px; }
+.felder b { display: block; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--tinte-3); font-weight: 600; }
+.felder span { font-size: 12.5px; }
+.taten { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--linie); align-items: center; }
+.taten .tastenhinweis { margin-left: auto; font-size: 11.5px; color: var(--tinte-3); }
+.taten kbd { font-family: var(--mono); font-size: 10px; background: var(--mulde); border: 1px solid var(--linie); border-radius: 4px; padding: 1px 5px; }
+
+/* ======================================== Konzept 2 — Bestand */
+
+.band { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 20px; }
+.kennzahl { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 14px 15px 13px; box-shadow: var(--hebung); cursor: pointer; transition: box-shadow .14s ease, transform .14s ease; }
+.kennzahl:hover { box-shadow: var(--hebung-2); transform: translateY(-1px); }
+.kennzahl .zeichen { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--mulde); color: var(--tinte-2); margin-bottom: 10px; }
+.kennzahl .zeichen svg { width: 14px; height: 14px; }
+.kennzahl.w .zeichen { background: var(--warn-weich); color: var(--warn); }
+.kennzahl.k .zeichen { background: var(--krit-weich); color: var(--krit); }
+.kennzahl u { display: block; text-decoration: none; font-size: 30px; font-weight: 600; letter-spacing: -.035em; line-height: 1.04; font-variant-numeric: tabular-nums; }
+.kennzahl s { display: block; text-decoration: none; font-weight: 600; font-size: 12.5px; margin-top: 2px; }
+.kennzahl i { display: block; font-style: normal; font-size: 11.5px; color: var(--tinte-3); }
+.kennzahl ol { list-style: none; margin: 11px 0 0; padding: 11px 0 0; border-top: 1px solid var(--linie); font-size: 11.5px; color: var(--tinte-2); }
+.kennzahl ol li { display: flex; gap: 8px; padding: 2px 0; }
+.kennzahl ol li span { margin-left: auto; color: var(--tinte-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spalten { display: grid; grid-template-columns: minmax(0,1fr) 290px; gap: 20px; align-items: start; }
+
+.posten { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 11px 15px; margin-bottom: 7px; position: relative; overflow: hidden; cursor: pointer; box-shadow: var(--hebung); }
+.posten::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2.5px; background: transparent; }
+.posten.k::before { background: var(--krit); }
+.posten.w::before { background: var(--warn); }
+.posten:hover { box-shadow: var(--hebung-2); }
+.postenkopf { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.posten .titel { font-weight: 600; font-size: 13.5px; }
+.posten p { grid-column: 1; margin: 0; color: var(--tinte-2); font-size: 12.5px; }
+.fuss { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 11.5px; color: var(--tinte-3); }
+.fuss span { display: inline-flex; align-items: center; gap: 6px; }
+.fuss span + span::before { content: ""; width: 3px; height: 3px; border-radius: 99px; background: var(--linie-stark); }
+.fuss code { font-family: var(--mono); font-size: 10.5px; }
+.rechts { grid-column: 2; grid-row: 1 / span 3; align-self: center; text-align: right; }
+.rechts b { display: block; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rechts em { font-style: normal; font-size: 11px; color: var(--tinte-3); }
+.rechts .balken { width: 74px; margin: 5px 0 0 auto; }
+
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); box-shadow: var(--hebung); margin-bottom: 14px; }
+.kartekopf { display: flex; align-items: center; gap: 8px; padding: 12px 14px 9px; }
+.kartekopf h5 { margin: 0; font-size: 12.5px; font-weight: 600; }
+.kartekopf a { margin-left: auto; font-size: 11.5px; color: var(--akzent); text-decoration: none; font-weight: 500; }
+.leute { list-style: none; margin: 0; padding: 0 6px 8px; }
+.leute li { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: var(--radius-klein); }
+.leute li:hover { background: var(--mulde); }
+.leute b { font-size: 12.5px; font-weight: 600; display: block; line-height: 1.3; }
+.leute em { font-style: normal; font-size: 11px; color: var(--tinte-3); display: block; }
+.leute .bis { margin-left: auto; text-align: right; font-size: 11px; color: var(--tinte-3); font-variant-numeric: tabular-nums; }
+.leute .bis.w { color: var(--warn); font-weight: 600; }
+
+/* ======================================== Konzept 3 — Prozesskette */
+
+.kette { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; margin-bottom: 22px; }
+.bahn { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 11px 11px 12px; display: flex; flex-direction: column; min-height: 230px; }
+.bahn > h5 { margin: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; color: var(--tinte-3); }
+.bahn .anz { font-size: 25px; font-weight: 600; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.bahn .durchsatz { font-size: 11px; color: var(--tinte-3); margin-bottom: 9px; }
+.bahn .stau { background: var(--mulde); border-radius: var(--radius-klein); padding: 7px 9px; margin-bottom: 6px; cursor: pointer; border-left: 2.5px solid var(--linie-stark); }
+.bahn .stau:hover { background: var(--mulde-2); }
+.bahn .stau.k { background: var(--krit-weich); border-left-color: var(--krit); }
+.bahn .stau.w { background: var(--warn-weich); border-left-color: var(--warn); }
+.bahn .stau b { display: block; font-size: 11.5px; font-weight: 600; line-height: 1.3; }
+.bahn .stau em { font-style: normal; font-size: 10.5px; color: var(--tinte-3); }
+.bahn .stau.k em { color: var(--krit); } .bahn .stau.w em { color: var(--warn); }
+.bahn .ruhe { margin-top: auto; font-size: 11px; color: var(--tinte-3); text-align: center; padding: 10px 0 4px; }
+.bahn { position: relative; }
+.bahn + .bahn::before {
+  content: ""; position: absolute; left: -9px; top: 46px; width: 7px; height: 7px;
+  border-top: 1.6px solid var(--linie-stark); border-right: 1.6px solid var(--linie-stark);
+  transform: rotate(45deg); background: var(--papier);
+}
+
+/* ======================================== Konzept 4 — Partner */
+
+.partner { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.partnerkarte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 15px 16px 14px; box-shadow: var(--hebung); cursor: pointer; }
+.partnerkarte:hover { box-shadow: var(--hebung-2); }
+.pkopf { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; }
+.pkopf b { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: -.012em; }
+.pkopf em { font-style: normal; font-size: 11.5px; color: var(--tinte-3); }
+.pkopf .lage { margin-left: auto; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--gut-weich); color: var(--gut); white-space: nowrap; }
+.pkopf .lage.w { background: var(--warn-weich); color: var(--warn); }
+.pkopf .lage.k { background: var(--krit-weich); color: var(--krit); }
+.werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--linie); border: 1px solid var(--linie); border-radius: var(--radius-klein); overflow: hidden; margin-bottom: 12px; }
+.werte div { background: var(--flaeche); padding: 8px 10px; }
+.werte u { display: block; text-decoration: none; font-size: 18px; font-weight: 600; letter-spacing: -.025em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.werte u.w { color: var(--warn); } .werte u.k { color: var(--krit); }
+.werte span { font-size: 10.5px; color: var(--tinte-3); }
+.punkte { list-style: none; margin: 0; padding: 0; }
+.punkte li { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 12px; color: var(--tinte-2); border-top: 1px solid var(--linie); }
+.punkte li:first-child { border-top: 0; }
+.punkte li .pz { width: 5px; height: 5px; border-radius: 99px; background: var(--linie-stark); flex: none; transform: translateY(-2px); }
+.punkte li.k .pz { background: var(--krit); } .punkte li.w .pz { background: var(--warn); }
+.punkte li span:not(.pz) { margin-left: auto; color: var(--tinte-3); font-size: 11px; white-space: nowrap; padding-left: 10px; }
+.pleer { font-size: 12px; color: var(--tinte-3); padding: 6px 0 2px; }
+
+/* ======================================== Konzept 5 — Zeitachse */
+
+.ribbon { display: flex; gap: 3px; align-items: flex-end; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 12px 14px 10px; margin-bottom: 18px; }
+.ribbon .rw { flex: 1; text-align: center; }
+.ribbon .rsaeule { height: 44px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.ribbon .rsaeule i { display: block; width: 16px; margin: 0 auto; border-radius: 2px; background: var(--mulde-2); height: 6px; }
+.ribbon .rsaeule i.leer { height: 2px; background: var(--linie); }
+.ribbon .rsaeule i.k { background: var(--krit); } .ribbon .rsaeule i.w { background: var(--warn); } .ribbon .rsaeule i.a { background: var(--akzent); }
+.ribbon .rb { font-size: 10px; color: var(--tinte-3); margin-top: 6px; font-family: var(--mono); }
+.ribbon .rw.jetzt .rb { color: var(--akzent); font-weight: 600; }
+
+.wochenblock { margin-bottom: 18px; }
+.wochenkopf { display: flex; align-items: baseline; gap: 9px; padding: 0 0 8px; }
+.wochenkopf b { font-size: 12.5px; font-weight: 600; }
+.wochenkopf em { font-style: normal; font-size: 11.5px; color: var(--tinte-3); }
+.wochenkopf .strich { flex: 1; height: 1px; background: var(--linie); }
+.termin { display: grid; grid-template-columns: 74px 26px minmax(0,1fr) auto; align-items: center; gap: 12px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); padding: 9px 14px; margin-bottom: 6px; cursor: pointer; }
+.termin:hover { box-shadow: var(--hebung-2); }
+.termin .tag { text-align: center; }
+.termin .tag b { display: block; font-size: 15px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.termin .tag em { font-style: normal; font-size: 10px; color: var(--tinte-3); text-transform: uppercase; letter-spacing: .05em; }
+.termin.k .tag b { color: var(--krit); } .termin.w .tag b { color: var(--warn); }
+.termin .mark { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--mulde); color: var(--tinte-2); }
+.termin.k .mark { background: var(--krit-weich); color: var(--krit); }
+.termin.w .mark { background: var(--warn-weich); color: var(--warn); }
+.termin .mark svg { width: 14px; height: 14px; }
+.termin .was b { display: block; font-size: 13px; font-weight: 600; }
+.termin .was em { font-style: normal; font-size: 11.5px; color: var(--tinte-3); }
+.termin .rand { display: flex; align-items: center; gap: 10px; color: var(--tinte-3); }
+.termin .rand > svg { width: 15px; height: 15px; flex: none; }
+.heutebalken { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; color: var(--akzent); font-size: 11.5px; font-weight: 600; }
+.heutebalken .lin { flex: 1; height: 1px; background: var(--akzent-rand); }
+
+/* ------------------------------------------------------------- Bewertung */
+
+.urteil { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--linie); border: 1px solid var(--linie); border-radius: var(--radius); overflow: hidden; }
+.urteil > div { background: var(--flaeche); padding: 13px 15px; }
+.urteil b { display: block; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--tinte-3); margin-bottom: 4px; }
+.urteil span { font-size: 12.5px; color: var(--tinte-2); }
+.urteil strong { color: var(--tinte); font-weight: 600; }
+
+table.vgl { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.vgl th { text-align: left; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--tinte-3); font-weight: 600; padding: 0 12px 8px 0; border-bottom: 1px solid var(--linie); }
+table.vgl td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--linie); vertical-align: top; color: var(--tinte-2); }
+table.vgl td:first-child { color: var(--tinte); font-weight: 600; white-space: nowrap; }
+table.vgl .ja { color: var(--gut); font-weight: 600; }
+table.vgl .halb { color: var(--warn); font-weight: 600; }
+table.vgl .nein { color: var(--tinte-3); }
+
+@media (max-width: 1100px) {
+  .spalten, .partner { grid-template-columns: minmax(0,1fr); }
+  .band { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .kette, .pfeilreihe { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .urteil { grid-template-columns: 1fr 1fr; }
+  .eingang { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-heute" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h14M3 10h9M3 14.5h6"/></symbol>
+  <symbol id="i-leute" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7" r="2.6"/><path d="M2.6 16c0-2.5 2.2-4.2 4.9-4.2S12.4 13.5 12.4 16"/><path d="M13.2 5.1a2.6 2.6 0 0 1 0 4.9M14.5 12.3c1.8.5 2.9 1.8 2.9 3.7"/></symbol>
+  <symbol id="i-stelle" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="13" rx="2"/><path d="M7.5 2.8h5v2.4h-5zM7.5 9h5M7.5 12.5h3"/></symbol>
+  <symbol id="i-profil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.6" cy="7" r="2.8"/><path d="M3 16.4c0-2.7 2.5-4.5 5.6-4.5"/><path d="m12.4 13.6 1.8 1.8 3.1-3.6"/></symbol>
+  <symbol id="i-zeit" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.1"/><path d="M10 6v4.3l2.8 1.8"/></symbol>
+  <symbol id="i-geld" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 2.9h10.8v14.2l-2.1-1.4-1.8 1.4-1.5-1.4-1.8 1.4-2-1.4-1.6 1.4z"/><path d="M7.4 7h5.2M7.4 10.6h3.4"/></symbol>
+  <symbol id="i-haus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 17V5.4L10 2.9l6.6 2.5V17"/><path d="M7.6 17v-4.4h4.8V17M7.6 7.6h1.2M11.2 7.6h1.2M7.6 10.2h1.2M11.2 10.2h1.2"/></symbol>
+  <symbol id="i-schild" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.6 16.3 5v4.6c0 3.5-2.4 6.6-6.3 7.8-3.9-1.2-6.3-4.3-6.3-7.8V5z"/><path d="m7.4 9.8 1.9 1.9 3.4-4"/></symbol>
+  <symbol id="i-bedarf" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.6" width="14" height="12.8" rx="2.4"/><path d="M10 7.6v5.2M7.4 10.2h5.2"/></symbol>
+  <symbol id="i-kette" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.4h14"/><path d="M5.6 16.4V10M9.4 16.4V5.6M13.2 16.4v-4M17 16.4V7.8"/></symbol>
+  <symbol id="i-buch" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.2h12v11.6H4z"/><path d="M7 7.4h6M7 10.4h6M7 13.2h3.4"/></symbol>
+  <symbol id="i-lupe" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.8" cy="8.8" r="5.4"/><path d="m12.8 12.8 3.8 3.8"/></symbol>
+  <symbol id="i-glocke" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 8.6a4.6 4.6 0 0 1 9.2 0c0 3.4 1.2 4.6 1.2 4.6H4.2s1.2-1.2 1.2-4.6z"/><path d="M8.2 15.6a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.6 4.6 6 5.4-6 5.4"/></symbol>
+  <symbol id="i-unten" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5.4 8 4.6 4.4L14.6 8"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4.6 10.4 3.8 3.8 7-8.4"/></symbol>
+  <symbol id="i-sand" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h8M6 17.2h8"/><path d="M6.6 2.8c0 3.4 3.4 4.6 3.4 7.2s-3.4 3.8-3.4 7.2M13.4 2.8c0 3.4-3.4 4.6-3.4 7.2s3.4 3.8 3.4 7.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.4v11.2M4.4 10h11.2"/></symbol>
+  <symbol id="i-mond" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 12.6A6.6 6.6 0 0 1 7.4 4.2a6.8 6.8 0 1 0 8.4 8.4z"/></symbol>
+  <symbol id="i-kalender" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.4" width="14" height="12.2" rx="2"/><path d="M3 8.2h14M6.8 2.8v3M13.2 2.8v3"/></symbol>
+  <symbol id="i-ruf" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.9 18 16.6H2z"/><path d="M10 7.8v3.8M10 13.9v.1"/></symbol>
+</svg>
+
+<div class="blatt doc">
+
+<p class="marker">Entwurf · 7. Dezember 2026</p>
+<h1>Fünf Konzepte für die Startseite</h1>
+<p class="unter">
+  Diesmal nicht fünf Anstriche, sondern fünf <strong>Ordnungsprinzipien</strong>. Jedes
+  beantwortet die Fragen der drei Rollen anders: Was zuerst kommt, was man gar nicht sieht
+  und was ein Klick kostet, ist bei jedem verschieden.
+</p>
+<p class="unter">
+  Das Aussehen ist bei allen fünf absichtlich <strong>dasselbe</strong> — sonst verwechselt
+  man einen Unterschied im Aufbau mit einem Unterschied in der Farbe. Über die Optik reden
+  wir, wenn der Aufbau steht. Alle Namen, Zahlen und Vorgänge sind erfunden.
+</p>
+
+<div class="schalter">
+  <div class="gruppe"><span>Konzept</span>
+    <div class="segment" id="konzeptwahl">
+      <button data-konzept="eingang" aria-pressed="true">1 Posteingang</button>
+      <button data-konzept="bestand" aria-pressed="false">2 Bestand</button>
+      <button data-konzept="kette" aria-pressed="false">3 Prozesskette</button>
+      <button data-konzept="partner" aria-pressed="false">4 Partner</button>
+      <button data-konzept="zeit" aria-pressed="false">5 Zeitachse</button>
+    </div>
+  </div>
+  <div class="gruppe"><span>Rolle</span>
+    <div class="segment">
+      <button data-rolle="kunde" aria-pressed="true">Kunde</button>
+      <button data-rolle="lieferant" aria-pressed="false">Dienstleister</button>
+      <button data-rolle="msp" aria-pressed="false">MSP</button>
+    </div>
+  </div>
+</div>
+<p class="frageleiste" id="frageleiste"></p>
+
+<div class="hülle">
+  <div class="fensterleiste"><i></i><i></i><i></i><small id="pfad">vms.example/heute</small></div>
+  <div class="app">
+    <nav class="seite">
+      <div class="marke">
+        <div class="zeichen">V</div>
+        <div><b>Vendor Management</b><em id="markenrolle">Kundenzugang</em></div>
+      </div>
+      <div id="nav"></div>
+      <div class="seitenfuss"><div class="ich" id="ich"></div></div>
+    </nav>
+    <div>
+      <header class="oben">
+        <div class="suche"><svg><use href="#i-lupe"/></svg> Vorgang, Person, Beleg suchen <kbd>⌘K</kbd></div>
+        <span id="mandantfeld"></span>
+        <div class="obenrechts">
+          <span class="rund"><svg><use href="#i-glocke"/></svg><span class="punkt"></span></span>
+          <span class="rund"><svg><use href="#i-mond"/></svg></span>
+        </div>
+      </header>
+      <main class="flaeche" id="flaeche"></main>
+    </div>
+  </div>
+</div>
+
+<div class="urteil">
+  <div><b>Ordnet nach</b><span id="u-ordnung"></span></div>
+  <div><b>Beantwortet sofort</b><span id="u-sofort"></span></div>
+  <div><b>Verschweigt</b><span id="u-stumm"></span></div>
+  <div><b>Passt zu</b><span id="u-passt"></span></div>
+</div>
+
+<h2>Dieselben Fragen, fünfmal beantwortet</h2>
+<table class="vgl">
+  <thead><tr><th>Frage</th><th>1 Posteingang</th><th>2 Bestand</th><th>3 Prozesskette</th><th>4 Partner</th><th>5 Zeitachse</th></tr></thead>
+  <tbody>
+    <tr><td>Was muss ich jetzt entscheiden?</td>
+      <td class="ja">die ganze Seite</td><td class="halb">unter dem Bestand</td><td class="halb">verteilt auf die Bahnen</td><td class="halb">je Partner gebündelt</td><td class="halb">heute und diese Woche</td></tr>
+    <tr><td>Wie viele Leute habe ich draußen?</td>
+      <td class="nein">gar nicht</td><td class="ja">erste Kachel</td><td class="halb">eine Zahl in der Bahn</td><td class="ja">je Partner aufgeteilt</td><td class="nein">nur über Enden</td></tr>
+    <tr><td>Welche Stellen sind offen?</td>
+      <td class="nein">nur als Posten</td><td class="ja">zweite Kachel</td><td class="ja">zwei vordere Bahnen</td><td class="ja">je Partner</td><td class="halb">über Angebotsfristen</td></tr>
+    <tr><td>Welche Profile warten auf mich?</td>
+      <td class="ja">als Posten, mit Knopf</td><td class="ja">dritte Kachel</td><td class="ja">eigene Bahn</td><td class="ja">je Partner</td><td class="halb">nur mit Termin</td></tr>
+    <tr><td>Wo stockt das Geschäft?</td>
+      <td class="nein">nicht sichtbar</td><td class="nein">nicht sichtbar</td><td class="ja">genau dafür gebaut</td><td class="halb">beim stillen Partner</td><td class="nein">nicht sichtbar</td></tr>
+    <tr><td>Was kommt in den nächsten Wochen?</td>
+      <td class="halb">als Restzeit je Posten</td><td class="halb">Fristenstrahl in der Spalte</td><td class="nein">nicht sichtbar</td><td class="halb">nächste Frist je Partner</td><td class="ja">genau dafür gebaut</td></tr>
+    <tr><td>Mit wem habe ich ein Problem?</td>
+      <td class="nein">erst beim Lesen</td><td class="nein">nicht sichtbar</td><td class="halb">am Stau erkennbar</td><td class="ja">eine Karte je Partner</td><td class="nein">nicht sichtbar</td></tr>
+  </tbody>
+</table>
+
+<h2>Was jedes Konzept kostet</h2>
+<table class="vgl">
+  <thead><tr><th>Konzept</th><th>Neue Abfragen</th><th>Neue Bauteile</th><th>Fachlich neu</th></tr></thead>
+  <tbody>
+    <tr><td>1 Posteingang</td>
+      <td>keine — <code>loadWorklist</code> genügt</td>
+      <td>Zweispalter mit Auswahl, Tastaturbedienung, Übergangsknöpfe am Beleg</td>
+      <td>Die Übergänge müssten <strong>aus der Startseite heraus</strong> auslösbar sein. Bisher gilt: hier wird nichts geändert.</td></tr>
+    <tr><td>2 Bestand</td>
+      <td>je Rolle eine Bestandsabfrage</td>
+      <td>Kennzahlkachel mit Miniliste, Seitenspalte</td>
+      <td>nichts</td></tr>
+    <tr><td>3 Prozesskette</td>
+      <td>eine Auswertung über <strong>alle</strong> Stufen, je Mandant</td>
+      <td>Bahn mit Zahl, Durchsatz und Stau-Karten</td>
+      <td>Der Begriff „Stau" ist neu: ab wann gilt ein Vorgang als stockend? Gehört in SPEC 2.4.</td></tr>
+    <tr><td>4 Partner</td>
+      <td>Kennzahlen gruppiert nach Gegenpartei</td>
+      <td>Partnerkarte</td>
+      <td>Die Erlaubnislage je Lieferant wandert auf die Startseite — fachlich günstig, weil § 1 AÜG dort hingehört, wo entschieden wird.</td></tr>
+    <tr><td>5 Zeitachse</td>
+      <td>alle datierten Ereignisse in einem Strom</td>
+      <td>Wochenband, Terminzeile</td>
+      <td>Ein gemeinsamer <strong>Terminbegriff</strong> über Fristen, Einsatzenden, Periodenschlüsse und Interviews. Den gibt es noch nicht.</td></tr>
+  </tbody>
+</table>
+
+<h2>Mein Vorschlag</h2>
+<p>
+  <strong>Konzept 1 als Startseite, Konzept 4 als zweite Fläche.</strong> Der Posteingang
+  beantwortet die einzige Frage, mit der man das Programm morgens öffnet, und zwar ohne
+  Umweg: eine Schlange, oben das Dringendste, Entscheidung direkt am Beleg. Alles, was
+  „wie viele" und „wie steht es" fragt, ist keine Startseitenfrage, sondern eine
+  Bestandsfrage — und die beantwortet die Partnersicht besser als eine Kachelreihe, weil
+  sie die Zahl gleich dem zuordnet, mit dem man darüber reden muss.
+</p>
+<p>
+  Die Prozesskette ist eine <strong>Leitungssicht</strong>, kein Tagesgeschäft: sie gehört
+  dem MSP und nicht dem Kunden. Die Zeitachse ist am sympathischsten und fachlich am
+  stimmigsten — das AÜG ist ein Fristenrecht —, aber sie braucht als einzige einen neuen
+  Begriff im Datenmodell. Sie wäre der nächste Ausbau, nicht der erste Wurf.
+</p>
+
+<footer>
+  Eigenentwicklung auf Grundlage von SPEC.md · keine fremden Vorlagen, kein fremdes Markup, kein fremder Text ·
+  alle Namen, Zahlen und Vorgänge sind erfunden · Stand 7. Dezember 2026
+</footer>
+
+</div>
+
+<script>
+/* Erfundene Daten. Je Rolle alles, was die fünf Konzepte brauchen — jedes
+   greift einen anderen Teil heraus, und genau darin liegt der Unterschied. */
+
+const T = {
+  kunde: {
+    marke: 'Kundenzugang', ich: ['Sonja Hellwig', 'Nordwerk Metall · Kundenbetreuer'],
+    gruss: 'Guten Tag, Sonja', tag: 'Montag, 7. Dezember 2026 · Nordwerk Metall GmbH',
+    knopf: 'Bedarf melden', mandant: null, partnerwort: 'Ihre Lieferanten',
+    nav: [
+      ['Arbeit', [['Heute', 'i-heute', 14, 1], ['Einsätze', 'i-leute', 14], ['Meine Stellen', 'i-stelle', 3], ['Profile', 'i-profil', 5]]],
+      ['Abschluss', [['Zeiten', 'i-zeit', 8], ['Abrechnung', 'i-geld', 1]]],
+      ['Verwaltung', [['Stammdaten', 'i-haus', 0]]]
+    ],
+    posten: [
+      { k: 'k', art: 'Hakt', rest: -6, fenster: 14, titel: 'Profilvorschlag PV-0042',
+        p: 'Fachkraft Montage · Rheinpersonal GmbH. Die Rückmeldung an den Lieferanten steht aus; solange läuft die Stelle weiter als offen.',
+        hindernis: 'Seit 6 Tagen ohne Entscheidung. Der Lieferant hält das Profil währenddessen frei — und kann es jederzeit zurückziehen.',
+        wer: 'Mira Dahlke', bereich: 'Besetzung', status: 'dem Kunden vorgelegt', r: 'SPEC 4.2',
+        taten: ['Zum Interview einladen', 'Zusagen', 'Ablehnen'] },
+      { k: 'w', art: 'Entscheidung', rest: 3, fenster: 10, titel: 'Stundenjournale November',
+        p: '8 Journale warten auf Ihre Freigabestufe. Ohne Entscheidung hält die Abrechnungsperiode 2026-11.',
+        hindernis: null, wer: null, bereich: 'Zeiten', status: 'in Freigabe', r: 'SPEC 4.4',
+        taten: ['Alle 8 freigeben', 'Einzeln prüfen', 'Zurückweisen'] },
+      { k: 'w', art: 'Entscheidung', rest: 9, fenster: 30, titel: 'Verlängerung E-2026-0003',
+        p: 'Beantragt bis 31.03.2027. Ohne Entscheidung endet der Einsatz zum geplanten Ende.',
+        hindernis: 'Die Verlängerung führt über die Höchstüberlassungsdauer hinaus. Ohne Tarifabweichung ist sie unzulässig.',
+        wer: 'Tobias Krall', bereich: 'Einsätze', status: 'beantragt', r: 'SPEC 4.3.2',
+        taten: ['Genehmigen', 'Ablehnen'] },
+      { k: 'a', art: 'Frist', rest: 24, fenster: 90, titel: 'Höchstüberlassungsdauer E-2026-0003',
+        p: 'Die Überlassung erreicht 18 Monate. Verlängerung oder Beendigung entscheiden — der Fristablauf selbst beendet nichts.',
+        hindernis: null, wer: 'Tobias Krall', bereich: 'Einsätze', status: 'aktiv', r: '§ 1 Abs. 1b AÜG',
+        taten: ['Zum Einsatz'] },
+      { k: 'a', art: 'Frist', rest: 29, fenster: 60, titel: 'Equal Pay E-2026-0007',
+        p: 'Nach neun Monaten ist das Arbeitsentgelt anzugleichen; der Vergleichslohn der Stelle fehlt noch.',
+        hindernis: 'Ohne Vergleichslohn kann die Angleichung nicht gerechnet werden. Die Angabe liegt bei Ihnen, nicht beim Lieferanten.',
+        wer: 'Jana Reuter', bereich: 'Einsätze', status: 'aktiv', r: '§ 8 Abs. 4 AÜG',
+        taten: ['Vergleichslohn eintragen', 'Zum Einsatz'] }
+    ],
+    zahlen: [
+      { z: 14, t: 'Laufende Einsätze', i: '2 enden im Dezember', k: '', ik: 'i-leute',
+        l: [['Montage Linie 2', 'bis 28.02.'], ['Lager Nord', 'bis 31.12.'], ['Instandhaltung', 'unbefristet']] },
+      { z: 3, t: 'Offene Stellen', i: '1 ohne Angebot', k: 'w', ik: 'i-stelle',
+        l: [['Staplerfahrer Nacht', 'Frist 12.12.'], ['Montage Linie 4', '2 Angebote'], ['Prüfer QS', 'kein Angebot']] },
+      { z: 5, t: 'Profile zu entscheiden', i: 'ältestes seit 6 Tagen', k: 'w', ik: 'i-profil',
+        l: [['Fachkraft Montage', 'seit 6 T.'], ['Staplerfahrer', 'seit 3 T.'], ['Prüfer QS', 'Interview 10.12.']] },
+      { z: 2, t: 'AÜG-Fristen in Sicht', i: 'beide unter 30 Tagen', k: 'k', ik: 'i-sand',
+        l: [['Höchstüberlassungsdauer', 'in 24 T.'], ['Equal Pay', 'in 29 T.']] }
+    ],
+    leute: [
+      ['Mira Dahlke', 'Montage Linie 2', 'bis 28.02.', ''], ['Tobias Krall', 'Lager Nord', 'bis 31.12.', 'w'],
+      ['Jana Reuter', 'Instandhaltung', 'unbefristet', ''], ['Kai Obermann', 'Montage Linie 4', 'bis 31.03.', ''],
+      ['Nele Fuhrmann', 'Qualitätsprüfung', 'bis 15.01.', '']
+    ],
+    partner: [
+      { n: 'Rheinpersonal GmbH', z: 'Lieferant seit 2024 · 3 Gewerke', lage: ['k', 'Erlaubnis endet'],
+        w: [[5, 'Einsätze', ''], [1, 'Stellen', ''], [2, 'Profile', 'w'], [2, 'Fristen', 'k']],
+        p: [['k', 'AÜG-Erlaubnis endet 27.12.2026', '20 T.'], ['w', 'PV-0042 ohne Ihre Rückmeldung', '6 T.']] },
+      { n: 'Weserkraft Personal GmbH', z: 'Lieferant seit 2023 · 2 Gewerke', lage: ['g', 'läuft'],
+        w: [[6, 'Einsätze', ''], [1, 'Stellen', ''], [2, 'Profile', ''], [0, 'Fristen', '']],
+        p: [['', 'Angebot zu BA-2026-0009 liegt vor', 'seit 2 T.']] },
+      { n: 'Lohmann Industriedienste', z: 'Lieferant seit 2025 · 1 Gewerk', lage: ['g', 'läuft'],
+        w: [[3, 'Einsätze', ''], [0, 'Stellen', ''], [1, 'Profile', ''], [0, 'Fristen', '']],
+        p: [] },
+      { n: 'Nordstern Zeitarbeit KG', z: 'Lieferant seit 2026 · noch keine Besetzung', lage: ['w', 'still'],
+        w: [[0, 'Einsätze', ''], [1, 'Stellen', ''], [0, 'Profile', ''], [0, 'Fristen', '']],
+        p: [['w', 'Zu 2 Ausschreibungen eingeladen, kein Angebot', '90 T.']] }
+    ],
+    kette: [
+      { n: 'Bedarf', z: 3, d: '2 neu in 7 Tagen', s: [] },
+      { n: 'Ausschreibung', z: 2, d: '1 Frist in 5 Tagen', s: [['w', 'Prüfer QS', 'kein Angebot · 9 T.']] },
+      { n: 'Profile', z: 5, d: '3 neu in 7 Tagen', s: [['k', 'PV-0042', 'bei Ihnen · 6 T.'], ['w', 'PV-0051', 'bei Ihnen · 3 T.']] },
+      { n: 'Einsätze', z: 14, d: '2 enden im Dezember', s: [] },
+      { n: 'Zeiten', z: 8, d: 'Periode schließt 10.12.', s: [['w', '8 Journale', 'in Ihrer Freigabe']] },
+      { n: 'Abrechnung', z: 1, d: '1 Aufstellung offen', s: [] }
+    ],
+    termine: [
+      { t: '8', m: 'Dez', wt: 'Di', kw: 0, was: 'Interview Prüfer QS', wo: 'Nordstern Zeitarbeit · 10:30', wer: 'Nele Fuhrmann', ton: '', ik: 'i-profil', ent: false },
+      { t: '10', m: 'Dez', wt: 'Do', kw: 0, was: 'Stundenjournale November freigeben', wo: '8 Journale · Periode 2026-11 schließt', wer: null, ton: 'w', ik: 'i-zeit', ent: true },
+      { t: '12', m: 'Dez', wt: 'Sa', kw: 0, was: 'Angebotsfrist Staplerfahrer Nacht', wo: 'BA-2026-0006 · bisher kein Angebot', wer: null, ton: 'w', ik: 'i-stelle', ent: false },
+      { t: '16', m: 'Dez', wt: 'Mi', kw: 1, was: 'Verlängerung E-2026-0003 entscheiden', wo: 'beantragt bis 31.03.2027', wer: 'Tobias Krall', ton: 'w', ik: 'i-bedarf', ent: true },
+      { t: '27', m: 'Dez', wt: 'So', kw: 2, was: 'AÜG-Erlaubnis Rheinpersonal endet', wo: '5 Einsätze betroffen', wer: null, ton: 'k', ik: 'i-schild', ent: false },
+      { t: '31', m: 'Dez', wt: 'Do', kw: 3, was: 'Höchstüberlassungsdauer E-2026-0003', wo: '18 Monate erreicht · Lager Nord', wer: 'Tobias Krall', ton: 'k', ik: 'i-sand', ent: true },
+      { t: '31', m: 'Dez', wt: 'Do', kw: 3, was: 'Einsatzende Lager Nord', wo: 'ohne Verlängerung endet die Überlassung', wer: 'Tobias Krall', ton: '', ik: 'i-leute', ent: false },
+      { t: '5', m: 'Jan', wt: 'Di', kw: 4, was: 'Equal Pay E-2026-0007', wo: 'Angleichung nach 9 Monaten · Vergleichslohn fehlt', wer: 'Jana Reuter', ton: 'k', ik: 'i-geld', ent: true },
+      { t: '10', m: 'Jan', wt: 'So', kw: 5, was: 'Periodenschluss 2026-12', wo: 'Abrechnung', wer: null, ton: '', ik: 'i-geld', ent: false },
+      { t: '15', m: 'Jan', wt: 'Fr', kw: 5, was: 'Einsatzende Qualitätsprüfung', wo: 'befristet · Verlängerung offen', wer: 'Nele Fuhrmann', ton: '', ik: 'i-leute', ent: false }
+    ]
+  },
+
+  lieferant: {
+    marke: 'Dienstleisterzugang', ich: ['Holger Pietsch', 'Rheinpersonal · Disposition'],
+    gruss: 'Guten Tag, Holger', tag: 'Montag, 7. Dezember 2026 · Rheinpersonal GmbH',
+    knopf: 'Profil vorschlagen', mandant: null, partnerwort: 'Ihre Kunden',
+    nav: [
+      ['Arbeit', [['Heute', 'i-heute', 11, 1], ['Meine Einsätze', 'i-leute', 9], ['Einladungen', 'i-stelle', 4], ['Meine Profile', 'i-profil', 6]]],
+      ['Abschluss', [['Zeiten', 'i-zeit', 5], ['Abrechnung', 'i-geld', 2]]],
+      ['Verwaltung', [['Nachweise', 'i-schild', 1]]]
+    ],
+    posten: [
+      { k: 'k', art: 'Frist', rest: 20, fenster: 90, titel: 'AÜG-Erlaubnis läuft ab',
+        p: 'Die Erlaubnis endet am 27.12.2026. Die Verlängerungsurkunde ist einzustellen.',
+        hindernis: 'Ohne gültige Erlaubnis ist keine Überlassung zulässig — auch nicht für die 9 laufenden Einsätze. Die Anerkennung durch den Vendor Manager braucht erfahrungsgemäß einige Tage.',
+        wer: null, bereich: 'Nachweise', status: 'anerkannt', r: '§ 1 AÜG · SPEC 5.4.4',
+        taten: ['Urkunde hochladen', 'Zum Nachweis'] },
+      { k: 'k', art: 'Entscheidung', rest: -4, fenster: 10, titel: 'Stundenjournale November einreichen',
+        p: '5 Journale stehen noch auf „erfasst". Sie müssen eingereicht werden — der Fristablauf reicht sie nicht ein.',
+        hindernis: 'Die Periode 2026-11 schließt am 10.12. Nicht eingereichte Journale fallen aus der Abrechnung.',
+        wer: null, bereich: 'Zeiten', status: 'erfasst', r: 'SPEC 2.4',
+        taten: ['Alle 5 einreichen', 'Einzeln prüfen'] },
+      { k: 'w', art: 'Frist', rest: 5, fenster: 14, titel: 'Einladung zu BA-2026-0006',
+        p: 'Staplerfahrer Nachtschicht · Nordwerk Metall GmbH. Noch kein Angebot abgegeben.',
+        hindernis: null, wer: null, bereich: 'Einladungen', status: 'eingeladen', r: 'SPEC 4.2',
+        taten: ['Angebot abgeben', 'Absagen'] },
+      { k: 'w', art: 'Hakt', rest: 6, fenster: 14, titel: 'Profilvorschlag PV-0042',
+        p: 'Seit 6 Tagen beim Kunden, ohne Rückmeldung. Nachfassen oder zurückziehen.',
+        hindernis: null, wer: 'Mira Dahlke', bereich: 'Meine Profile', status: 'dem Kunden vorgelegt', r: 'SPEC 4.2',
+        taten: ['Nachfassen', 'Zurückziehen'] },
+      { k: 'a', art: 'Frist', rest: 24, fenster: 90, titel: 'Einsatz E-2026-0011 endet',
+        p: 'Geplantes Ende 31.12.2026 — Verlängerung mit dem Kunden klären, bevor die Lücke entsteht.',
+        hindernis: null, wer: 'Lars Wendt', bereich: 'Meine Einsätze', status: 'aktiv', r: 'SPEC 4.3',
+        taten: ['Verlängerung anfragen', 'Zum Einsatz'] }
+    ],
+    zahlen: [
+      { z: 9, t: 'Eigene Einsätze', i: 'bei 3 Kunden', k: '', ik: 'i-leute',
+        l: [['Nordwerk Metall', '5'], ['Südharz Logistik', '3'], ['Hansa Werft', '1']] },
+      { z: 4, t: 'Einladungen offen', i: '2 ohne Angebot', k: 'w', ik: 'i-stelle',
+        l: [['Staplerfahrer Nacht', 'Frist 12.12.'], ['Montage Linie 4', 'Angebot ab'], ['Prüfer QS', 'nicht geöffnet']] },
+      { z: 6, t: 'Profile im Rennen', i: '1 Interview vereinbart', k: '', ik: 'i-profil',
+        l: [['PV-0042', 'beim Kunden, 6 T.'], ['PV-0039', 'Interview 10.12.'], ['PV-0051', 'vorgelegt']] },
+      { z: 1, t: 'Nachweis läuft ab', i: 'AÜG-Erlaubnis', k: 'k', ik: 'i-schild',
+        l: [['Verlängerungsurkunde', 'bis 27.12.']] }
+    ],
+    leute: [
+      ['Mira Dahlke', 'Nordwerk Metall', 'bis 28.02.', ''], ['Lars Wendt', 'Nordwerk Metall', 'bis 31.12.', 'w'],
+      ['Svenja Olbrich', 'Südharz Logistik', 'unbefristet', ''], ['Ferit Alkan', 'Südharz Logistik', 'bis 30.04.', ''],
+      ['Dirk Hanselmann', 'Hansa Werft', 'unterbrochen', 'w']
+    ],
+    partner: [
+      { n: 'Nordwerk Metall GmbH', z: 'Kunde seit 2024 · Metallverarbeitung', lage: ['w', '1 Posten hakt'],
+        w: [[5, 'Einsätze', ''], [2, 'Einladungen', 'w'], [1, 'Profile', ''], [1, 'Fristen', 'w']],
+        p: [['w', 'PV-0042 seit 6 Tagen ohne Rückmeldung', '6 T.'], ['w', 'Angebotsfrist BA-2026-0006', '5 T.']] },
+      { n: 'Südharz Logistik AG', z: 'Kunde seit 2023 · Lager und Versand', lage: ['g', 'läuft'],
+        w: [[3, 'Einsätze', ''], [1, 'Einladungen', ''], [2, 'Profile', ''], [0, 'Fristen', '']],
+        p: [['', 'Interview PV-0039 am 10.12.', 'in 3 T.']] },
+      { n: 'Hansa Werft GmbH', z: 'Kunde seit 2025 · Schiffbau', lage: ['w', 'unterbrochen'],
+        w: [[1, 'Einsätze', ''], [0, 'Einladungen', ''], [0, 'Profile', ''], [1, 'Fristen', 'w']],
+        p: [['w', 'Einsatz seit 14 Tagen unterbrochen', 'ohne Termin']] }
+    ],
+    kette: [
+      { n: 'Einladungen', z: 4, d: '2 neu in 7 Tagen', s: [['w', 'BA-2026-0006', 'kein Angebot · Frist 5 T.']] },
+      { n: 'Angebote', z: 2, d: '1 beim Kunden', s: [] },
+      { n: 'Profile', z: 6, d: '2 neu in 7 Tagen', s: [['w', 'PV-0042', 'beim Kunden · 6 T.']] },
+      { n: 'Einsätze', z: 9, d: '1 endet 31.12.', s: [['w', 'E-2026-0014', 'unterbrochen · 14 T.']] },
+      { n: 'Zeiten', z: 5, d: 'Periode schließt 10.12.', s: [['k', '5 Journale', 'nicht eingereicht · 4 T. über']] },
+      { n: 'Abrechnung', z: 2, d: '1 beanstandet', s: [] }
+    ],
+    termine: [
+      { t: '10', m: 'Dez', wt: 'Do', kw: 0, was: 'Periodenschluss 2026-11', wo: '5 Journale noch nicht eingereicht', wer: null, ton: 'k', ik: 'i-zeit', ent: true },
+      { t: '10', m: 'Dez', wt: 'Do', kw: 0, was: 'Interview PV-0039', wo: 'Südharz Logistik · Prüfer QS', wer: 'Svenja Olbrich', ton: '', ik: 'i-profil', ent: false },
+      { t: '12', m: 'Dez', wt: 'Sa', kw: 0, was: 'Angebotsfrist BA-2026-0006', wo: 'Nordwerk Metall · Staplerfahrer Nacht', wer: null, ton: 'w', ik: 'i-stelle', ent: true },
+      { t: '18', m: 'Dez', wt: 'Fr', kw: 1, was: 'Angebotsfrist BA-2026-0011', wo: 'Südharz Logistik · Kommissionierung', wer: null, ton: '', ik: 'i-stelle', ent: false },
+      { t: '27', m: 'Dez', wt: 'So', kw: 2, was: 'AÜG-Erlaubnis endet', wo: 'ohne Urkunde keine Überlassung · 9 Einsätze', wer: null, ton: 'k', ik: 'i-schild', ent: true },
+      { t: '31', m: 'Dez', wt: 'Do', kw: 3, was: 'Einsatzende E-2026-0011', wo: 'Nordwerk Metall · Lager Nord', wer: 'Lars Wendt', ton: 'w', ik: 'i-leute', ent: false },
+      { t: '10', m: 'Jan', wt: 'So', kw: 5, was: 'Periodenschluss 2026-12', wo: 'Abrechnung', wer: null, ton: '', ik: 'i-geld', ent: false },
+      { t: '30', m: 'Apr', wt: 'Do', kw: 9, was: 'Einsatzende Südharz', wo: 'befristet', wer: 'Ferit Alkan', ton: '', ik: 'i-leute', ent: false }
+    ]
+  },
+
+  msp: {
+    marke: 'Vendor Manager', ich: ['Anke Reimers', 'Rheinmain Personalsteuerung'],
+    gruss: 'Guten Tag, Anke', tag: 'Montag, 7. Dezember 2026 · 4 Kunden · 7 Lieferanten',
+    knopf: 'Ausschreibung starten', mandant: 'Alle Mandanten', partnerwort: 'Ihre Mandanten',
+    nav: [
+      ['Arbeit', [['Heute', 'i-heute', 17, 1], ['Durchsatz', 'i-kette', 0], ['Bedarf', 'i-bedarf', 11], ['Besetzung', 'i-profil', 23], ['Einsätze', 'i-leute', 63]]],
+      ['Abschluss', [['Zeiten', 'i-zeit', 12], ['Abrechnung', 'i-geld', 5]]],
+      ['Verwaltung', [['Stammdaten', 'i-haus', 1], ['Protokoll', 'i-buch', 0]]]
+    ],
+    posten: [
+      { k: 'k', art: 'Hakt', rest: -4, fenster: 10, titel: 'Abrechnungsaufstellung AR-2026-0031',
+        p: 'Beanstandet: die abgerechnete Menge weicht vom Journal ab.',
+        hindernis: 'Hält den Schluss der Periode 2026-11 auf. Solange die Beanstandung offen ist, kann keine Aufstellung der Periode festgeschrieben werden.',
+        wer: null, bereich: 'Abrechnung', status: 'beanstandet', r: 'SPEC 4.5.2',
+        taten: ['Beanstandung prüfen', 'An Lieferant zurück'] },
+      { k: 'k', art: 'Frist', rest: 20, fenster: 90, titel: 'Erlaubnis Rheinpersonal GmbH',
+        p: 'Die AÜG-Erlaubnis endet am 27.12.2026, die Verlängerungsurkunde fehlt.',
+        hindernis: 'Ohne gültige Erlaubnis ist keine Überlassung zulässig. Betroffen sind 9 laufende Einsätze bei 3 Kunden — die müssten enden, nicht pausieren.',
+        wer: null, bereich: 'Stammdaten', status: 'aktiv', r: '§ 1 AÜG · Prüfregel P9',
+        taten: ['Lieferant erinnern', 'Zum Lieferanten'] },
+      { k: 'w', art: 'Entscheidung', rest: 3, fenster: 10, titel: 'Abrechnungsperiode 2026-11 schließen',
+        p: 'Der Schluss steht an: 12 Journale unentschieden, 2 Aufstellungen nicht abgegeben.',
+        hindernis: null, wer: null, bereich: 'Abrechnung', status: 'offen', r: 'SPEC 4.5.1',
+        taten: ['Periode schließen', 'Offene anzeigen'] },
+      { k: 'k', art: 'Frist', rest: -2, fenster: 14, titel: 'Ausschreibung BA-2026-0006',
+        p: 'Kein Angebot eingegangen; der Fristablauf besetzt nichts.',
+        hindernis: 'Zwei von fünf eingeladenen Lieferanten haben die Einladung nicht einmal geöffnet. Nachfassen oder zweite Runde eröffnen.',
+        wer: null, bereich: 'Bedarf', status: 'veröffentlicht', r: 'SPEC 4.2',
+        taten: ['Zweite Runde eröffnen', 'Lieferanten nachfassen'] },
+      { k: 'a', art: 'Frist', rest: 24, fenster: 90, titel: 'Höchstüberlassungsdauer E-2026-0003',
+        p: 'Nordwerk Metall · Rheinpersonal. Verlängerung oder Beendigung ist zwischen den beiden zu klären.',
+        hindernis: null, wer: 'Tobias Krall', bereich: 'Einsätze', status: 'aktiv', r: '§ 1 Abs. 1b AÜG',
+        taten: ['Beide erinnern', 'Zum Einsatz'] }
+    ],
+    zahlen: [
+      { z: 63, t: 'Laufende Einsätze', i: 'über 4 Kunden', k: '', ik: 'i-leute',
+        l: [['Nordwerk Metall', '28'], ['Südharz Logistik', '19'], ['Hansa Werft', '16']] },
+      { z: 11, t: 'Offene Ausschreibungen', i: '2 ohne jedes Angebot', k: 'w', ik: 'i-bedarf',
+        l: [['BA-0006 Stapler', '0 Angebote'], ['BA-0009 Montage', '2 Angebote'], ['BA-0011 QS', 'Frist 15.12.']] },
+      { z: 6, t: 'AÜG-Fristen', i: '3 unter 30 Tagen', k: 'k', ik: 'i-sand',
+        l: [['Erlaubnis Rheinpersonal', 'in 20 T.'], ['HÜD E-0003', 'in 24 T.'], ['Equal Pay E-0007', 'in 29 T.']] },
+      { z: 12, t: 'Journale offen', i: 'Periode schließt in 3 Tagen', k: 'w', ik: 'i-zeit',
+        l: [['Nordwerk Metall', '8'], ['Südharz Logistik', '3'], ['Hansa Werft', '1']] }
+    ],
+    leute: [
+      ['Nordwerk Metall GmbH', '3 Lieferanten', '28', ''], ['Südharz Logistik AG', '4 Lieferanten', '19', ''],
+      ['Hansa Werft GmbH', '2 Lieferanten', '16', 'w'], ['Elbtal Kliniken gGmbH', '1 Lieferant', '0', '']
+    ],
+    partner: [
+      { n: 'Nordwerk Metall GmbH', z: 'Kunde · 3 Lieferanten · Metallverarbeitung', lage: ['k', '2 Fristen kritisch'],
+        w: [[28, 'Einsätze', ''], [4, 'Stellen', ''], [9, 'Profile', 'w'], [3, 'Fristen', 'k']],
+        p: [['k', 'Erlaubnis Rheinpersonal endet — 5 Einsätze hier', '20 T.'], ['k', 'Höchstüberlassungsdauer E-2026-0003', '24 T.'], ['w', '8 Journale in Kundenfreigabe', '3 T.']] },
+      { n: 'Südharz Logistik AG', z: 'Kunde · 4 Lieferanten · Lager und Versand', lage: ['g', 'läuft'],
+        w: [[19, 'Einsätze', ''], [3, 'Stellen', ''], [7, 'Profile', ''], [1, 'Fristen', '']],
+        p: [['', 'BA-2026-0011 Angebotsfrist', '8 T.']] },
+      { n: 'Hansa Werft GmbH', z: 'Kunde · 2 Lieferanten · Schiffbau', lage: ['w', '1 Aufstellung hakt'],
+        w: [[16, 'Einsätze', ''], [2, 'Stellen', ''], [5, 'Profile', ''], [2, 'Fristen', 'w']],
+        p: [['k', 'AR-2026-0031 beanstandet', '4 T.'], ['w', 'Einsatz E-2026-0014 unterbrochen', '14 T.']] },
+      { n: 'Elbtal Kliniken gGmbH', z: 'Kunde seit 2026 · 1 Lieferant', lage: ['w', 'noch keine Besetzung'],
+        w: [[0, 'Einsätze', ''], [2, 'Stellen', 'w'], [2, 'Profile', ''], [0, 'Fristen', '']],
+        p: [['w', 'Seit 60 Tagen ohne Besetzung', '60 T.']] }
+    ],
+    kette: [
+      { n: 'Bedarf', z: 7, d: '4 neu in 7 Tagen', s: [] },
+      { n: 'Ausschreibung', z: 11, d: '2 Fristen diese Woche', s: [['k', 'BA-2026-0006', 'kein Angebot · 2 T. über'], ['w', 'BA-2026-0011', '1 Angebot · Frist 8 T.']] },
+      { n: 'Profile', z: 23, d: '9 neu in 7 Tagen', s: [['w', '6 beim Kunden', 'länger als 5 Tage']] },
+      { n: 'Einsätze', z: 63, d: '3 enden im Dezember', s: [['w', 'E-2026-0014', 'unterbrochen · 14 T.']] },
+      { n: 'Zeiten', z: 12, d: 'Periode schließt in 3 T.', s: [['w', '12 Journale', 'unentschieden']] },
+      { n: 'Abrechnung', z: 5, d: '2 nicht abgegeben', s: [['k', 'AR-2026-0031', 'beanstandet · 4 T.']] }
+    ],
+    termine: [
+      { t: '9', m: 'Dez', wt: 'Mi', kw: 0, was: 'Zweite Runde BA-2026-0006 entscheiden', wo: 'Frist verstrichen, kein Angebot', wer: null, ton: 'k', ik: 'i-bedarf', ent: true },
+      { t: '10', m: 'Dez', wt: 'Do', kw: 0, was: 'Periode 2026-11 schließen', wo: '12 Journale offen · 2 Aufstellungen fehlen', wer: null, ton: 'w', ik: 'i-geld', ent: true },
+      { t: '15', m: 'Dez', wt: 'Di', kw: 1, was: 'Angebotsfrist BA-2026-0011', wo: 'Südharz Logistik · Kommissionierung', wer: null, ton: '', ik: 'i-stelle', ent: false },
+      { t: '20', m: 'Dez', wt: 'So', kw: 1, was: 'Erinnerung Erlaubnis Rheinpersonal', wo: 'letzter sinnvoller Termin vor Ablauf', wer: null, ton: 'w', ik: 'i-schild', ent: false },
+      { t: '27', m: 'Dez', wt: 'So', kw: 2, was: 'AÜG-Erlaubnis Rheinpersonal endet', wo: '9 Einsätze bei 3 Kunden betroffen', wer: null, ton: 'k', ik: 'i-schild', ent: true },
+      { t: '31', m: 'Dez', wt: 'Do', kw: 3, was: 'Höchstüberlassungsdauer E-2026-0003', wo: 'Nordwerk Metall · Rheinpersonal', wer: 'Tobias Krall', ton: 'k', ik: 'i-sand', ent: true },
+      { t: '31', m: 'Dez', wt: 'Do', kw: 3, was: '3 Einsatzenden', wo: 'Nordwerk Metall, Hansa Werft', wer: null, ton: '', ik: 'i-leute', ent: false },
+      { t: '5', m: 'Jan', wt: 'Di', kw: 4, was: 'Equal Pay E-2026-0007', wo: 'Vergleichslohn fehlt beim Kunden', wer: 'Jana Reuter', ton: 'k', ik: 'i-geld', ent: true },
+      { t: '10', m: 'Jan', wt: 'So', kw: 5, was: 'Periodenschluss 2026-12', wo: 'alle Mandanten', wer: null, ton: '', ik: 'i-geld', ent: false },
+      { t: '20', m: 'Jan', wt: 'Mi', kw: 6, was: 'Rahmenvertrag Elbtal Kliniken', wo: 'erste Verlängerungsoption', wer: null, ton: '', ik: 'i-buch', ent: false }
+    ]
+  }
+};
+
+/* Was jedes Konzept behauptet — steht unter der Oberfläche und wechselt mit. */
+const KONZEPTE = {
+  eingang: {
+    frage: 'Ordnet nach <b>Dringlichkeit</b>. Eine Schlange, ein Beleg, eine Entscheidung — und die Entscheidung fällt hier, nicht auf der Fachseite.',
+    ordnung: 'Dringlichkeit. Es gibt nur eine Liste, und sie ist abzuarbeiten.',
+    sofort: '<strong>Was muss ich jetzt entscheiden</strong> — und zwar vollständig, mit Hindernis und Knopf am selben Ort.',
+    stumm: 'Jeden Bestand. Wie viele Leute draußen sind, welche Stellen offen liegen, wie es mit wem steht: nichts davon.',
+    passt: 'Dem, der täglich hineinsieht und abarbeiten will. Kunde wie Dienstleister.'
+  },
+  bestand: {
+    frage: 'Ordnet nach <b>Art der Sache</b>. Vier Zahlen oben, die Aufgaben darunter — erst der Zustand, dann die Arbeit.',
+    ordnung: 'Gegenstandsart: Einsätze, Stellen, Profile, Fristen.',
+    sofort: '<strong>Wie viele habe ich wovon</strong> — die Frage, die ein Kunde einem Dienstleister als Erstes stellt.',
+    stumm: 'Wo es stockt und mit wem. Die Zahl sagt, dass fünf Profile warten, nicht, dass eines seit sechs Tagen liegt.',
+    passt: 'Dem, der selten hineinsieht und sich erst orientieren muss.'
+  },
+  kette: {
+    frage: 'Ordnet nach <b>Stufe im Geschäft</b>. Sechs Bahnen vom Bedarf bis zur Abrechnung, und in jeder das, was hängt.',
+    ordnung: 'Prozessstufe. Die Zahl je Bahn plus das, was dort liegen bleibt.',
+    sofort: '<strong>Wo stockt es</strong> — die einzige Sicht, die das überhaupt zeigt, und die einzige, die Durchsatz sichtbar macht.',
+    stumm: 'Die eigene Aufgabe. Man sieht den Stau, aber nicht, ob man selbst daran schuld ist.',
+    passt: 'Dem MSP und der Leitung. Für einen Kunden mit 14 Einsätzen sind die Bahnen zu groß gedacht.'
+  },
+  partner: {
+    frage: 'Ordnet nach <b>Gegenpartei</b>. Eine Karte je Lieferant, Kunde oder Mandant — mit allem, was dort offen ist.',
+    ordnung: 'Beziehung. Alles, was zu einem Partner gehört, steht beisammen.',
+    sofort: '<strong>Mit wem habe ich ein Problem</strong> — und wie der Partner insgesamt dasteht, Erlaubnislage eingeschlossen.',
+    stumm: 'Die Reihenfolge. Was zuerst dran ist, steht nicht oben, sondern in irgendeiner Karte.',
+    passt: 'Dem Vendor Manager und jedem, der telefoniert statt klickt. Ab zwanzig Partnern braucht es einen Filter.'
+  },
+  zeit: {
+    frage: 'Ordnet nach <b>Datum</b>. Was wann fällig ist — Fristen, Einsatzenden, Periodenschlüsse und Termine in einem Strom.',
+    ordnung: 'Zeit. Ein Ereignis, ein Tag, keine Kategorien.',
+    sofort: '<strong>Was kommt auf mich zu</strong> — und das ist beim AÜG die eigentliche Frage, weil es ein Fristenrecht ist.',
+    stumm: 'Alles ohne Datum. Ein beanstandeter Beleg und ein Profil, das niemand anfasst, tauchen gar nicht auf.',
+    passt: 'Allen drei Rollen als zweite Fläche. Als einzige Startseite zu lückenhaft.'
+  }
+};
+
+const TOENE = [
+  ['#e6f1f2', '#0b5d66'], ['#f3ecfa', '#5b3a8e'], ['#fdeee4', '#8b4a16'],
+  ['#e8f2e8', '#2b6033'], ['#fcecf1', '#8e2f52'], ['#eaeff8', '#2f4a86']
+];
+
+let rolle = 'kunde', konzept = 'eingang', gewaehlt = 0;
+
+function sicher(w) { return String(w).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function zeichen(id) { return '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+function initialen(n) { const t = String(n).trim().split(/\s+/); return ((t[0] ? t[0][0] : '?') + (t.length > 1 ? t[t.length - 1][0] : '')).toUpperCase(); }
+function ton(n) { let s = 0; for (const z of String(n)) s = (s * 31 + z.charCodeAt(0)) % 997; return TOENE[s % TOENE.length]; }
+function kopf(n, kl) {
+  const [hg, vg] = ton(n);
+  return '<span class="kopf ' + (kl || '') + '" style="background:' + hg + ';color:' + vg + '">' + sicher(initialen(n)) + '</span>';
+}
+function fristwort(rest) {
+  if (rest < 0) return ['seit ' + Math.abs(rest) + (Math.abs(rest) === 1 ? ' Tag' : ' Tagen'), 'verstrichen'];
+  if (rest === 0) return ['heute', 'fällig'];
+  if (rest === 1) return ['morgen', 'fällig'];
+  return ['in ' + rest + ' Tagen', 'fällig'];
+}
+function tonVon(rest) { return rest < 0 ? 'k' : rest <= 7 ? 'w' : ''; }
+function anteil(p) { return p.rest < 0 ? 100 : Math.max(4, Math.round((1 - p.rest / p.fenster) * 100)); }
+function chipart(art) { return art === 'Entscheidung' ? 'e' : art === 'Hakt' ? 'h' : ''; }
+
+function kopfzeile(titel, unter, knopf, still) {
+  return '<div class="kopfzeile"><div><h3>' + sicher(titel) + '</h3><p>' + unter + '</p></div>' +
+    '<button class="knopf' + (still ? ' still' : '') + '">' + zeichen('i-plus') +
+    '<span>' + sicher(knopf) + '</span></button></div>';
+}
+
+/* ======================================== 1 — Posteingang ============== */
+
+function zeichneEingang(d) {
+  const sortiert = d.posten.slice().sort((a, b) => a.rest - b.rest);
+  const ueber = sortiert.filter(p => p.rest < 0).length;
+  if (gewaehlt >= sortiert.length) gewaehlt = 0;
+
+  let liste = '', letzte = null;
+  sortiert.forEach((p, i) => {
+    const lage = p.rest < 0 ? ['k', 'Überfällig'] : p.rest <= 7 ? ['w', 'Diese Woche'] : ['', 'Später'];
+    if (lage[1] !== letzte) { liste += '<div class="trenner ' + lage[0] + '">' + lage[1] + '</div>'; letzte = lage[1]; }
+    const [gross] = fristwort(p.rest);
+    liste += '<div class="zeile ' + (i === gewaehlt ? 'gewaehlt ' : '') + lage[0] + '" data-posten="' + i + '">' +
+      '<div class="obenz"><span class="chip ' + chipart(p.art) + '">' + sicher(p.art) + '</span>' +
+      '<span class="frist ' + lage[0] + '">' + sicher(gross) + '</span></div>' +
+      '<b>' + sicher(p.titel) + '</b><em>' + sicher(p.bereich) + ' · ' + sicher(p.status) + '</em></div>';
+  });
+
+  const p = sortiert[gewaehlt];
+  const [gross, klein] = fristwort(p.rest);
+  const beleg =
+    '<div class="lagezeile"><span class="chip ' + chipart(p.art) + '">' + sicher(p.art) + '</span>' +
+    '<span class="' + (p.rest < 0 ? 'tonk' : p.rest <= 7 ? 'tonw' : '') + '" style="font-weight:600;font-size:12.5px">' +
+    sicher(gross) + ' ' + sicher(klein) + '</span></div>' +
+    '<h4>' + sicher(p.titel) + '</h4>' +
+    '<p class="unterzeile">' + sicher(p.bereich) + ' · ' + sicher(p.status) + ' · <code style="font-family:var(--mono);font-size:11px">' + sicher(p.r) + '</code></p>' +
+    '<p class="satz">' + sicher(p.p) + '</p>' +
+    (p.hindernis === null ? '' : '<p class="hindernis">' + sicher(p.hindernis) + '</p>') +
+    '<div class="felder">' +
+      '<div><b>Betroffen</b><span>' + (p.wer === null ? '—' : sicher(p.wer)) + '</span></div>' +
+      '<div><b>Bereich</b><span>' + sicher(p.bereich) + '</span></div>' +
+      '<div><b>Zustand</b><span>' + sicher(p.status) + '</span></div>' +
+      '<div><b>Grundlage</b><span>' + sicher(p.r) + '</span></div>' +
+    '</div>' +
+    '<div class="taten">' +
+      p.taten.map((t, i) => '<button class="knopf' + (i === 0 ? '' : ' still') + '">' + sicher(t) + '</button>').join('') +
+      '<span class="tastenhinweis"><kbd>J</kbd> <kbd>K</kbd> blättern · <kbd>E</kbd> erledigt · <kbd>↵</kbd> zum Vorgang</span>' +
+    '</div>';
+
+  return kopfzeile(d.gruss,
+      '<b>' + sortiert.length + ' Posten</b> im Arbeitsvorrat' + (ueber > 0 ? ' · <span class="tonk">' + ueber + ' überfällig</span>' : '') + ' · ' + sicher(d.tag),
+      'Erledigt markieren', true) +
+    '<div class="eingang"><div class="eingangsliste">' + liste + '</div><div class="beleg">' + beleg + '</div></div>';
+}
+
+/* ======================================== 2 — Bestand ================== */
+
+function zeichneBestand(d) {
+  const band = d.zahlen.map(k =>
+    '<article class="kennzahl ' + k.k + '"><div class="zeichen">' + zeichen(k.ik) + '</div>' +
+    '<u>' + k.z + '</u><s>' + sicher(k.t) + '</s><i>' + sicher(k.i) + '</i>' +
+    '<ol>' + k.l.map(([a, b]) => '<li>' + sicher(a) + '<span>' + sicher(b) + '</span></li>').join('') + '</ol></article>').join('');
+
+  const sortiert = d.posten.slice().sort((a, b) => a.rest - b.rest).slice(0, 3);
+  const posten = sortiert.map(p => {
+    const [gross, klein] = fristwort(p.rest);
+    const kl = tonVon(p.rest);
+    return '<article class="posten ' + kl + '">' +
+      '<div class="postenkopf"><span class="chip ' + chipart(p.art) + '">' + sicher(p.art) + '</span>' +
+      '<span class="titel">' + sicher(p.titel) + '</span></div>' +
+      '<p>' + sicher(p.p) + '</p>' +
+      '<div class="fuss">' + (p.wer === null ? '' : '<span>' + kopf(p.wer, 'klein') + sicher(p.wer) + '</span>') +
+      '<span>' + sicher(p.bereich) + '</span><span>' + sicher(p.status) + '</span>' +
+      '<span><code>' + sicher(p.r) + '</code></span></div>' +
+      '<div class="rechts ' + kl + '"><b class="' + (kl ? 'ton' + kl : '') + '">' + sicher(gross) + '</b><em>' + sicher(klein) + '</em>' +
+      '<div class="balken ' + kl + '"><i style="width:' + anteil(p) + '%"></i></div></div></article>';
+  }).join('');
+
+  return kopfzeile(d.gruss, sicher(d.tag), d.knopf) +
+    '<div class="band">' + band + '</div>' +
+    '<div class="spalten"><section>' +
+      '<div class="abschnitt"><h4>Zu tun</h4><em>die drei dringendsten</em><span class="strich"></span>' +
+      '<span class="anzahl">von ' + d.posten.length + '</span></div>' + posten +
+      '<p style="font-size:12.5px;color:var(--tinte-3);margin:10px 0 0">Alle ' + d.posten.length + ' Posten anzeigen →</p>' +
+    '</section><aside>' +
+      '<div class="karte"><div class="kartekopf"><h5>' + sicher(d.rolleIstMsp ? 'Mandanten' : 'Ihre Leute im Einsatz') + '</h5>' +
+      '<a href="#" onclick="return false">alle</a></div><ul class="leute">' +
+      d.leute.map(([n, w, bis, kl]) => '<li>' + kopf(n) + '<div><b>' + sicher(n) + '</b><em>' + sicher(w) + '</em></div>' +
+      '<span class="bis ' + kl + '">' + sicher(bis) + '</span></li>').join('') + '</ul></div>' +
+    '</aside></div>';
+}
+
+/* ======================================== 3 — Prozesskette ============= */
+
+function zeichneKette(d) {
+  const hoch = Math.max.apply(null, d.kette.map(b => b.z)) || 1;
+  const bahnen = d.kette.map(b =>
+    '<article class="bahn"><h5>' + sicher(b.n) + '</h5>' +
+    '<div class="anz">' + b.z + '</div>' +
+    '<div class="balken" style="margin-bottom:6px"><i style="width:' + Math.max(4, Math.round(b.z / hoch * 100)) + '%"></i></div>' +
+    '<div class="durchsatz">' + sicher(b.d) + '</div>' +
+    b.s.map(([t, titel, wort]) => '<div class="stau ' + t + '"><b>' + sicher(titel) + '</b><em>' + sicher(wort) + '</em></div>').join('') +
+    (b.s.length === 0 ? '<div class="ruhe">nichts hängt</div>' : '') +
+    '</article>').join('');
+
+  const stau = d.kette.flatMap(b => b.s.map(s => [b.n, s])).filter(([, s]) => s[0] === 'k');
+
+  return kopfzeile('Durchsatz',
+      sicher(d.tag) + ' · <b>' + d.kette.reduce((s, b) => s + b.z, 0) + '</b> Vorgänge in der Kette',
+      'Ausschreibung starten') +
+    '<div class="abschnitt"><h4>Vom Bedarf bis zur Abrechnung</h4>' +
+    '<em>Zahl je Stufe, darunter was dort liegen bleibt</em><span class="strich"></span></div>' +
+    '<div class="kette">' + bahnen + '</div>' +
+    (stau.length === 0 ? '' :
+      '<div class="abschnitt"><h4>Was die Kette aufhält</h4><em>rot zuerst</em><span class="strich"></span>' +
+      '<span class="anzahl">' + stau.length + '</span></div>' +
+      stau.map(([bahn, s]) =>
+        '<article class="posten k"><div class="postenkopf"><span class="chip h">' + sicher(bahn) + '</span>' +
+        '<span class="titel">' + sicher(s[1]) + '</span></div>' +
+        '<div class="fuss"><span>' + sicher(s[2]) + '</span></div></article>').join(''));
+}
+
+/* ======================================== 4 — Partner ================== */
+
+function zeichnePartner(d) {
+  const karten = d.partner.map(p =>
+    '<article class="partnerkarte"><div class="pkopf">' + kopf(p.n, 'gross') +
+    '<div><b>' + sicher(p.n) + '</b><em>' + sicher(p.z) + '</em></div>' +
+    '<span class="lage ' + (p.lage[0] === 'g' ? '' : p.lage[0]) + '">' + sicher(p.lage[1]) + '</span></div>' +
+    '<div class="werte">' + p.w.map(([z, wort, t]) =>
+      '<div><u class="' + t + '">' + z + '</u><span>' + sicher(wort) + '</span></div>').join('') + '</div>' +
+    (p.p.length === 0
+      ? '<p class="pleer">Nichts offen. Keine Frist, keine Entscheidung, kein Posten.</p>'
+      : '<ul class="punkte">' + p.p.map(([t, was, wann]) =>
+          '<li class="' + t + '"><span class="pz"></span>' + sicher(was) +
+          (wann ? '<span>' + sicher(wann) + '</span>' : '') + '</li>').join('') + '</ul>') +
+    '</article>').join('');
+
+  const offen = d.partner.reduce((s, p) => s + p.p.length, 0);
+  return kopfzeile(d.partnerwort,
+      sicher(d.tag) + ' · <b>' + offen + '</b> offene Punkte über ' + d.partner.length + ' Partner',
+      d.knopf) +
+    '<div class="partner">' + karten + '</div>';
+}
+
+/* ======================================== 5 — Zeitachse ================ */
+
+const WOCHENWORT = ['Diese Woche', 'Nächste Woche', 'In zwei Wochen', 'In drei Wochen', 'In vier Wochen'];
+function wochenwort(kw) { return WOCHENWORT[kw] || 'Später'; }
+
+function zeichneZeit(d) {
+  const band = [];
+  for (let kw = 0; kw < 10; kw++) {
+    const dort = d.termine.filter(e => e.kw === kw);
+    band.push('<div class="rw' + (kw === 0 ? ' jetzt' : '') + '"><div class="rsaeule">' +
+      (dort.length === 0 ? '<i class="leer"></i>'
+        : dort.map(e => '<i class="' + (e.ton || (e.ent ? 'a' : '')) + '"></i>').join('')) +
+      '</div><div class="rb">' + (kw === 0 ? 'jetzt' : '+' + kw) + '</div></div>');
+  }
+
+  let bloecke = '', letzte = -1;
+  for (const e of d.termine) {
+    if (e.kw !== letzte) {
+      if (letzte !== -1) bloecke += '</div>';
+      const zahl = d.termine.filter(x => x.kw === e.kw).length;
+      bloecke += '<div class="wochenblock"><div class="wochenkopf"><b>' + sicher(wochenwort(e.kw)) + '</b>' +
+        '<em>' + zahl + (zahl === 1 ? ' Termin' : ' Termine') + '</em><span class="strich"></span></div>';
+      letzte = e.kw;
+    }
+    bloecke += '<article class="termin ' + e.ton + '">' +
+      '<div class="tag"><b>' + sicher(e.t) + '. ' + sicher(e.m) + '</b><em>' + sicher(e.wt) + '</em></div>' +
+      '<div class="mark">' + zeichen(e.ik) + '</div>' +
+      '<div class="was"><b>' + sicher(e.was) + '</b><em>' + sicher(e.wo) + '</em></div>' +
+      '<div class="rand">' + (e.wer === null ? '' : kopf(e.wer, 'klein')) +
+      (e.ent ? '<span class="chip e">Entscheidung</span>' : '') + zeichen('i-pfeil') + '</div></article>';
+  }
+  if (letzte !== -1) bloecke += '</div>';
+
+  const ent = d.termine.filter(e => e.ent).length;
+  return kopfzeile(d.gruss,
+      sicher(d.tag) + ' · <b>' + d.termine.length + '</b> Termine in den nächsten zehn Wochen, <b>' + ent + '</b> davon mit Entscheidung',
+      'Termin eintragen', true) +
+    '<div class="ribbon">' + band.join('') + '</div>' +
+    '<div class="heutebalken">Heute · 7. Dezember<span class="lin"></span></div>' +
+    bloecke;
+}
+
+/* ======================================== Rahmen ======================= */
+
+const ZEICHNER = { eingang: zeichneEingang, bestand: zeichneBestand, kette: zeichneKette, partner: zeichnePartner, zeit: zeichneZeit };
+
+function zeichne() {
+  const d = T[rolle];
+  d.rolleIstMsp = rolle === 'msp';
+
+  document.getElementById('markenrolle').textContent = d.marke;
+  document.getElementById('pfad').textContent = konzept === 'kette' ? 'vms.example/durchsatz'
+    : konzept === 'partner' ? 'vms.example/partner' : 'vms.example/heute';
+  document.getElementById('ich').innerHTML =
+    kopf(d.ich[0]) + '<div><b>' + sicher(d.ich[0]) + '</b><em>' + sicher(d.ich[1]) + '</em></div>';
+  document.getElementById('mandantfeld').innerHTML = d.mandant === null ? '' :
+    '<span class="mandant">' + sicher(d.mandant) + zeichen('i-unten') + '</span>';
+
+  const aufName = konzept === 'kette' && rolle === 'msp' ? 'Durchsatz' : 'Heute';
+  document.getElementById('nav').innerHTML = d.nav.map(([gruppe, punkte]) =>
+    '<div class="navgruppe">' + sicher(gruppe) + '</div>' +
+    punkte.map(([name, ik, zahl]) =>
+      '<a href="#" onclick="return false" class="' + (name === aufName ? 'auf' : '') + '">' +
+      zeichen(ik) + '<span>' + sicher(name) + '</span>' +
+      (zahl > 0 ? '<span class="zahl">' + zahl + '</span>' : '') + '</a>').join('')).join('');
+
+  document.getElementById('flaeche').innerHTML = ZEICHNER[konzept](d);
+
+  const k = KONZEPTE[konzept];
+  document.getElementById('frageleiste').innerHTML = k.frage;
+  document.getElementById('u-ordnung').innerHTML = k.ordnung;
+  document.getElementById('u-sofort').innerHTML = k.sofort;
+  document.getElementById('u-stumm').innerHTML = k.stumm;
+  document.getElementById('u-passt').innerHTML = k.passt;
+
+  for (const zeile of document.querySelectorAll('[data-posten]')) {
+    zeile.addEventListener('click', () => { gewaehlt = Number(zeile.dataset.posten); zeichne(); });
+  }
+}
+
+function knopfgruppe(merkmal, wirkung) {
+  const wahl = 'button[data-' + merkmal + ']';
+  for (const knopf of document.querySelectorAll(wahl)) {
+    knopf.addEventListener('click', () => {
+      for (const k of document.querySelectorAll(wahl)) k.setAttribute('aria-pressed', String(k === knopf));
+      wirkung(knopf.dataset[merkmal]);
+    });
+  }
+}
+knopfgruppe('konzept', w => { konzept = w; gewaehlt = 0; zeichne(); });
+knopfgruppe('rolle', w => { rolle = w; gewaehlt = 0; zeichne(); });
+
+zeichne();
+</script>
+</body>
+</html>

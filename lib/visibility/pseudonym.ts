@@ -10,7 +10,7 @@
  * **Reine Funktion, bewusst hier und nicht im Dienst.** Sie entscheidet, was
  * ein Kunde von einem Namen sieht; das ist eine Festlegung aus Kapitel 6 und
  * gehört neben die Projektion, die sie durchsetzt — nicht in den Dienst, der
- * den Kandidaten anlegt. Überschreiben darf das Pseudonym der Betreiber
+ * den Kandidaten anlegt. Überschreiben darf das Pseudonym der Vendor Manager
  * ([22]); diese Funktion liefert nur die Vorbelegung.
  */
 

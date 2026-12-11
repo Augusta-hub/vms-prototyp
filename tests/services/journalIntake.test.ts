@@ -125,7 +125,7 @@ describe('Einlesen (3.8, Frage 7 — Schnittstelle 1)', () => {
     // gesendeten Journal (4.4).
     expect(kundenstufe?.decidedById).toBeNull()
     expect(kundenstufe?.comment).toContain('Journaleingang')
-    // Die Betreiberstufe bleibt offen — sie tritt hinzu, sie ersetzt nicht.
+    // Die Vendor-Manager-Stufe bleibt offen — sie tritt hinzu, sie ersetzt nicht.
     expect(journal.approvals[1]?.decision).toBeNull()
   })
 

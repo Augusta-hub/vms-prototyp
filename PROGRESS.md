@@ -5,6 +5,460 @@ was gemacht wurde, welche Entscheidungen gefallen sind, was offen bleibt.
 
 ---
 
+## 2026-12-07 — Fünf Konzepte, nicht fünf Anstriche
+
+### Gemacht
+
+Berechtigter Einwand zum vorigen Eintrag: fünf Stile waren fünfmal **dieselbe**
+Antwort in anderer Farbe. Der Unterschied gehört in den Aufbau, nicht in die
+Oberfläche. Also [design/fuenf-konzepte.html](design/fuenf-konzepte.html):
+fünf **Ordnungsprinzipien**, dieselben erfundenen Daten, dieselben drei
+Rollen — und bewusst **ein** Aussehen für alle fünf, damit man einen
+Unterschied im Aufbau nicht mit einem Unterschied in der Farbe verwechselt.
+
+| Konzept | Ordnet nach | Beantwortet sofort | Verschweigt |
+|---|---|---|---|
+| 1 Posteingang | Dringlichkeit | was jetzt zu entscheiden ist — Zweispalter, Entscheidung am Beleg | jeden Bestand |
+| 2 Bestand | Gegenstandsart | wie viele wovon | wo es stockt und mit wem |
+| 3 Prozesskette | Prozessstufe | wo es stockt, Durchsatz je Stufe | die eigene Aufgabe |
+| 4 Partner | Gegenpartei | mit wem es ein Problem gibt, Erlaubnislage eingeschlossen | die Reihenfolge |
+| 5 Zeitachse | Datum | was in den nächsten Wochen kommt | alles ohne Datum |
+
+Dazu zwei Tabellen im Dokument: dieselben sieben Fragen, fünfmal beantwortet
+(grün/gelb/grau), und was jedes Konzept an Abfragen, Bauteilen und
+**fachlich Neuem** kostet.
+
+### Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Vergleichsweise | Aussehen konstant halten, nur den Aufbau variieren |
+| Vorschlag | Posteingang als Startseite, Partnersicht als zweite Fläche |
+| Prozesskette | Leitungssicht des MSP, kein Tagesgeschäft des Kunden |
+| Zeitachse | fachlich am stimmigsten (das AÜG ist Fristenrecht), aber zweiter Ausbau |
+
+### Fachlich offen geworden
+
+- **Posteingang:** die Übergänge müssten aus der Startseite heraus auslösbar
+  sein. Bisher gilt: „diese Seite ändert nichts." Das wäre eine Änderung an
+  SPEC 2.4 und keine Kleinigkeit.
+- **Prozesskette:** der Begriff **Stau** ist neu. Ab wann gilt ein Vorgang als
+  stockend? Gehört nach SPEC 2.4, nicht in den Code.
+- **Zeitachse:** braucht einen gemeinsamen **Terminbegriff** über Fristen,
+  Einsatzenden, Periodenschlüsse und Interviews. Den gibt es im Datenmodell
+  nicht.
+
+### Beim Bauen gefunden
+
+- `.punkte li span` traf auch den Aufzählungspunkt; dessen `margin-left: auto`
+  schob die ganze Zeile in die Mitte. Jetzt `span:not(.pz)`.
+- Die Pfeile der Prozesskette standen als eigene Reihe unter den Bahnen statt
+  zwischen ihnen — jetzt als `::before` der folgenden Bahn auf der Fuge.
+
+### Offen
+
+- **Die Wahl des Konzepts.** Erst danach wieder über Optik reden.
+
+---
+
+## 2026-12-07 — Fünf Stile zur Wahl
+
+### Gemacht
+
+Der ausgearbeitete Entwurf traf den Ton noch nicht. Also nicht weiter
+nachjustieren, sondern auffächern: [design/fuenf-stile.html](design/fuenf-stile.html)
+zeigt **dieselbe Anordnung, dieselben Daten, dieselben Bauteile** in fünf
+Gestaltungssprachen, umschaltbar zusammen mit Rolle und Dichte.
+
+| Stil | Prinzip | Preis dafür |
+|---|---|---|
+| 1 Ruhig | Weiße Karten auf hellem Papier, Haarlinie, ein weicher Schatten | Bei dreißig Posten wird die Seite zum Kachelteppich |
+| 2 Luft | Keine Karten; Abstand trennt, größere Schrift, blauer Akzent | Braucht Platz; dichte Listen verlieren Zeilen an Weißraum |
+| 3 Nacht | Von Anfang an dunkel: tiefe Flächen, Linien aus 7 % Weiß, Lichtkante statt Schatten | Helles Büro, Ausdrucke, Geschmack |
+| 4 Werkbank | Die Tafel ist die Fläche: schmale Zeilen, feste Spalten, Monospace-Zahlen | Nüchtern bis streng für Gelegenheitsnutzer |
+| 5 Kontor | Warmes Papier, Serifen in Überschrift und Titel, gedeckter Akzent | Gediegen statt „modern" |
+
+Gemeinsames Gerüst, fünf Variablenblöcke mit den Namen aus
+[app/globals.css](app/globals.css) — der gewählte Block ist als Ganzes
+übernehmbar. Nur zwei Stile brauchen zusätzlich Code: **Werkbank** stellt den
+Arbeitsvorrat als Tabelle statt als Zeilenkarten dar, **Kontor** braucht eine
+zweite Schriftfamilie.
+
+### Entschieden beim Bauen
+
+- **Die Tafel bekommt feste Spaltenbreiten** (`table-layout: fixed` plus
+  `colgroup`). Ohne das wuchs sie über ihre Spalte hinaus und schob sich unter
+  die Seitenspalte.
+- **Spalte „Bereich" gestrichen.** Sie sagte dasselbe wie der
+  Navigationspunkt und nahm dem Vorgangstitel die Breite, die er zum Lesen
+  braucht.
+- **Umschalter hören nur auf Knöpfe.** `document.querySelectorAll('[data-stil]')`
+  traf auch `<html>` — der Zuhörer hing am Wurzelelement, und nach einem Klick
+  stand kein Knopf mehr als gewählt da.
+
+### Offen
+
+- **Die Wahl.** Mischen ist ausdrücklich vorgesehen: etwa Luft als Grundhaltung
+  mit der Werkbank-Tafel auf den langen Fachseiten.
+- Danach unverändert: Bestandsabfrage je Rolle für die Seitenspalte,
+  Prozesskette für den MSP, Mandantenwahl, Reihenfolge des Umbaus auf L2.
+
+---
+
+## 2026-12-07 — Variante B, gestalterisch zu Ende gebracht
+
+### Gemacht
+
+Die Grundausrichtung ist entschieden: **Variante B** — Bestand oben,
+Arbeitsvorrat darunter. Die Anordnung stand, die Gestaltung nicht. Also ein
+ausgearbeiteter Entwurf: [design/variante-b.html](design/variante-b.html).
+
+Vorher wurde gelesen, was gut gemachte Software anders macht. Übernommen sind
+**Grundsätze, keine Dateien** — kein fremdes Markup, kein fremder Code, kein
+fremder Text:
+
+| Gelesen bei | Grundsatz | Hier daraus geworden |
+|---|---|---|
+| Linear, Vercel | Grundschrift 13–14 px, Hierarchie aus Stärke und Abstand statt Farbe | 13,5 px, drei Tintenstufen, zwei Stärken, Titel mit −0,02 em Laufweite |
+| Stripe | Die Tabelle ist die Oberfläche; Zahlen dürfen nicht springen | `tabular-nums` auf allen Kennzahlen, Fristen und Restzeiten; Fristspalte auf einer Kante |
+| Personio | Personalsoftware zeigt Personen, nicht Zeichenketten | Initialenkreise mit fester Tönung je Person — Seitenspalte, Postenfuß, eigene Zeile |
+| Candis | Ein Stapel wird abgearbeitet; der Rest bleibt sichtbar | Arbeitsvorrat nach Lage gruppiert: Überfällig / Diese Woche / Später, mit Anzahl |
+| Notion, Raycast | Suche mit Tastenkürzel schlägt Navigation, sobald die Zahl wächst | `⌘K` in der Kopfzeile, über allen Mandanten |
+| Fieldglass (Nutzerkritik) | Häufigster Vorwurf an bestehende VMS: zu viele Klicks, verschachtelte Masken | Harte Regel: ein Klick vom Posten zur Entscheidung — im Programm bereits gebaut |
+| Beeline (Nutzerlob) | Man findet den Weg ohne Einarbeitung | Seitenleiste nach Tätigkeit gruppiert, nicht nach Datenmodell, mit Anzahl an der Position |
+
+Acht konkrete Änderungen gegenüber dem Prototyp: selbst gezeichneter
+Zeichensatz (20 Symbole, 20er-Raster, 1,6 px Strich) statt grauer Punkte;
+Fristbalken statt Prosa; Gruppen statt einer langen Liste; eine Seitenspalte
+für den Bestand, damit die Kacheln leicht bleiben; weniger Linien, mehr Luft;
+Tabellenziffern; eine arbeitende Kopfzeile; ein dunkles Thema aus eigenen
+Flächenstufen statt invertierter Grauwerte.
+
+### Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Grundausrichtung | Variante B für alle drei Rollen — ein Bauteil, drei Beschriftungen |
+| Tiefenstrategie | Haarlinie plus **ein** weicher Schatten, nur auf gehobenen Flächen; Zeilen heben beim Überfahren nicht ab |
+| Schrift | Inter für die Oberfläche, IBM Plex Mono für Kennungen und Zahlen in Fußzeilen |
+| Zeichensatz | selbst gezeichnet, keine Fremdbibliothek |
+| Gruppierung | nach Lage (überfällig / diese Woche / später), nicht nach Fachgebiet |
+
+### Offen
+
+- Der Entwurf ist noch nicht eingebaut. Der Variablensatz ist namensgleich mit
+  [app/globals.css](app/globals.css) und als Block übernehmbar; Code brauchen
+  nur vier Dinge: Zeichensatz, Initialenkreise, Gruppierung des Arbeitsvorrats
+  und Fristbalken (Restzeit durch Vorlauf — beides liegt in
+  [lib/worklist/items.ts](lib/worklist/items.ts) vor).
+- Die Seitenspalte braucht je Rolle eine **Bestandsabfrage**. Das ist die
+  einzige Stelle, die Arbeit an den Diensten auslöst, und die offene Frage aus
+  dem vorigen Entwurf.
+- Weiter offen: Prozesskette als eigene Fläche für den MSP, Mandantenwahl in
+  der Kopfzeile, Reihenfolge des Umbaus auf L2, Hausfarben und Logo.
+
+---
+
+## 2026-12-07 — Die Posten führen auf den Vorgang
+
+### Gemacht
+
+Ein Posten des Arbeitsvorrats führte auf die Fachseite — und dort suchte man
+den Vorgang wieder. Jetzt führt er auf **die Sache**.
+
+- **`anker(objectType, id)`** in [lib/worklist/items.ts](lib/worklist/items.ts)
+  ist die eine Vorschrift für beide Seiten des Sprungs: der Vorrat baut die
+  Adresse damit, die Fachseite schreibt dieselbe Kennung an ihr Element. Zwei
+  Stellen mit derselben Regel würden auseinanderlaufen, und der Fehler wäre
+  ein Link, der stumm auf den Seitenanfang führt.
+- Jeder Posten trägt ein Feld `anchor`; die Startseite verlinkt
+  `${path}#${anchor}`.
+- Anker in acht Fachseiten, am jeweiligen Wurzelelement des Vorgangs:
+  Journal (`section`), Periode (`tr`), Aufstellung (`section`), Bedarfsanfrage
+  und Ausschreibung (`fieldset`, `details`), Einladung, Profilvorschlag,
+  Einsatz und Verlängerung (`table`), Nachweis, Lieferant.
+- **[app/navigation.tsx](app/navigation.tsx)**: der Baustein `Sprungziel`.
+
+### Warum ein Baustein und nicht nur CSS
+
+`:target` schien zu reichen — tut es aber nicht. Der Browser pflegt `:target`
+nur bei einem echten Sprung im Dokument; der Weg von „Heute" auf eine
+Fachseite ist eine Navigation **im Programm**: die Adresse wechselt samt
+Rautenteil, ohne dass die Seite neu geladen wird, und `:target` bleibt leer.
+Im Browser nachgemessen: gesprungen wurde, markiert war nichts.
+
+`Sprungziel` setzt deshalb `data-sprungziel` an das Element mit der gesuchten
+Kennung; [app/globals.css](app/globals.css) zeichnet beide Fälle gleich, und
+`:target` bleibt als Rückfall für den vollen Seitenaufruf ohne JavaScript.
+Dazu `scroll-margin-top: 108px` — Kopfzeile (60) plus klebender Tabellenkopf
+(42) plus Luft; ohne das landet der Sprung **unter** dem Ziel. Der klebende
+Tabellenkopf saß noch auf der alten Kopfzeilenhöhe und sitzt jetzt auf 60 px.
+
+Die Markierung verblasst nach drei Sekunden von selbst. Bei
+`prefers-reduced-motion: reduce` bleibt sie stehen, statt zu blinken — der
+Rahmen steht außerhalb der Animation, die dortige Regel schaltet nur diese ab.
+
+### Geprüft
+
+- `lib/worklist/items.test.ts`: zwölfter Fall — jeder Posten nennt sein
+  Sprungziel, und **zwei** Posten zum selben Einsatz (Höchstüberlassungsdauer,
+  Equal Pay) führen an dieselbe Stelle: die Frist ist zweierlei, der Vorgang
+  ist einer.
+- `tests/services/worklist.test.ts`: das Sprungziel trägt die Kennung des
+  Nachweises aus der Datenbank — dieselbe, die `app/nachweise/page.tsx` an
+  sein `fieldset` schreibt.
+- Im Browser gesprungen, auf alle drei Elementarten: `details` (Ausschreibung),
+  `tr` (Abrechnungsperiode, Zeile eingefärbt) und `fieldset` (Nachweis,
+  Rahmen). Gemessen: Ziel bei 108 px, klebender Tabellenkopf endet bei 39 px —
+  nichts verdeckt.
+- `npm test` 1 330 · `npm run test:services` 417 · `npm run test:aueg` 267
+  Szenarien (120 grün, unverändert) · `tsc --noEmit` · `npm run build`.
+
+### Offen
+
+- `/vertraege`, `/identitaeten` und `/protokoll` haben noch keine Anker; der
+  Arbeitsvorrat verlinkt sie bisher auch nicht.
+- Fristbalken und Gruppierung nach Fläche in der Liste; Mandantenwahl in der
+  Kopfzeile.
+
+---
+
+## 2026-12-07 — Startseite „Heute": der Arbeitsvorrat, und eine ruhigere Oberfläche
+
+### Gemacht
+
+Die Anwendung hatte zwölf Flächen und keinen Anfang. Jetzt hat sie einen:
+**Heute** — was liegt bei mir.
+
+- **[lib/worklist/items.ts](lib/worklist/items.ts)** rechnet den Arbeitsvorrat.
+  Es lädt nicht, dieselbe Linie wie `lib/nightly/` und `lib/billing/items.ts`:
+  es bekommt die Vorgänge in der Fassung, die der Aufrufer **für diese
+  Identität** geladen hat, und ordnet sie zu Posten. Vorlaufwerte kommen aus
+  dem `REGELWERK` (5.0, 5.4.4) — keine Zahl steht im Modul.
+- **[lib/services/worklist.ts](lib/services/worklist.ts)** lädt und übersetzt.
+  Es stellt **keine eigene Abfrage**, sondern ruft neun vorhandene
+  Ladefunktionen der Fachdienste auf.
+- **[app/heute/page.tsx](app/heute/page.tsx)**: vier Kacheln für die Lage,
+  darunter der Vorrat als Karten — farbige Kante für die Frist, ein Wort für
+  die Art, die Fundstelle im Fuß. Die Seite ändert nichts; entschieden wird auf
+  der verlinkten Fachseite.
+- Neu erster Eintrag der Navigationsgruppe „Arbeitsvorrat"; der Markenlink in
+  der Kopfzeile führt jetzt dorthin. `/` bleibt „Identität und Rechte".
+
+### Entschieden
+
+**Die Datentrennung wird geerbt, nicht nachgebaut.** Der naheliegende Weg wäre
+eine Abfrage über alle offenen Vorgänge mit einer Mandantenbedingung gewesen —
+und damit eine **zweite Quelle** für eine Grenze, die schon in
+`checkPermission` steht (2.2, 2.3). Zwei Quellen laufen auseinander, und dieser
+Fehler sieht sich nicht an: er fällt erst auf, wenn jemand Fremdes liest. Der
+Vorrat lädt deshalb ausschließlich über die Ladefunktionen, die ihre Prüfung
+schon hinter sich haben. Der Preis sind neun Abfragen auf einer Seite; das ist
+die richtige Seite des Tauschs.
+
+**Entscheidung und Frist sind zweierlei.** Eine **Entscheidung** entsteht nur,
+wenn der Vorgang dieser Identität einen Übergang anbietet (4.0) — die
+Startseite nennt keine Arbeit, die ein anderer tun muss. Eine **Frist** wird
+gezeigt, auch wenn ein anderer handelt (5.1.6): wer den Einsatz sieht, soll
+sehen, dass die Höchstüberlassungsdauer abläuft.
+
+**Kein Statuswechsel.** Der Arbeitsvorrat ist eine Sicht. Er stellt fest, was
+offen ist (2.4, Regel 1: der Ablauf einer Frist erzeugt keinen Statuswechsel,
+nur Arbeit), und verlinkt die Stelle, an der entschieden wird.
+
+### Gestaltung: von der Dichte zur Ruhe
+
+Vorgabe aus dem Gespräch: modern, aufgeräumt, man soll gern damit arbeiten —
+Personio und Candis als Vorbild aus anderen Branchen. Das Designsystem hat
+deshalb seinen ersten Grundsatz getauscht: **Ruhe vor Dichte**. Wer viel sehen
+will, schaltet auf die kompakte Dichte; die Vorbelegung ist Übersicht.
+
+| Vorher (Carbon-Linie) | Jetzt |
+|---|---|
+| Zeilenpolster 10 px, Spalten 16 px | 13 px / 18 px; kompakt weiter 32-px-Zeilen |
+| Radien 7–10 px | Token `--rund` 14 px, `--rund-klein` 9 px, Pillen für Chips |
+| Spaltenköpfe in Versalien, 10,5 px | Satzschrift, 12 px — liest sich wie eine Liste, nicht wie ein Formular |
+| Feldnamen in Versalien | Wörter, 12,5 px, Normalschnitt |
+| `legend` als Pille | Kartenüberschrift aus Text |
+| Trennlinie über jeder `h2` | Weißraum; `h1` auf 26 px |
+| harte Linien (#d2d9d6) | weiche Linien (#e3e9e7), hellerer Grund, weicherer Schatten |
+| Statuschips mit Rahmen | randlose Pillen, Fokusring in der Akzentfarbe |
+
+Die Fachseiten wurden dafür **wieder nicht angefasst** — der Umbau liegt
+vollständig in [app/globals.css](app/globals.css). Nur die Startseite hat
+eigene Klassen, und das ist Absicht: eine Fachseite bleibt Fachcode, die
+Startseite **ist** Gestaltung.
+
+### Geprüft
+
+- `lib/worklist/items.test.ts` (11 Fälle, ohne Datenbank): Entscheidung nur mit
+  Übergang, Frist auch ohne, Vorlauf aus dem Regelwerk (eine Nachweisart **ohne**
+  Vorlauf läuft nicht ab), Equal Pay nur ohne Vergleichsentgelt, überfällig
+  zuerst, Kachelzählung.
+- `tests/services/worklist.test.ts` (3 Fälle, echte Datenbank): der Disponent
+  des zweiten Lieferanten sieht die ablaufende Urkunde des ersten **nicht**,
+  der Vendor Manager und der eigene Lieferant sehen sie.
+- `npm test` 1 329 · `npm run test:services` 417 · `npm run test:aueg` 267
+  Szenarien (120 grün, 147 ausstehend, unverändert) · `tsc --noEmit` ·
+  `npm run build` (17 Routen).
+- Im Browser: `/heute`, `/zeiten`, `/abrechnung` in hell und dunkel, keine
+  Konsolenmeldung.
+
+### Offen
+
+- Die Posten verlinken die **Fachseite**, nicht den einzelnen Vorgang: die
+  Seiten haben keine Anker je Objekt. Nächster Schritt dorthin.
+- Fristbalken und Gruppierung nach Fläche in der Liste; Mandantenwahl in der
+  Kopfzeile (aus der vorigen Einheit offen).
+- Hausfarben und Logo weiterhin offen.
+
+---
+
+## 2026-12-07 — Die Anwendung bekommt die Gestalt des Entwurfs
+
+### Gemacht
+
+Die laufende Anwendung sah aus wie eine Prüfoberfläche, weil sie eine war.
+Jetzt trägt sie das Designsystem aus [design/oberflaeche.html](design/oberflaeche.html):
+
+- **[app/globals.css](app/globals.css)** als Designsystem: Farbtoken für hell
+  und dunkel, Zeilenraster, Tabellen, Formularteile, Hinweise, Status,
+  Aufklappen. Der Kniff: die Fachseiten schreiben fast kein `className`
+  (123-mal `hint`, 116-mal `field`, sonst nichts), gestaltet wird deshalb über
+  die **Elemente** — `table`, `fieldset`, `label.field`, `details`. Keine der
+  5 346 Zeilen Fachcode in `app/*/page.tsx` musste dafür angefasst werden.
+- **[app/layout.tsx](app/layout.tsx)** als Gerüst: linke Navigation in vier
+  Gruppen, Kopfzeile mit Identität, Darstellung und Dichte.
+- **[app/navigation.tsx](app/navigation.tsx)**: Markierung der offenen Fläche,
+  **Befehlsleiste** (Strg+K) über alle Arbeitsflächen samt Stichwörtern, und
+  die beiden Schalter. Die Wahl steht am Wurzelelement und wird im Browser
+  behalten; ein kleines Skript setzt sie vor dem ersten Bild, sonst blitzt die
+  helle Fassung auf.
+- **[app/bereiche.ts](app/bereiche.ts)**: die Arbeitsflächen als eine Liste,
+  aus der Navigation und Befehlsleiste zugleich entstehen.
+- **`Status`** in [app/ui.tsx](app/ui.tsx) ist jetzt ein Chip, dessen Farbe die
+  **Lage** zeigt (erledigt, wartend, hakend). Der Zustand steht weiter
+  ausgeschrieben daneben — Farbe allein trägt keine Aussage (2.3). Alle zwölf
+  Seiten benutzen den Baustein und profitieren sofort.
+
+### Woran die Maße hängen
+
+Recherchiert statt geraten:
+
+| Quelle | Übernommen |
+|---|---|
+| IBM Carbon, Data table (Stand 30.09.2026) | Zeilenhöhen 40 px normal / 32 px kompakt, Kopfzeile in Zeilenhöhe, 14 px Zeilentext, 16 px Spaltenabstand |
+| Erhebungen zu Werkzeugoberflächen 2026 | Dichte ja, aber mit Rangfolge; Farbe bleibt dem Zustand; Zusammenfassung vor Detail; Befehlsleiste **neben** dem Menü, nicht an seiner Stelle |
+| Nutzerstimmen zu zvoove (ex-Landwehr) | als komplex, nicht immer logisch aufgebaut und optisch veraltet beschrieben, mit hohem Schulungsaufwand — die Lücke, die diese Oberfläche nicht wiederholen soll |
+
+### Geprüft
+
+`tsc --noEmit` sauber · `npm test` 1318 grün · `npm run build` baut alle
+14 Routen · im Browser angesehen: Zeiten, Abrechnung, Überlassungsverträge,
+hell und dunkel, Befehlsleiste mit „urkunde" findet die Überlassungsverträge.
+
+Zwei Dinge fielen dabei auf und wurden behoben: Knöpfe in Tabellenzeilen waren
+als gefüllte Hauptaktion zu laut (Zeilenaktionen bleiben jetzt leise), und ein
+`span.hint` in einer Zelle lief aus der Tabelle heraus.
+
+### Offen
+
+- Eine **Startseite „Heute"** mit dem Arbeitsvorrat gibt es im Entwurf, in der
+  Anwendung noch nicht; die Startseite zeigt weiter Identität und Rechte
+- Mandantenwahl in der Kopfzeile fehlt (der Entwurf zeigt sie)
+- Kacheln, Freigabestufen und Fristbalken aus dem Entwurf sind noch nicht in
+  den Fachseiten; dafür müssten die Seiten selbst angefasst werden
+- Hausfarben und Logo weiterhin offen
+
+---
+
+## 2026-12-07 — Vom „Betreiber" zum **Vendor Manager**
+
+### Gemacht
+
+Die Partei, die das Programm führt, hieß „Betreiber". Das Wort klingt nach
+Hausmeisterei und sagt nichts über die Aufgabe. Sie heißt jetzt durchgehend
+**Vendor Manager** — der Begriff, den der Markt für diese Rolle nutzt.
+
+**909 Ersetzungen in 113 Dateien**: SPEC.md, PROGRESS.md, CLAUDE.md,
+Oberfläche, Dienste, Kommentare, Fixtures, Seed, der Entwurf unter
+`design/` und die vier `.feature`-Dateien.
+
+Formen: „des Betreibers" → „des Vendor Managers", Komposita mit Bindestrich
+(`Vendor-Manager-Stufe`, `-Mandant`, `-Administrator`), „Betreibermodell" →
+„Vendor-Management-Modell".
+
+### Was ausdrücklich **nicht** mitgewandert ist
+
+| Bleibt | Grund |
+|---|---|
+| Bezeichner `operator`, `operatorAdmin`, `operatorCoordinator` | Englisch und richtig; das Glossar bildet „Vendor Manager → `operator`" ab. Ein Umbenennen hieße Enum-Werte in der Datenbank und eine Migration ohne fachlichen Gewinn |
+| Rollennamen `MSP-Administrator`, `MSP-Disponent` | 347 Stellen, und die Kürzel **MA** und **MD** hängen daran. MSP ist ein zutreffendes Zweitwort für dieselbe Partei |
+| Kürzel MA, MD, KE, KB, LA, LD | unverändert |
+
+### Änderung an `tests/aueg/` — Begründung nach CLAUDE.md, Regel 1
+
+In den vier `.feature`-Dateien wurde „der Betreiber" zu „der Vendor Manager".
+Das ist **keine** Änderung an einer AÜG-Regel, sondern eine Änderung der
+Spezifikation beim Begriff: SPEC.md führt den neuen Namen im Glossar, die
+Szenarien folgen ihm. Kein Szenario hat seinen Inhalt geändert, keines wurde
+grün gemacht. Stand danach wie davor: 267 Szenarien, 120 grün, 147
+ausstehend.
+
+### Geprüft
+
+`tsc --noEmit` sauber · `npm test` 1318 grün · `npm run test:services` 414
+grün · `npm run test:aueg` unverändert. Zwei Testvariablen hießen
+`beimBetreiber` und `fuerBetreiber` und wurden zu `beimVendorManager` und
+`fuerVendorManager` — deutsche Bezeichner, die es nach CLAUDE.md ohnehin
+nicht geben sollte.
+
+### Offen
+
+- Wenn die Rollen mitziehen sollen: `MSP-Administrator` → `Vendor-Manager-Administrator`
+  wäre eine zweite Runde über 347 Stellen, die Kürzel MA und MD blieben
+- Hausfarben und Logo weiterhin offen
+
+---
+
+## 2026-12-07 — Entwurf der Oberfläche
+
+### Gemacht
+
+Ein **Entwurf, wie die Anwendung später aussehen soll** —
+[design/oberflaeche.html](design/oberflaeche.html), eine einzelne Seite zum
+Durchklicken, unabhängig von der laufenden Anwendung. Sie zeigt neun
+Arbeitsflächen: Heute, Zeiten und Journale, Abrechnung, Überlassungsverträge,
+Einsätze, Bedarfsanfragen, Stammdaten, Nachweise, Protokoll.
+
+Anlass: die gebaute Oberfläche ist eine Prüfoberfläche für die Fachlogik, mit
+ihr lässt sich nichts beurteilen. Zuerst die Gestalt klären, dann umbauen.
+
+### Entscheidungen im Entwurf
+
+| Thema | Entscheidung |
+|---|---|
+| Grundriss | feste linke Navigation in drei Gruppen, Kopfzeile mit Mandant und Identität, rechts Liste und Beleg |
+| Dichte | Arbeitswerkzeug, nicht Marketingseite: kleine Schrift, Tabellen, wenig Fläche |
+| Farbe | kühle Graustufen, Blaugrün als einzige Akzentfarbe, Ampelfarben nur für Zustände |
+| Schrift | IBM Plex Sans, Condensed für Titel und Spaltenköpfe, Mono für alle Zahlen und Nummern |
+| Zustände | immer als Form **und** Text (Chip, Randstreifen, Balken), nie nur als Farbe |
+| Fachlichkeit | jede Besonderheit steht als „Warum?" am Ort, mit Verweis auf SPEC und Gesetz |
+| Datentrennung | die Identität oben rechts schaltet die Ansicht um; was einer Partei nicht zusteht, ist nicht da |
+| Dunkel und hell | beide vollständig, nicht invertiert |
+| Hausfarben | vorerst neutral, Augustas Farben und Logo sind nachträglich einsetzbar |
+
+### Offen
+
+- Rückmeldung zur Richtung, dann die laufende Anwendung darauf umbauen
+- Hausfarben, Logo und Schrift von Augusta oder bewusst neutral — nicht entschieden
+- Handy bisher nur lesend gedacht, Tablet mitgeplant
+- Frage 17 (Ablauf der Satzabweichung) bleibt offen; der Entwurf zeigt sie
+  bereits so, wie sie gedacht ist: zwei Genehmigungen, bis dahin der Satz der
+  Preisanlage
+
+---
+
 ## 2026-12-04 — Kapitel 4.8 zu Ende: Organisationsvertrag und Preisanlage
 
 ### Gemacht
@@ -25,7 +479,7 @@ fehlender Knopf.
 
 **1. Keine Kettenwirkung** (4.8.1). Die Kündigung eines Organisationsvertrags
 beendet **keinen** Überlassungsvertrag der Gegenpartei: einen Vertrag zwischen
-zwei Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet
+zwei Dritten beendet der Vendor Manager nicht, indem er seinen eigenen beendet
 (1.2). Bestehen noch aktive, eskaliert der Dienst an `MA` — und zwar nur
 dann; die Bedingung steht in 4.8.1 und kann im Katalog nicht stehen, weil der
 die Verträge nicht kennt.
@@ -101,14 +555,14 @@ wobei die **Kundenstufe entschieden entsteht**.
 **1. Die Kundenstufe trägt keine entscheidende Person.** Sie entsteht als
 `approved`, mit dem Eingang als Vermerk und `decidedBy = null`. Das ist der
 genaue Sachverhalt: die Entscheidung ist die des Kunden und liegt im
-gesendeten Journal; **niemand im System** hat sie getroffen. Den Betreiber
+gesendeten Journal; **niemand im System** hat sie getroffen. Den Vendor Manager
 dort einzutragen wäre die Behauptung, er habe für den Kunden entschieden — und
 genau das verbietet 2.1.
 
 **2. Ohne Eingang wird nicht eingereicht.** Führt der Kunde
 `customerApprovalMode = journalReceipt`, verweigert `submitTimesheet` die
 Einreichung, solange kein Eingang erfasst ist: die Kundenstufe hätte sonst
-keine Grundlage. Und die Stufenfolge muss **mindestens eine Betreiberstufe**
+keine Grundlage. Und die Stufenfolge muss **mindestens eine Vendor-Manager-Stufe**
 tragen — sonst entschiede der Eingang das ganze Journal, und das
 Vier-Augen-Prinzip (2.4 Regel 5) wäre weg statt verschoben.
 
@@ -140,7 +594,7 @@ Datum je Zeile:
 | Zuschlag | NACHT 6,50 h je Tag — die Pause um 02:00 liegt im Zuschlagsfenster (Frage 50) |
 | Eingang | DOK-2026-0008, „Zeitwirtschaft Nordwerk, Frau Keller", 02.12.2026 |
 | Kundenstufe | **genehmigt am 2026-12-02**, Vermerk „Journaleingang vom 2026-12-02 …" |
-| Betreiberstufe | offen — sie tritt hinzu, sie ersetzt nicht |
+| Vendor-Manager-Stufe | offen — sie tritt hinzu, sie ersetzt nicht |
 
 Eine zweite Lieferung (E-2026-0003) hat der Einreichung widersprochen: in den
 Zeitraum fällt eine **Unterbrechung** des Einsatzes, und in ihr wird keine
@@ -309,7 +763,7 @@ hinzuzuerfinden, den Kapitel 4 nicht nennt, verbietet CLAUDE.md — und er wäre
 auch fachlich falsch: die Reihenfolge der beiden Freigaben hat keine Bedeutung.
 
 **2. Die Urkunde entsteht als `submitted`, nicht als `accepted`.** Die
-Anerkennung ist die Handlung des Betreibers ([34], 5.4.3); ein System erkennt
+Anerkennung ist die Handlung des Vendor Managers ([34], 5.4.3); ein System erkennt
 sein eigenes Schriftstück nicht an, und `verifiedBy` mit der freigebenden
 Partei zu füllen wäre eine Behauptung über einen Prüfvorgang, den es nicht gab.
 Für die Textform ist das ohne Belang — § 126b BGB verlangt eine dauerhafte
@@ -350,10 +804,10 @@ Logistik und Rheinpersonal (dessen Laufzeit endet dafür am 31.12.2027). Ohne
 ihn wäre der Weg nicht vorführbar: je Paar ist einer gültig (3.3), und alle
 vier Kombinationen waren belegt.
 
-Durch die Oberfläche gegangen: Betreiber gibt zur Freigabe → Einkauf von
+Durch die Oberfläche gegangen: Vendor Manager gibt zur Freigabe → Einkauf von
 Südharz gibt frei (Vermerk, **kein** Statuswechsel) → Disponent von
 Rheinpersonal gibt frei → `aktiv`, Urkunde **DOK-2026-0007** festgeschrieben.
-Der Betreiber bekam die Freigabe gemeldet, der Entleiher ebenfalls — die
+Der Vendor Manager bekam die Freigabe gemeldet, der Entleiher ebenfalls — die
 Partei, die gerade freigegeben hat, nicht.
 
 ### Prüfungen
@@ -407,7 +861,7 @@ Nachkommastellen (Frage 53 gegenüber 3.3).
 **Gebührensatz**, „Preisanlagen" statt „Preislisten". Der Hinweis dort sagte
 bis heute, es gebe **zwei** Vertragsstrecken und „ein Direktvertrag zwischen
 Kunde und Lieferant ist nicht vorgesehen" — das Gegenteil von 1.2: genau
-dieser Vertrag ist der Überlassungsvertrag, und ohne ihn wäre der Betreiber
+dieser Vertrag ist der Überlassungsvertrag, und ohne ihn wäre der Vendor Manager
 Partei der Überlassungskette. Dazu die Startseite, die Nachweisseite und die
 Zeitenseite, auf der noch „Gerundet wird nicht (offene Frage 48)" stand.
 
@@ -441,7 +895,7 @@ unten), und der ganze Weg ist danach **durch die Oberfläche** gegangen:
 Stundenjournal zu Einsatz E-2026-0005 angelegt, zwei Zeitpositionen
 (Tagessumme 8 h am 02.11., Nachtschicht 22:00–06:30 mit 30 min Pause am
 03.11., daraus **ein abgeleiteter** Nachtzuschlag), eingereicht, in zwei
-Stufen genehmigt (Bedarfsträgerin des Kunden, dann Betreiberkoordinator),
+Stufen genehmigt (Bedarfsträgerin des Kunden, dann Vendor-Manager-Koordinator),
 Aufstellung erstellt:
 
 | | |
@@ -529,8 +983,8 @@ der aufschlussreichste Teil des Umbaus: zu prüfen, freizugeben, zu beanstanden
 und zu stornieren ist an einer Abrechnungsgrundlage dasselbe wie an einem Beleg.
 
 **4. K1 prüft jetzt das richtige Dokument.** Die Kennzeichnung nach § 1 Abs. 1
-Satz 5 AÜG hing am Rahmenvertrag zwischen **Betreiber und Lieferant** — ein
-Vertrag, der sie nicht tragen kann, weil der Betreiber nicht überlässt. Der Weg
+Satz 5 AÜG hing am Rahmenvertrag zwischen **Vendor Manager und Lieferant** — ein
+Vertrag, der sie nicht tragen kann, weil der Vendor Manager nicht überlässt. Der Weg
 führt jetzt über `assignment.temporaryWorkAgreementRef`, und K1 prüft zusätzlich
 `designatedAsTemporaryWork`: ein aktiver Vertrag ohne die ausdrückliche
 Bezeichnung kennzeichnet nichts, und genau daran knüpft § 9 Abs. 1 Nr. 1a AÜG
@@ -543,7 +997,7 @@ die Unwirksamkeit.
 | Sichtbarkeit der Preisanlage | **beide** Parteien, Fußnote [48] statt [41]/[42] | Es gibt einen Satz je Qualifikation: der Verleiher stellt ihn in Rechnung, der Entleiher zahlt ihn — keiner darf ihn erst auf der Rechnung erfahren |
 | Sichtbarkeit der Aufstellung | **beide** Parteien, ein Datensatz | Der Lieferant liest seine Rechnungsvorschau, der Kunde seine Prüfliste (3.9) |
 | Kostenstelle | gespeichert, in der **Lieferantensicht** verdeckt | Eine Feldeinschränkung, keine Objektgrenze: vorher trug das die Belegseite, es gab einen Beleg, den er nie sah |
-| Beanstandende Partei | aus `disputedBy` **am Datensatz**, nicht aus dem Handelnden | Die Klärung vollzieht der Betreiber, und er ist nicht die beanstandende Seite |
+| Beanstandende Partei | aus `disputedBy` **am Datensatz**, nicht aus dem Handelnden | Die Klärung vollzieht der Vendor Manager, und er ist nicht die beanstandende Seite |
 | Gebührensatz | in die Aufstellung geschrieben, nicht zur Laufzeit gelesen | Eine Satzänderung darf abgeschlossene Perioden nicht rückwirkend verschieben |
 | Nummernkreis | **einer**, Kürzel `AS`, gesperrte Zeile bleibt | Die steuerliche Lückenlosigkeit entfällt mit dem Beleg; eine fortlaufende Nummer ist im Prüfgespräch trotzdem leichter zu verfolgen |
 | Mehrere gültige Preisanlagen an einem Tag | die **später** beginnende gilt | Dieselbe Regel wie bei den Tarifzuordnungen (5.1.2) — aus einem Datenfehler wird eine nachvollziehbare Rechnung statt einer zufälligen |
@@ -673,7 +1127,7 @@ Fundstelle stand keine 24 Stunden im Dokument, war aber frei erfunden.
 
 | Frage | Was gebraucht wird |
 |---|---|
-| 25 Datenschutz | Entwurf liegt vor: Betreiber als **eigener** Verantwortlicher, Art. 6 Abs. 1 lit. f (lit. c trägt nur Verleiher und Entleiher, weil § 1 Abs. 1b AÜG nur diese verpflichtet), Informationspflicht nach Art. 14. Zu entscheiden: wer informiert den Leiharbeitnehmer, und die Löschfrist. Braucht die **Freigabe des Datenschutzbeauftragten** |
+| 25 Datenschutz | Entwurf liegt vor: Vendor Manager als **eigener** Verantwortlicher, Art. 6 Abs. 1 lit. f (lit. c trägt nur Verleiher und Entleiher, weil § 1 Abs. 1b AÜG nur diese verpflichtet), Informationspflicht nach Art. 14. Zu entscheiden: wer informiert den Leiharbeitnehmer, und die Löschfrist. Braucht die **Freigabe des Datenschutzbeauftragten** |
 | 27 Tarifwert bei Tarifwechsel | **Keine Fundstelle** — weder Weisungen noch zugängliche Kommentarliteratur. Gehört an Verband (iGZ/BAP) oder Fachanwalt. Ein Anhaltspunkt für „Wert am Kettenbeginn": die Weisungen rechnen die Equal-Pay-Frist vom Beginn der Überlassung, nicht von einem laufenden Stichtag |
 | 63 Preisrunde gegen Abweichung | Kaufmännisch, drei Lesarten in 3.3 benannt |
 
@@ -702,9 +1156,9 @@ Zahlungsziel.
 
 Drei Entscheidungen darin, die über den Feldsatz hinausgehen:
 
-1. **Angelegt vom Betreiber, in Kraft gesetzt von den Parteien.** Frage 62
-   hatte „vermutlich der Betreiber" vermutet. Richtig ist beides zugleich: der
-   Betreiber pflegt den Vertrag, weil er das Verfahren organisiert, aber
+1. **Angelegt vom Vendor Manager, in Kraft gesetzt von den Parteien.** Frage 62
+   hatte „vermutlich der Vendor Manager" vermutet. Richtig ist beides zugleich: der
+   Vendor Manager pflegt den Vertrag, weil er das Verfahren organisiert, aber
    **wirksam** wird er erst mit der Freigabe beider Parteien (Statusmodell
    4.8.2, Fußnote [49]). Es ist ihr Vertrag.
 2. **Die Erlaubniserklärung verweist auf den geführten Erlaubnissatz.** § 12
@@ -753,7 +1207,7 @@ ist, wäre eine Freigabe, die nicht protokolliert wird. Das Kapitel steht hinter
 | Was | Entscheidung | Begründung |
 |---|---|---|
 | Objekt für den AÜV | eigenes Objekt `temporaryWorkAgreement`, nicht `agreementType` am `masterAgreement` | andere Parteien, anderer Feldsatz (§ 12 AÜG), andere Freigabe |
-| Freigabe | beide Parteien; der Betreiber legt nur an | es ist ihr Vertrag, nicht der des Betreibers |
+| Freigabe | beide Parteien; der Vendor Manager legt nur an | es ist ihr Vertrag, nicht der des Vendor Managers |
 | Zustand „halb freigegeben" | **keiner** — `inRelease` deckt beides ab | die Reihenfolge der Freigaben hat keine fachliche Bedeutung; ein Zustand je Reihenfolge würde eine behaupten |
 | Ort der Preise | Preisanlage je **Kunde**, vom AÜV in Bezug genommen | ein Satz je Qualifikation für alle Lieferanten (Frage 37) |
 | Preis am Einsatz | **keiner** — Auflösung je Leistungstag | eine Preisrunde gilt ab Stichtag für alle Einsätze |
@@ -763,17 +1217,17 @@ ist, wäre eine Freigabe, die nicht protokolliert wird. Das Kapitel steht hinter
 | Umsatzsteuer | **keine** an der Aufstellung | sie gehört auf die Rechnung des Verleihers; er kennt seinen Steuerstatus, das System nicht |
 | Gebührensatz | `feeRatePercent` am Lieferantenvertrag, vorbelegt 3 %, je Lieferant vereinbar | Konfiguration, kein Festwert im Code; zur Aufstellung **zum Aufstellungsdatum** übernommen, damit eine Satzänderung abgeschlossene Perioden nicht verschiebt |
 | Ort der Stundenrundung | **Überlassungsvertrag**, nicht Organisationsvertrag | sie wirkt zwischen Entleiher und Verleiher (Ort von Frage 48 richtig gestellt, Entscheidung unverändert) |
-| Kettenwirkung von Kündigungen | **keine** | einen Vertrag zwischen zwei Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet; ein Einsatz ohne gültigen AÜV ist ein Befund (K1), kein Automatismus |
+| Kettenwirkung von Kündigungen | **keine** | einen Vertrag zwischen zwei Dritten beendet der Vendor Manager nicht, indem er seinen eigenen beendet; ein Einsatz ohne gültigen AÜV ist ein Befund (K1), kein Automatismus |
 
 ### Berichtigt
 
 **K1 (Kennzeichnung, SPEC 5.3.3) war rechtlich falsch verankert.** Das Kriterium
 prüfte bisher einen „aktiven **Rahmenvertrag der Lieferantenseite**" über den Weg
 `assignment.agreedRateCardItemRef` → `rateCard.masterAgreementRef` — also den
-Vertrag zwischen **Betreiber und Lieferant**. § 1 Abs. 1 Satz 5 AÜG verlangt die
+Vertrag zwischen **Vendor Manager und Lieferant**. § 1 Abs. 1 Satz 5 AÜG verlangt die
 ausdrückliche Bezeichnung als Arbeitnehmerüberlassung aber im Verhältnis
 **Verleiher ↔ Entleiher**. Ein Organisationsvertrag kann sie nicht tragen, weil
-der Betreiber nicht überlässt. K1 verweist jetzt auf
+der Vendor Manager nicht überlässt. K1 verweist jetzt auf
 `assignment.temporaryWorkAgreementRef` und auf `designatedAsTemporaryWork`.
 Das ist keine Verschärfung, sondern die Prüfung des richtigen Dokuments — und
 sie hat die schärfste Rechtsfolge des AÜG hinter sich (§ 9 Abs. 1 Nr. 1a, § 10
@@ -840,8 +1294,8 @@ in sechs Blöcken. Zwanzig sind entschieden; die vier juristischen (25, 26, 27,
 Vier Antworten waren Rückfragen — und jede einzelne hat etwas aufgedeckt, das
 ohne sie falsch geblieben wäre.
 
-**Die Grundkorrektur: der Betreiber ist nicht Teil der Überlassungskette.** Auf
-die Frage, wie der Betreiber an einer Überlassung verdient, kam: „wir gehen hier
+**Die Grundkorrektur: der Vendor Manager ist nicht Teil der Überlassungskette.** Auf
+die Frage, wie der Vendor Manager an einer Überlassung verdient, kam: „wir gehen hier
 in die völlig falsche richtung. Das ist kettenverleih und ist verboten. wir
 organisieren das zeitarbeitsgeschäft für den kunden. Dafür bekommen wir 3% der
 abgerechneten Summe." Das ist richtig, und die Spezifikation war an dieser
@@ -849,16 +1303,16 @@ Stelle falsch gebaut:
 
 | Stand bisher | Richtig |
 |---|---|
-| 3.9: **Kundenseite** (Betreiber stellt dem Kunden) und **Lieferantenseite** (Betreiber gutschreibt dem Lieferanten, *Frage 6*) | Der **Verleiher stellt dem Entleiher die Rechnung selbst**. Der Betreiber erzeugt Rechnungsvorschau und Prüfliste und erhält 3 % der Nettosumme **vom Lieferanten** |
+| 3.9: **Kundenseite** (Vendor Manager stellt dem Kunden) und **Lieferantenseite** (Vendor Manager gutschreibt dem Lieferanten, *Frage 6*) | Der **Verleiher stellt dem Entleiher die Rechnung selbst**. Der Vendor Manager erzeugt Rechnungsvorschau und Prüfliste und erhält 3 % der Nettosumme **vom Lieferanten** |
 | 3.7: zwei Preispositionen je Einsatz — Einkaufs- und Verkaufsseite | **Ein** Verrechnungssatz je Qualifikation, im AÜV zwischen Kunde und Lieferant vereinbart, für alle Lieferanten gleich |
 | 3.3: „Ein Direktvertrag zwischen Kunde und Lieferant ist **nicht** vorgesehen" | Der AÜV zwischen Entleiher und Verleiher ist der **maßgebliche** Vertrag und gehört ins System |
 
 Überlassen darf nur, wer **Arbeitgeber** des Leiharbeitnehmers ist (§ 1 Abs. 1
-Satz 3 AÜG). Ein Betreiber, der Stunden einkauft und weiterverkauft, wäre
+Satz 3 AÜG). Ein Vendor Manager, der Stunden einkauft und weiterverkauft, wäre
 Verleiher ohne Arbeitsverhältnis.
 
 **Wie das entstehen konnte — die Lehre dieser Einheit.** Kapitel 1.2
-(„Betreibermodell") stand seit dem ersten Tag als **TODO**. Das Betriebsmodell
+(„Vendor-Management-Modell") stand seit dem ersten Tag als **TODO**. Das Betriebsmodell
 war damit nie aufgeschrieben, und die Abrechnungskapitel sind auf einer
 unausgesprochenen Annahme gewachsen: der MSP kauft ein und verkauft. Auch
 CLAUDE.md trug sie — dort stand „Sub-Verleiher", was genau die Kette
@@ -905,9 +1359,9 @@ fehlt.
 
 | Frage | Entscheidung |
 |---|---|
-| 6 | **gegenstandslos** — kein Gutschriftverfahren, weil der Betreiber nichts einkauft |
+| 6 | **gegenstandslos** — kein Gutschriftverfahren, weil der Vendor Manager nichts einkauft |
 | 10 | AÜG-Sperre übersteuert der Administrator, mit Pflichtgrund und **Befristung**; danach greift sie von selbst wieder |
-| 17 | **neu gefasst:** ein Verrechnungssatz je Qualifikation; eine Abweichung genehmigen **beide Seiten** — der Genehmiger des Kunden und der Betreiberadministrator |
+| 17 | **neu gefasst:** ein Verrechnungssatz je Qualifikation; eine Abweichung genehmigen **beide Seiten** — der Genehmiger des Kunden und der Vendor-Manager-Administrator |
 | 24 | bleibt: kein Periodenschluss mit hängendem Journal |
 | 25, 26, 27, 29 | juristisch, **vom Auftraggeber selbst** zu klären |
 | 31 | der **Nachweiskatalog** gewinnt; ein fehlender Qualifikationsnachweis warnt und sperrt nicht |
@@ -1076,11 +1530,11 @@ gemacht:
   **Rechnungsvorschau**. Keine Anbindung an ERP, Zeitwirtschaft oder HR4YOU —
   die Übergabe an Lohn und Buchhaltung bleibt außerhalb. Die elf Stellen, die
   „keine Schnittstelle im Prototyp" sagten, sind nachgezogen.
-- **Frage 39:** Das Enddatum gibt in der Regel der Betreiber ein. Damit ist der
+- **Frage 39:** Das Enddatum gibt in der Regel der Vendor Manager ein. Damit ist der
   **Feldsatz** entschieden und kein eigener Antragsvorgang nötig; 3.7 trägt die
   Genehmigung der Kundenseite jetzt als Feld.
 - **Frage 49:** Die Nacharbeit eines abgelehnten Journals läuft **ausschließlich
-  über den Betreiber** und erst auf einer Grundlage von der Kundenseite — ihre
+  über den Vendor Manager** und erst auf einer Grundlage von der Kundenseite — ihre
   Zustimmung oder ein neues, korrigiertes Journal. 4.4 streicht `LD`, der
   Übergang verlangt den Beleg, und er steht im Protokoll.
 - **Frage 54:** Die Mindestabrechnung bezieht sich auf **das Journal**. Offen
@@ -1106,7 +1560,7 @@ Variante dokumentiert.
 
 Die Rückfrage aus der Prüfung — „wie erfolgt dann der Abgleich, ob dieser
 Kandidat bereits vorgeschlagen wurde?" — war schon beantwortet: **beim
-Betreiber** über die Personenidentität, nicht beim Kunden (2.3 Regel 4, 4.2.3).
+Vendor Manager** über die Personenidentität, nicht beim Kunden (2.3 Regel 4, 4.2.3).
 Für den Doppelvorschlag ist die Feldliste also nicht zu lockern; 6.4 sagt das
 jetzt.
 
@@ -1156,7 +1610,7 @@ einen Beleg statt eines Hakens ohne Grundlage.
 |---|---|---|
 | Schnittstellen (7) | Stundeneingang, Verteilung an Lieferanten, Rechnungsvorschau | Stunden werden ein- und überspielt; ohne diesen Weg ist der Prozess nicht abbildbar |
 | Pseudonymisierung (40) | verdeckt nur Nachname und Kontaktdaten | der Entleiher trägt die Auswahlverantwortung mit und wählt nach Eignung, Verfügbarkeit und Vorbeschäftigung |
-| Nacharbeit (49) | nur Betreiber, nur auf Grundlage der Kundenseite | die Nacharbeit setzt eine Kundenentscheidung um, sie ist keine Handlung der erfassenden Seite |
+| Nacharbeit (49) | nur Vendor Manager, nur auf Grundlage der Kundenseite | die Nacharbeit setzt eine Kundenentscheidung um, sie ist keine Handlung der erfassenden Seite |
 | Feiertage (59) | gemeindegebunden am Standort geführt | eine unvollständige Gemeindetabelle wäre ein stillschweigend falscher Kalender |
 | Fachbegriff | **Stundenjournal**, Bezeichner bleibt `timesheet` | „timesheet" trägt beide Benennungen; eine Umbenennung des Bezeichners wäre Aufwand ohne Gewinn |
 | Kundenstufe (47) | `customerApprovalMode`, vorbelegt `journalReceipt` | die Freigabe geschieht außerhalb des Systems; führbar ist ihr **Beleg** |
@@ -1196,7 +1650,7 @@ Lieferantenidentität gegenüber Kundenrollen; alle drei geben sie jetzt frei:
 - **[2]** am Einsatz (3.7): `supplier`, `supplierId`, `supplierTenantId` sind
   nicht mehr verdeckt. Verdeckt bleiben die **Einkaufsseite**
   (`agreedHourlyRate`, `agreedRateCardItem…`, `rateDeviationReason`) — das ist
-  die Marge des Betreibers ([41]) — und die **Personenidentität** ([43]).
+  die Marge des Vendor Managers ([41]) — und die **Personenidentität** ([43]).
 - **[15]** am Fortschritt der Ausschreibung: der Lieferant ist sichtbar,
   verdeckt bleibt die **Einladungsliste**. Das ist nicht die Identität des
   liefernden Lieferanten, sondern der Wettbewerb um ihn, und den zeigt 2.3
@@ -1225,7 +1679,7 @@ Lieferantenidentität gegenüber Kundenrollen; alle drei geben sie jetzt frei:
 - **Der neue Test für [15] war zuerst falsch gebaut**: [15] hängt an der Zeile
   „Ausschreibung, Einladung (3.5)", nicht an der Bedarfsanfrage, und ohne
   `disclosedToTenantIds` kommt eine Kundenrolle über die Mandantengrenze nicht
-  an das Betreiberobjekt. Beides steht jetzt als Kommentar im Test.
+  an das Vendor-Manager-Objekt. Beides steht jetzt als Kommentar im Test.
 
 ### Geprüft
 
@@ -1249,7 +1703,7 @@ ursprünglich 44 offenen sind **24** übrig, davon vier „juristisch zu prüfen
 |---|---|
 | 9 Reporting | **beide Gruppen, AÜG zuerst** — neues Kapitel **3.15** |
 | 13 Doppelrolle Kunde/Lieferant | **ausgeschlossen**; dieselbe Firma erhält zwei Mandanten |
-| 14 Zuständigkeit auf Standorte | **ja**, gepflegt vom Betreiber — ist umgesetzt |
+| 14 Zuständigkeit auf Standorte | **ja**, gepflegt vom Vendor Manager — ist umgesetzt |
 | 28 Tatsächliches Entgelt | **nein**; keine Lohndaten einer natürlichen Person im System |
 | 30 Arbeitskampf | **vertagt**: Behelf als `document` bleibt, P7 bleibt unauswertbar, N4 fehlt |
 | 33 Anmeldekennung | **systemweit** eindeutig — ist umgesetzt |
@@ -1299,7 +1753,7 @@ sind **32** übrig, davon vier „juristisch zu prüfen" (25–27, 29).
 | 7 Fremdsysteme | **keine** Schnittstelle; `externalReference` bleibt vorbereitet |
 | 8 Instanzen | **eine** Instanz, getrennt über 2.3 |
 | 11 Lieferantenidentität | **sichtbar** für den Kunden — Umsetzung folgt |
-| 12 Kundenseitige Benutzer | **Betreiber**; eigene Vertretung bei geplanter Abwesenheit selbst (2.4 Regel 7) |
+| 12 Kundenseitige Benutzer | **Vendor Manager**; eigene Vertretung bei geplanter Abwesenheit selbst (2.4 Regel 7) |
 | 17 Abweichender Satz | **zulässig** mit Begründung, genehmigt von `MA`, protokolliert |
 | 22 Audit-Aufbewahrung | **zehn Jahre**, danach Sperrung statt Löschung (Art. 17 Abs. 3 b DSGVO) |
 | 45 Granularität Leseprotokoll | **je Objekt, nur personenbezogen** — wie gebaut |
@@ -1348,7 +1802,7 @@ sind **32** übrig, davon vier „juristisch zu prüfen" (25–27, 29).
 Kandidaten „**unabhängig vom Mandanten**". Der Code tat zwei Dinge anders, und
 ein Test hielt eines davon ausdrücklich fest:
 
-- Er protokollierte nur die **Kundenseite** („bei Betreiber und Lieferant waren
+- Er protokollierte nur die **Kundenseite** („bei Vendor Manager und Lieferant waren
   die Daten nie verdeckt"). Das ist eine plausible Begründung, steht aber gegen
   den Wortlaut. **Spezifikation vor Code** — jetzt löst jeder Zugriff den
   Eintrag aus, bei dem der Name tatsächlich herausgegeben wurde.
@@ -1558,7 +2012,7 @@ haben drei andere Dinge, und die sind jetzt da.
 3. **Reihenfolge trägt**: erst die Angebote, dann ihre Vorschläge. Die
    abgeleitete Ablehnung hat das abgelaufene Angebot zur Vorbedingung.
 4. **Der Entwurf bleibt stehen.** Ein Vorschlag in `draft` ist beim
-   Lieferanten und hat den Betreiber nie erreicht; 4.2.3 gibt ihm `withdrawn`,
+   Lieferanten und hat den Vendor Manager nie erreicht; 4.2.3 gibt ihm `withdrawn`,
    nicht `rejected`.
 5. **„Kein zeitgesteuerter Übergang nach `rejected`" gilt weiter** — für die
    **eigene** Uhr des Vorschlags. Die Bindefrist ist die Uhr des *Angebots*,
@@ -1687,7 +2141,7 @@ Anlässe, die ihn brauchen.
 ### Entscheidungen
 
 1. **Das Bundesland hängt am Standort des Vorgangs**, nicht am Sitz des
-   Lieferanten oder des Betreibers: der Vorgang hat einen Einsatzort, und der
+   Lieferanten oder des Vendor Managers: der Vorgang hat einen Einsatzort, und der
    ist für alle Beteiligten derselbe.
 2. **Optional, nicht Pflicht.** Ohne Land gelten nur die bundeseinheitlichen
    Feiertage — ein geratener Wert wäre schlechter als keiner, und die Lücke ist
@@ -1707,7 +2161,7 @@ Anlässe, die ihn brauchen.
    „spätestens 10 Kalendertage vor Einsatzende": eine Verlängerung nach dem
    Einsatzende verlängert nichts mehr.
 8. **Die Meldung zum Profil nennt den Vorschlag, nicht den Kandidaten** — der
-   Name gehört nicht in eine Nachricht, die auch der Betreiber liest, solange
+   Name gehört nicht in eine Nachricht, die auch der Vendor Manager liest, solange
    2.3 ihn nicht verlangt.
 
 ### Gefunden
@@ -1775,7 +2229,7 @@ der zuständigen Rolle.
   `billing.ts` sind dadurch verschwunden.
 - **`lib/nightly/befunde.ts`**: die drei Anlässe aus 2.4 bauen ihre Adressaten
   jetzt über `stufenkreis` — `LD` → `LA` → `MD` beim nicht eingereichten
-  Journal, die offene Freigabestufe → `KE` → `MD` (bei einer Betreiberstufe
+  Journal, die offene Freigabestufe → `KE` → `MD` (bei einer Vendor-Manager-Stufe
   → `MA`) beim nicht genehmigten, `MD` → `MA` beim beanstandeten Beleg.
 
 ### Entscheidungen
@@ -1822,11 +2276,11 @@ der zuständigen Rolle.
 - **9 Mutationen, alle gefangen** — darunter „Stufe schon am Tag des Befundes
   zwei", „Stufenfolge ist keine Obergrenze", „nicht kumulativ, nur die
   erreichte Stufe", „Kundenwert wird ignoriert", „Null als Stufenabstand
-  durchgelassen", „Tag des Fristablaufs schon Tag 1", „Betreiberstufe
+  durchgelassen", „Tag des Fristablaufs schon Tag 1", „Vendor-Manager-Stufe
   eskaliert über den Kunden", „Rolle zweimal in der Stufenfolge".
 - Die drei Stufen am echten Vorgang stehen in `tests/services/nightly.test.ts`:
   ein nicht eingereichtes Journal erreicht am ersten Tag nach Fristablauf nur
-  `LD`, später `LD`/`LA`/`MD` mit `MD` im Betreibermandanten, und ein
+  `LD`, später `LD`/`LA`/`MD` mit `MD` im Vendor-Manager-Mandanten, und ein
   Stufenabstand von 30 Tagen beim Kunden hält es bei `LD`.
 - Die Oberfläche erklärt den Stufenabstand; am laufenden Prototyp geprüft.
   Ein Durchlauf mit echten Stufen braucht Stundenjournale, die der Seed nicht
@@ -2086,7 +2540,7 @@ jetzt spezifiziert und umgesetzt.
    leer; im Protokoll ist der Handelnde ohnehin der Systemlauf (4.0,
    Regel 10). Ein eingesetzter Benutzer würde eine Entscheidung vortäuschen,
    die niemand getroffen hat.
-5. **Gerechnet wird in der Zeitzone des Betreibers**, nicht nach Weltzeit. Die
+5. **Gerechnet wird in der Zeitzone des Vendor Managers**, nicht nach Weltzeit. Die
    Kalendertage dieses Verfahrens sind deutsche Geschäftstage; ein Lauf nach
    Weltzeit läge an zwei Tagen des Jahres auf dem falschen Kalendertag.
    Stichtage bleiben als UTC-Mitternacht geführt — das ist eine Darstellung,
@@ -2203,7 +2657,7 @@ zunächst; zwei waren falsch formuliert, die dritte (Q28 umgedreht) deckte eine
 echte Lücke auf und hat jetzt ihren Test.
 
 In der Oberfläche auf Musterdaten belegt: Profilvorschlag PV-2026-0001
-(Bewerber ohne Arbeitsverhältnis) vom Lieferanten vorgelegt und vom Betreiber
+(Bewerber ohne Arbeitsverhältnis) vom Lieferanten vorgelegt und vom Vendor Manager
 gesichtet. Die Sichtung erzeugt neben der Nachricht aus Kapitel 4 die Warnung
 aus Q09 an `MD` **und** `LD`, jede in ihrer Organisation, mit
 `submitted → reviewed` und ohne Lauftag — und einen Protokolleintrag (5.5.2
@@ -2304,7 +2758,7 @@ und Einsatzkennungen entgegen (`Belegbezug`), nicht die geladene Zeile.
   Zwei Mutationen am Filter überlebten zunächst in den Fachdiensten; sie sind
   der Grund, warum er jetzt an **einer** Stelle steht und dort eigene Tests hat.
 - In der Oberfläche: ein Novemberjournal zu E-2026-0005, vom Lieferanten
-  erfasst und eingereicht, vom Bedarfsträger und vom Betreiber genehmigt. Die
+  erfasst und eingereicht, vom Bedarfsträger und vom Vendor Manager genehmigt. Die
   Genehmigung erzeugt die Warnung aus Q37 — „Der Nachweis ist am 2026-11-01
   abgelaufen" — an `KB` **und** `LD`, jeden in seiner Organisation, neben der
   Nachricht aus Kapitel 4 („ist genehmigt"). Beide tragen den Statuswechsel
@@ -2598,7 +3052,7 @@ belegt; die Fußnoten [30], [31] und [32] sind hinterlegt.
    nicht aus Qualifikation und Standort neu gesucht — dieselbe Linie wie bei P1
    und P3. Gesucht wird nur der Zuschlagssatz, und zwar in der Preisliste
    **derselben** Seite: die Differenz der beiden Seiten ist die Marge des
-   Betreibers ([41], [42]), und eine Suche über beide würde sie vermischen.
+   Vendor Managers ([41], [42]), und eine Suche über beide würde sie vermischen.
 5. **Ein fehlender Zuschlagssatz ist ein Mangel, keine Lücke.** Der
    `defaultValue` der Zuschlagsart (3.8) tritt **nicht** an die Stelle der
    Preisposition: er ist die Vorbelegung für deren Anlage, keine Vereinbarung
@@ -2692,7 +3146,7 @@ Entscheidungen zu *Frage 6* (Gutschriftverfahren) und *Frage 5*
   Journal und je Periode verschiedene Beträge ergeben.
 - **Frage 55 — wie sieht ein Lieferant die Periode, deren Schlusstermin seine
   Frist ist?** 2.2 gibt ihm `L[7]`, und [7] verlangt „die eigene
-  Lieferantenorganisation" — die Periode gehört aber dem Betreiber und nennt
+  Lieferantenorganisation" — die Periode gehört aber dem Vendor Manager und nennt
   **keinen** Lieferanten. Die Umsetzung folgt dem Wortlaut und verweigert;
   dieselbe Bauart wie *Frage 42* und *Frage 49*.
 
@@ -2840,7 +3294,7 @@ SPEC.md.
 **Frage 5 — Freigabestufen.** Die Stufenfolge ist **Konfiguration je Kunde**
 (`timesheetApprovalConfig`, neu in 3.1). Vorbelegung sind **zwei** Stufen:
 zuerst die Kundenseite, die bestätigt, dass die Zeiten erbracht wurden — das
-weiß nur sie —, dann der Betreiber, der sie gegen Einsatz, Preisposition und
+weiß nur sie —, dann der Vendor Manager, der sie gegen Einsatz, Preisposition und
 Periode prüft, bevor beide Belegseiten daraus entstehen (4.5).
 
 **Frage 16 — Granularität.** **Beide** Formen. Eine Zeitposition ist entweder
@@ -2858,16 +3312,16 @@ Kapitel 7 (Fragen 5, 16, 21 entschieden; 47 und 48 neu).
 
 ### Entscheidungen
 
-1. **Die Betreiberstufe tritt hinzu, sie ersetzt nichts.** 4.4 schloss eine
-   Freigabe durch den Betreiber zuvor **ganz** aus, mit Verweis auf 2.1 und
-   2.4 Regel 3 („Der Betreiber ersetzt keine Kundenentscheidung"). Die Antwort
-   verlangt eine Betreiberstufe — der Ausschluss war zu weit gefasst: der
+1. **Die Vendor-Manager-Stufe tritt hinzu, sie ersetzt nichts.** 4.4 schloss eine
+   Freigabe durch den Vendor Manager zuvor **ganz** aus, mit Verweis auf 2.1 und
+   2.4 Regel 3 („Der Vendor Manager ersetzt keine Kundenentscheidung"). Die Antwort
+   verlangt eine Vendor-Manager-Stufe — der Ausschluss war zu weit gefasst: der
    Grundsatz verbietet, die Kundenentscheidung zu **ersetzen**, nicht, ihr eine
    zweite Prüfung **hinzuzufügen**. Daraus folgt dreierlei, und alles drei
    steht jetzt unter „Ausgeschlossen": jede Stufenfolge enthält mindestens eine
    Kundenstufe; eine offene Kundenstufe wird nie übersprungen, delegiert oder
    durch Fristablauf ersetzt, sondern eskaliert; und hat die Kundenseite
-   abgelehnt, kann eine folgende Betreiberstufe die Ablehnung nicht aufheben.
+   abgelehnt, kann eine folgende Vendor-Manager-Stufe die Ablehnung nicht aufheben.
 2. **Das Rollenkürzel wird in den Freigabeschritt kopiert, nicht verwiesen.**
    Sonst hinge ein laufendes Journal an der Konfiguration, und eine Änderung
    der Stufenfolge würde es rückwirkend umhängen — eine Entscheidung, die
@@ -3015,7 +3469,7 @@ hintereinander.
 **Acht Mutationen, acht Befunde — einer davon in einem Test.** Dass der Eintrag
 nicht geschrieben wird, dass der Zähler außerhalb der Transaktion zieht, dass
 die Ablehnung nicht protokolliert wird, dass jede Ablehnung `denied` heißt, dass
-der Vertretungsvermerk verschwiegen wird, dass [39] dem Betreiber alles zeigt,
+der Vertretungsvermerk verschwiegen wird, dass [39] dem Vendor Manager alles zeigt,
 dass die Klardaten-Protokollierung die Seite nicht prüft, dass der Trigger
 fehlt, dass `update` ohne geänderte Felder geduldet wird — jede dieser
 Verfälschungen macht punktgenau die Tests rot, die sie betrifft.
@@ -3245,7 +3699,7 @@ trägt 2.2 jetzt die Zeilen zu 3.1 bis 3.7, 3.10 und 3.11.
    einstellen darf, muss den Vorgang über sein **Bezugsobjekt** erreichen.
 5. **Das Vier-Augen-Prinzip ist eine Vorbedingung, keine Rollenfrage.** 5.4.3
    schließt die Anerkennung durch den Einsteller aus, „auch wenn beide beim
-   Betreiber liegen". `MA` darf beides — nur nicht an demselben Dokument.
+   Vendor Manager liegen". `MA` darf beides — nur nicht an demselben Dokument.
 6. **Die Oberfläche bietet nur Übergänge an, die diese Rolle wirklich
    auslösen kann.** Geprüft wird mit `checkPermission` und dem **Zielstatus**,
    genau wie es der Übergang später tut ([34] liest ihn). Ein Knopf, der sicher
@@ -3288,11 +3742,11 @@ Dienst-Test festgehalten.
 ### Zwei Datenfehler im Bestand
 
 - Die Unterweisungen im **Seed** lagen im Kundenmandanten, obwohl ihr
-  Bezugsobjekt der Einsatz ist und der dem Betreiber gehört (3.10: „der Mandant
+  Bezugsobjekt der Einsatz ist und der dem Vendor Manager gehört (3.10: „der Mandant
   folgt dem Bezugsobjekt"). Dass der Kunde sie sieht, trägt die
   Sichtbarkeitsklasse, nicht der Mandant.
 - Dasselbe im **Fixture**: `legeNachweisAn` legte jedes Dokument in den
-  Betreibermandanten. Es liest den Mandanten jetzt aus dem Bezugsobjekt.
+  Vendor-Manager-Mandanten. Es liest den Mandanten jetzt aus dem Bezugsobjekt.
 
 Außerdem trug die Sammelmeldung von P10 ihr Kennzeichen „P10:" doppelt, weil
 die Einzelmeldungen es schon führen — korrigiert, die AÜG-Suite bleibt
@@ -3774,7 +4228,7 @@ derselben Transaktion — belegt war das nur von Hand. Diese Lücke ist zu.
   Datei (CLAUDE.md, Regel 2); ausgegeben wird nichts davon.
 - `tests/services/aufbau.ts` legt die Testdatenbank an und migriert sie einmal
   je Lauf; `fixture.ts` leert sie vor **jedem** Test und baut die synthetische
-  Welt: ein Betreiber, ein Kunde mit Standort und Kostenstelle, ein zweites
+  Welt: ein Vendor Manager, ein Kunde mit Standort und Kostenstelle, ein zweites
   Unternehmen desselben Konzerns, zwei Lieferanten und eine Person mit je einem
   Kandidatensatz je Lieferant.
 - `vitest.services.config.ts` und das Skript `test:services` halten den Lauf von
@@ -4048,7 +4502,7 @@ arbeitende Regelwerk-Session gemeldet, zwei fielen beim Nachsehen auf.
   umgedreht, um einen Testlauf zu beruhigen.
 - **Die Signatur der zurückgewiesenen Übersteuerung ist eingeengt.**
   `Übersteuerung (?:wird|…)` fing „die Übersteuerung **wird** in der
-  Übersteuerungsübersicht des Betreibers geführt" (Q11) und verlangte dann,
+  Übersteuerungsübersicht des Vendor Managers geführt" (Q11) und verlangte dann,
   dass kein Befund den Übergang vollzieht — das Gegenteil einer wirksamen
   Übersteuerung (5.5.4, Invariante 5). Über `Übergang (?:wird|wegen)` fing sie
   zusätzlich „der Übergang wird am 15.12.2026 ausgelöst", einen Auslöser.
@@ -4172,7 +4626,7 @@ arbeitende Regelwerk-Session gemeldet, zwei fielen beim Nachsehen auf.
   sichten, freigeben, Interview, Zu- und Absage, Zurückziehen), `/einsaetze`
   (Einsatz anlegen, Beginn bestätigen, unterbrechen, fortsetzen, beenden,
   vorzeitig beenden, Verlängerung beantragen, genehmigen, ablehnen, wirksam
-  setzen) und `/identitaeten` (nur Betreiber: Abgleich, Bestätigung, Trennung,
+  setzen) und `/identitaeten` (nur Vendor Manager: Abgleich, Bestätigung, Trennung,
   Historie). Kein Feld wird in der Seite gefiltert — was eine Rolle nicht sehen
   darf, steht als „nicht sichtbar" da.
 - **Seed erweitert**: 7 Kandidaten bei beiden Lieferanten, 4
@@ -4204,11 +4658,11 @@ arbeitende Regelwerk-Session gemeldet, zwei fielen beim Nachsehen auf.
 |---|---|
 | Verknüpfung als eigenes Objekt | 3.6 führt `linkedCandidates` als Liste und `confirmedAt` an der Identität. Weil eine Identität gleichzeitig eine **bestätigte** und eine **nur vorgeschlagene** Verknüpfung tragen kann (genau der Fall, den der Seed zeigt), braucht der Stand einen Platz **je Verknüpfung**: `WorkerIdentityLink`. `Candidate.workerIdentityId` bleibt das Feld aus 3.6 und ist nur bei bestätigter Verknüpfung gesetzt — so ist „zählt für 5.1" eine Eigenschaft des Kandidatensatzes und keine Abfrage über drei Tabellen |
 | Historie zusätzlich zum Stand | `mergeHistory` ist ein eigenes, fortschreibendes Objekt, obwohl die Verknüpfung Zeitstempel trägt. 3.6 verlangt, dass eine falsche Verknüpfung rückholbar ist, **ohne die Historie zu verlieren** — eine getrennte und erneut bestätigte Verknüpfung hätte sonst ihre Vorgeschichte überschrieben |
-| Kein unscharfer Abgleich | Verglichen wird nach Normalisierung von Leerraum und Schreibweise auf **Gleichheit**. Eine Ähnlichkeitsrechnung erzeugt Treffer, die eine Person beim Betreiber nicht nachprüfen kann; ein unbestätigter Treffer hat ohnehin keine Wirkung. Ein Tippfehler im Namen ist deshalb kein Treffer, sondern ein Fall für die manuelle Zusammenführung |
-| Abgleich nur lieferantenübergreifend | 3.6 begründet das Objekt mit Sätzen „verschiedener Lieferanten". Zwei Sätze **desselben** Lieferanten sind eine Doppelerfassung in seinen Daten; der Betreiber würde sie sonst für ihn bereinigen und dabei Daten zusammenführen, die er nicht pflegt |
-| Identität auch für Einzelsätze | 3.7 macht `workerIdentityRef` ab `planned` zur Pflicht, und 5.1 zählt darüber. Ein Kandidat ohne zweiten Satz braucht die Identität also trotzdem; 3.6 lässt das zu (`linkedCandidates`: „mindestens einer"). Sie wird von einer Person beim Betreiber angelegt und ist von Anfang an bestätigt — der Seed führt zwei solche Fälle, und die Oberfläche hat dafür eine eigene Handlung |
+| Kein unscharfer Abgleich | Verglichen wird nach Normalisierung von Leerraum und Schreibweise auf **Gleichheit**. Eine Ähnlichkeitsrechnung erzeugt Treffer, die eine Person beim Vendor Manager nicht nachprüfen kann; ein unbestätigter Treffer hat ohnehin keine Wirkung. Ein Tippfehler im Namen ist deshalb kein Treffer, sondern ein Fall für die manuelle Zusammenführung |
+| Abgleich nur lieferantenübergreifend | 3.6 begründet das Objekt mit Sätzen „verschiedener Lieferanten". Zwei Sätze **desselben** Lieferanten sind eine Doppelerfassung in seinen Daten; der Vendor Manager würde sie sonst für ihn bereinigen und dabei Daten zusammenführen, die er nicht pflegt |
+| Identität auch für Einzelsätze | 3.7 macht `workerIdentityRef` ab `planned` zur Pflicht, und 5.1 zählt darüber. Ein Kandidat ohne zweiten Satz braucht die Identität also trotzdem; 3.6 lässt das zu (`linkedCandidates`: „mindestens einer"). Sie wird von einer Person beim Vendor Manager angelegt und ist von Anfang an bestätigt — der Seed führt zwei solche Fälle, und die Oberfläche hat dafür eine eigene Handlung |
 | Ablehnung des Profilvorschlags als **zwei** Übergänge | 4.2.3 führt sie in einer Zeile, weist sie aber rollenabhängig zu (`MD` vor der Vorlage, `KB` danach) — und die Zustandsmengen sind verschieden. Eine Vorbedingung sieht die auslösende Rolle nicht, also sind zwei Namen (`rejectByOperator`, `rejectByCustomer`) die einzige Form, in der eine geschlossene Übergangsmenge das ausdrückt. Das Zustandsdiagramm in 4.2.3 trennt sie ebenso |
-| Keine Zusage durch den Betreiber | 4.2.3 nennt bei `accepted` „`KB` entscheidet, wirksam gegenüber dem Lieferanten durch `MD`". Der Übergang trägt deshalb **nur** `KB`; die Wirksamkeit gegenüber dem Lieferanten ist Statusführung und Benachrichtigung, kein zweiter Übergang. Dass der Betreiber nicht zusagt, ist in 4.2.3 ausdrücklich ausgeschlossen und als Test belegt |
+| Keine Zusage durch den Vendor Manager | 4.2.3 nennt bei `accepted` „`KB` entscheidet, wirksam gegenüber dem Lieferanten durch `MD`". Der Übergang trägt deshalb **nur** `KB`; die Wirksamkeit gegenüber dem Lieferanten ist Statusführung und Benachrichtigung, kein zweiter Übergang. Dass der Vendor Manager nicht zusagt, ist in 4.2.3 ausdrücklich ausgeschlossen und als Test belegt |
 | Fußnote [17] gilt in **zwei** Zeilen verschieden | „Annehmen, ablehnen oder zur Auswahl an den Kunden weiterleiten" trifft am Angebot (4.2.2) auf `reviewed`, `accepted`, `rejected`, am Profilvorschlag (4.2.3) auf `reviewed`, `releasedToCustomer`, `rejected`. Die Fußnote lässt deshalb alle vier Zielzustände zu; **welchen** Übergang eine Rolle wann auslöst, entscheidet ohnehin Kapitel 4 |
 | `operation` am Übergang | Der Antrag auf Verlängerung ist in 2.2 ein `S[25]` für `KB` und `LD` und ausdrücklich **kein** `A`. Die Vorbelegung des Prüfwerks („`from: []` heißt `create`") passt dort nicht. Statt die Matrix um ein `A` zu erweitern, das 2.2 nicht vorsieht, nennt der Übergang die Operation selbst (`operation: 'transition'`) — ablesbar an der Stelle, an der die Abweichung herkommt |
 | Antragstellende Seite wird **abgeleitet** | 3.7 führt mit `terminationRequestedBy` einen Verweis auf den Benutzer; ob der Antrag der Kundenseite zuzurechnen ist, sagt dessen Mandant (3.11). Ein zweites Feld dafür könnte dem ersten widersprechen |
@@ -4296,7 +4750,7 @@ Das Regelwerk ist **nicht** Teil dieser Arbeitseinheit; `lib/aueg/` und
     den **Antrag** auf vorzeitige Beendigung gibt es weder einen Übergang noch
     ein Änderungsrecht der antragstellenden Rolle, und für die Genehmigung des
     Genehmigers führt 3.7 kein Feld. Der Prototyp lässt den Antrag über den
-    Betreiber laufen und trägt `terminationApprovedAt` /
+    Vendor Manager laufen und trägt `terminationApprovedAt` /
     `terminationApprovedById` **über 3.7 hinaus** nach — sonst wäre die
     Vorbedingung aus 4.3.1 nicht prüfbar. Das ist die einzige Stelle, an der
     das Schema über Kapitel 3 hinausgeht; sie ist im Schema kommentiert.
@@ -4315,13 +4769,13 @@ Das Regelwerk ist **nicht** Teil dieser Arbeitseinheit; `lib/aueg/` und
   benannte Skalare geführt: `CandidateQualification.documentRef` (3.10) und
   `Assignment.shiftModel` (Katalogwert, 3.7).
 - **Der Abgleich läuft nicht von selbst.** Im Betrieb gehörte er in den
-  nächtlichen Lauf (5.5.1); im Prototyp startet ihn der Betreiber auf
+  nächtlichen Lauf (5.5.1); im Prototyp startet ihn der Vendor Manager auf
   `/identitaeten`. Beim Anlegen eines Kandidaten läuft er **nicht** mit — das
   ist im Dienst kommentiert.
 - **Das Zusammenführen zweier bestehender Identitäten** schlägt der Abgleich
   nicht vor: er überspringt Treffer, deren Sätze schon zu verschiedenen
   bestätigten Identitäten gehören, und sagt das im Ergebnis. Diese Handlung
-  bleibt einer Person beim Betreiber vorbehalten und hat noch keine
+  bleibt einer Person beim Vendor Manager vorbehalten und hat noch keine
   Oberfläche.
 
 ---
@@ -4620,7 +5074,7 @@ Das Regelwerk ist **nicht** Teil dieser Arbeitseinheit; `lib/aueg/` und
 - **Zwei Erweiterungen am `ResourceRef`**, beide in 2.2 und 3.5 begründet:
   - `disclosedToTenantIds` — die Fälle, in denen Kapitel 2 und 3 einem
     **anderen** Mandanten ausdrücklich Zugang gewähren: die Einladung gehört
-    dem Betreiber, „ist aber dem Lieferanten zugänglich" (3.5, `L[16] S[46]`),
+    dem Vendor Manager, „ist aber dem Lieferanten zugänglich" (3.5, `L[16] S[46]`),
     der Kunde sieht den Fortschritt zur eigenen Anfrage (`L[15]`), das Angebot
     gehört dem Lieferanten und ist dem Kunden im Umfang von [18] zugänglich.
     Ohne diesen benannten Ausnahmeweg hätte die Mandantengrenze Rechte
@@ -4719,7 +5173,7 @@ Kapitel 4 nicht nennt, und die Mandantengrenze.
 | Unterobjekte ohne eigenen `tenantId` | Preisposition, Anforderung, Angebotsposition und Ansprechpartner gehören zum Mandanten ihres Hauptobjekts und teilen nach 2.2 auch dessen Matrixzeile; der Mandant wird über das Hauptobjekt gelesen, nicht doppelt geführt |
 | Beauftragung aus Einladungen abgeleitet | Fußnoten [3], [6] und [36] setzen eine Beauftragung voraus, für die Kapitel 3 kein Objekt führt. Abgeleitet wird sie aus den Einladungen, je Kunde **und je Standort** ([3] nennt „Kunden und Standorte"), gekapselt in einer Funktion → **neue offene Frage 36** |
 | Fußnote [8] verweigert ohne Entscheidungszusammenhang | `KG` sieht die Preisliste nur „für die Kostenwirkung des zu genehmigenden Vorgangs". Ohne benannte Verbindung ist das nicht prüfbar; die Umsetzung verlangt ein ausdrückliches Kennzeichen und verweigert sonst → **neue offene Frage 37** |
-| `createdOnBehalfOf` ist der Auftraggeber | Der Handelnde steht schon in `createdBy` (3.0); das Feld trägt deshalb den Bedarfsträger des Kunden und wird nur bei Anlage durch den Betreiber gesetzt → **neue offene Frage 38** |
+| `createdOnBehalfOf` ist der Auftraggeber | Der Handelnde steht schon in `createdBy` (3.0); das Feld trägt deshalb den Bedarfsträger des Kunden und wird nur bei Anlage durch den Vendor Manager gesetzt → **neue offene Frage 38** |
 | Rechteprüfung beim Anlegen eines Mandanten | Kunde und Lieferant entstehen **mit** ihrem Mandanten (3.1, 3.2). Die Prüfung läuft in der Transaktion, nachdem der Mandant existiert — nur dann prüft sie auf dem wirklichen Mandanten; ein verweigerter Zugriff rollt zurück |
 | Fristenlauf als Schaltfläche | Die zeitgesteuerten Übergänge brauchen einen Auslöser, um vorführbar zu sein. Gestartet wird der **Lauf** (5.5.1, nächtlicher Lauf), die Übergänge selbst werden ohne Subjekt angefordert und tragen keinen Benutzer |
 
@@ -4751,13 +5205,13 @@ Kapitel 4 nicht nennt, und die Mandantengrenze.
      Arbeitseinheit, die 4.6 umsetzt. Fußnote [5] ist vorbereitet.
 - **Widerspruch, aufgefallen in 2.2:** die Zeile „Vergleichsentgelt (3.3)"
   trägt für `MA` `A L Ä X`, aber das Objekt gehört nach 3.3 dem
-  **Kundenmandanten** und wird vom Entleiher gepflegt. Der Betreiber darf nach
+  **Kundenmandanten** und wird vom Entleiher gepflegt. Der Vendor Manager darf nach
   2.2 also anlegen und ändern, was 3.3 ausdrücklich dem Kunden zuweist („nur er
   kennt es"). Die Umsetzung folgt der Matrix; fachlich wäre zu klären, ob `MA`
   dort nur lesen soll.
-- Die Betreuungszuordnung wirkt jetzt auch auf Vorgänge des Betreibers, die
+- Die Betreuungszuordnung wirkt jetzt auch auf Vorgänge des Vendor Managers, die
   einen Kunden **betreffen** (Ausschreibung, Einladung) — sonst ließe sich die
-  Einschränkung über ein Betreiberobjekt umgehen. Das ist eine Auslegung von
+  Einschränkung über ein Vendor-Manager-Objekt umgehen. Das ist eine Auslegung von
   2.3, Bedingung 2 und mit offener Frage 34 verwandt.
 - Danach M4: Kandidat und Profilvorschlag (3.6) mit 4.2.3 und der
   Datenminimierung aus 6.4, dann der Einsatz (3.7) mit 4.3 — und erst damit
@@ -4820,7 +5274,7 @@ beendet `brew services stop postgresql@18`.
      den Seed.
   2. `AccountAssignment` hat **1 Zeile**, obwohl zwei Kunden und zwei
      Lieferanten angelegt sind. Für eine Demo der Mandantentrennung sollte der
-     Betreiber für **beide** Kunden eine Betreuungszuordnung haben — sonst
+     Vendor Manager für **beide** Kunden eine Betreuungszuordnung haben — sonst
      lässt sich 2.3 am Seed nicht zeigen.
 - Die Einrichtungsschritte stehen bisher nur hier im Protokoll. Ein `README.md`
   mit dem lokalen Setup wäre der bessere Ort.
@@ -4874,10 +5328,10 @@ beendet `brew services stop postgresql@18`.
 - **56 Unit-Tests, alle grün** (`lib/authz/*.test.ts`, nicht in `tests/aueg/`):
   je Rolle ein erlaubter und ein verweigerter Zugriff auf die Zeilen zu 3.11,
   die Mandantengrenze zwischen Kunden, zwischen Lieferanten und gegenüber dem
-  Betreiber, die Betreuungszuordnung als Einschränkung der Querschnittssicht
+  Vendor Manager, die Betreuungszuordnung als Einschränkung der Querschnittssicht
   und die Vertretungsregeln aus 2.4: befristet, personenbezogen, keine Ketten,
   keine Rechteerweiterung, nicht vertretbare Rolle, vorzeitiges Ende.
-- **Synthetischer Seed:** ein Betreiber, zwei Kunden, zwei Lieferanten, je ein
+- **Synthetischer Seed:** ein Vendor Manager, zwei Kunden, zwei Lieferanten, je ein
   Benutzer pro Rolle (acht), dazu eine Betreuungszuordnung (der MSP-Disponent
   betreut nur Kunde 1) und eine Vertretung (der Genehmiger wird zwölf Tage
   vertreten). Erfundene Organisationen, dieselben Namen wie in
@@ -4922,7 +5376,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Rechte sind Code, nicht Daten | 3.11 sagt es ausdrücklich: die Rechte einer Rolle sind keine pflegbaren Daten. Deshalb gibt es keine Tabelle für Rolle, Operation oder Berechtigung — die acht Rollen sind ein Enum, Bezeichnung und `appliesToTenantType` stehen im Katalog in `lib/authz/roles.ts` |
 | Fehlender Eintrag heißt „kein Zugriff" | Die Matrix ist ein partielles Abbild: fehlende Zeile, fehlende Rolle oder fehlende Operation verweigern. Das ist die positive Festlegung aus 2.3 im Typsystem — ein Recht entsteht nur durch einen Eintrag, nie durch eine Lücke |
 | Fußnoten sind Prädikate, keine Prosa | Jede Fußnote trägt ihren Wortlaut und eine Funktion über (Operation, Benutzer, Rollenzuweisung, Vorgang). Eine Fußnote kann ein Recht nur verkleinern. `undefined` und `[]` sind verschieden: `undefined` = nicht erlaubt, `[]` = erlaubt ohne Einschränkung |
-| Mandantengrenze vor allem anderen | `checkPermission` prüft sie als erstes und kennt nur eine Ausnahme: den Betreibermandanten, und den nur im Rahmen seiner Betreuungszuordnungen. Ein verweigerter Zugriff über die Grenze nennt `tenantBoundary`, nicht das fehlende Rollenrecht — die Begründung soll die Regel sagen, die wirklich greift |
+| Mandantengrenze vor allem anderen | `checkPermission` prüft sie als erstes und kennt nur eine Ausnahme: den Vendor-Manager-Mandanten, und den nur im Rahmen seiner Betreuungszuordnungen. Ein verweigerter Zugriff über die Grenze nennt `tenantBoundary`, nicht das fehlende Rollenrecht — die Begründung soll die Regel sagen, die wirklich greift |
 | Vertretung kann strukturell nicht erweitern | `Grant`s entstehen ausschließlich in `lib/authz/grants.ts`. Ein Vertretungs-`Grant` übernimmt Rolle, Mandant und Zuständigkeiten unverändert aus der vertretenen Rollenzuweisung (2.4 Regel 2); eine Vertretung belebt kein abgelaufenes Recht und überschreitet keine Organisationsgrenze |
 | Stichtag wird übergeben, nie „heute" | Wie in 5.0 für das Regelwerk festgelegt, nimmt `buildSubject` ein `evaluationDate`. Damit sind Vertretungszeiträume und Laufzeiten reproduzierbar prüfbar |
 | Kein `status` auf den Objekten aus 3.11 | 3.0 verlangt `status` nur, „wo ein Statusmodell existiert"; 3.11 nennt für jedes Objekt dieses Kapitels „Statusmodell: keines". Aktiv/inaktiv läuft über `deactivatedAt`, die Wirksamkeit einer Vertretung über ihren Zeitraum und `revokedAt` |
@@ -4958,7 +5412,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
   oder 3.11 sagt ausdrücklich, dass das Objekt die Benutzerzeile teilt.
 - **Drei Verweise zeigen auf Objekte, die es noch nicht gibt** — benannt, nicht
   stillschweigend umgebogen:
-  `Tenant.organizationId` (3.11: Pflicht außer beim Betreiber) bleibt leer und
+  `Tenant.organizationId` (3.11: Pflicht außer beim Vendor Manager) bleibt leer und
   ohne Fremdschlüssel, die Prüfung dazu ist in
   `lib/tenants/invariants.ts` abschaltbar und steht auf „aus";
   `AccountAssignment.customerTenantId` zeigt auf den **Kundenmandanten** statt
@@ -5189,7 +5643,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Drehtürklausel (Q12, Q15) | **Von Sperre auf Warnung.** § 8 Abs. 3 AÜG untersagt die Überlassung nicht — er nimmt die tarifliche Abweichung. Rechtsfolge ist Equal Pay ab dem ersten Tag. **Sperre bleibt nur bei fehlender Erklärung**, weil dann die Tatsachengrundlage fehlt |
 | Arbeitsverhältnis (Q13, Q17) | **Von Sperre auf Warnung.** Es muss am ersten Überlassungstag bestehen, nicht bei der Zusage oder Einsatzplanung — ein Kandidat als `applicant` ist der Regelfall der Branche. Die Sperre wandert in die neue Zeile **Q47** (Einsatzstart) |
 | Wiederaufnahme (Q26) | **Von Warnung auf Sperre**, wenn das Fristende erreicht ist. `interrupted` → `active` ist ein Überlassungsbeginn wie `planned` → `active`, und dort sperrt Q23 — eine Warnung wäre ein Widerspruch im selben Statusmodell |
-| Journalgenehmigung (Q35) | **Von Sperre auf Warnung mit Pflicht-Eskalation.** Die Zeiten sind erbracht; die Sperre verhindert keine Überlassung, sondern nur die Abrechnung geleisteter Arbeit, belastet Leiharbeitnehmer und Lieferant für einen Fehler des Betreibers und erzeugt ein hängendes Journal (Frage 24) |
+| Journalgenehmigung (Q35) | **Von Sperre auf Warnung mit Pflicht-Eskalation.** Die Zeiten sind erbracht; die Sperre verhindert keine Überlassung, sondern nur die Abrechnung geleisteter Arbeit, belastet Leiharbeitnehmer und Lieferant für einen Fehler des Vendor Managers und erzeugt ein hängendes Journal (Frage 24) |
 | Vergleichsentgelt (Q36) | **Sperre bestätigt**, aber präzisiert: nur bei **keinem verwendbaren** Eintrag. `wageSource = estimate` lässt den Übergang zu und warnt (3.3). Unterschied zu Q35: hier steht ein zumutbarer Weg offen, und ihn zu gehen ist die Pflicht des Entleihers |
 | Vier neue Zeilen | **Q45, Q46** (Kennzeichnung und Konkretisierung am Einsatz und am Einsatzstart — die schärfste Rechtsfolge des AÜG war in 4.7 nur an der Bedarfsanfrage geprüft), **Q47** (Arbeitsverhältnis am Einsatzstart), **Q48** (Vergleichsentgelt, wenn Equal Pay ab Tag eins geschuldet ist). Keine Zeile entfernt, keine umbenannt |
 | Erlaubnis sperrt nicht automatisch (4.6, Frage a) | **Nein, kein automatischer Übergang nach `blocked`.** Die Wirkung tritt ohne Statuswechsel über P9 ein; der nächtliche Lauf eskaliert mit dem Vorschlag zu sperren, den Übergang vollzieht ein Mensch mit `blockReason`. Ein Systemübergang würde die Pflichtbegründung und das Vier-Augen-Prinzip aus [5] unterlaufen |
@@ -5332,8 +5786,8 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 |---|---|
 | Tech-Stack (Frage 1) | Next.js (App Router) mit TypeScript, PostgreSQL über Prisma. Kürzester Weg zu M3/M4; die Statusmodelle aus Kapitel 4 werden als typisierte Übergänge abgebildet |
 | Tarifwerk (Frage 3) | **Konfiguration, nicht verdrahtet.** Fristen, Abweichungen und Zuschlagsstufen sind Daten an der Tarifzuordnung (3.3); Kapitel 5 spezifiziert nur die Mechanik. Ein konkretes Tarifwerk wird als erste Belegung angelegt, die Szenarien in `tests/aueg/` prüfen gegen eine synthetische Beispielbelegung |
-| Abrechnung (Frage 6) | **Gutschriftverfahren.** Der Betreiber erstellt `supplierCreditNote`, der Lieferant bestätigt oder beanstandet. Der Rechnungseingang bleibt als Variante „Einkauf B" in 4.5 dokumentiert, wird im Prototyp aber nicht umgesetzt |
-| Absage einer Einladung (Frage 23) | `LD` sagt selbst ab, analog [20] auf den eigenen Vorgang begrenzt. Annahme, Fristverlängerung und Ausschreibungsfortschritt bleiben beim Betreiber |
+| Abrechnung (Frage 6) | **Gutschriftverfahren.** Der Vendor Manager erstellt `supplierCreditNote`, der Lieferant bestätigt oder beanstandet. Der Rechnungseingang bleibt als Variante „Einkauf B" in 4.5 dokumentiert, wird im Prototyp aber nicht umgesetzt |
+| Absage einer Einladung (Frage 23) | `LD` sagt selbst ab, analog [20] auf den eigenen Vorgang begrenzt. Annahme, Fristverlängerung und Ausschreibungsfortschritt bleiben beim Vendor Manager |
 | Dokumentierte, nicht umgesetzte Varianten | Werden **nicht** aus der SPEC entfernt, sondern als solche gekennzeichnet — so bleibt nachvollziehbar, was bewusst weggelassen wurde und was es kosten würde, es nachzuziehen |
 
 **Offen / als Nächstes**
@@ -5362,7 +5816,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
   - **4.0** (neu): Konventionen für alle Statusmodelle — zehn Regeln (nur
     genannte Übergänge, dreifach bedingte Berechtigung, Protokollpflicht, kein
     genehmigender Übergang durch Fristablauf, Sperren sind keine Zustände,
-    Vier-Augen, keine Betreiberentscheidung anstelle des Kunden,
+    Vier-Augen, keine Vendor-Manager-Entscheidung anstelle des Kunden,
     Sichtbarkeit von Benachrichtigungen, Endgültigkeit von Endzuständen,
     Systemübergänge), die Namenskonvention der Statusbezeichner, die Tabelle
     der **Prozessfristen** mit Vorbelegungen (2.4 Regel 5 verlangt sie hier)
@@ -5410,7 +5864,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Rücknahme vor Beginn | wird als `terminatedEarly` geführt, nicht als eigener Zustand — so bleibt die Pflichtbegründung erhalten und erkennbar, dass keine Arbeitsleistung erbracht wurde |
 | Genehmigung nach [26] | Verlängerung: **immer** durch `KG`, unabhängig vom Antragsteller (Kostenwirkung). Vorzeitige Beendigung: durch `KG` nur bei Antrag der Kundenseite; auf Antrag des Lieferanten keine Genehmigung, nur Unterrichtung — der Verleiher entscheidet über den Einsatz seines Arbeitnehmers |
 | Stundenjournal und offene Frage 5 | Die Stufenzahl steht in den Daten (`timesheetApproval`), nicht im Statusmodell. `inApproval` trägt eine wie fünf Stufen; mit der Antwort ändert sich nur `assignedRoleCode` |
-| Keine Zeitfreigabe durch den Betreiber | `MD` darf erfassen und korrigieren ([27], [28]), aber keine Freigabestufe entscheiden — die Zeitfreigabe ist eine Kundenentscheidung |
+| Keine Zeitfreigabe durch den Vendor Manager | `MD` darf erfassen und korrigieren ([27], [28]), aber keine Freigabestufe entscheiden — die Zeitfreigabe ist eine Kundenentscheidung |
 | Korrektur genehmigter Zeiten | ausschließlich über eine Korrekturfassung, die den vollen Zyklus durchläuft; erst ihre Genehmigung setzt das alte Journal auf `corrected`. Die Regel „ein Journal je Einsatz und Periode" (3.13) meint den jeweils **gültigen** Journals |
 | „Offen" gehört zur Periode, nicht zum Beleg | Die Gliederung nannte „offen → erstellt" als Belegzustände. `open` ist der Zustand der Abrechnungsperiode (4.5.1); der Beleg beginnt mit `created` |
 | Belegmodell trägt offene Frage 6 | Gutschriftverfahren und Rechnungseingang haben **dieselben** Zustände; unterschiedlich ist nur die auslösende Rolle. Die Übergangstabelle führt dafür die Spalte „Seite / Variante" (Verkauf, Einkauf A, Einkauf B) |
@@ -5470,7 +5924,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
   in 4.0.
 - **Offene Frage 18 bleibt die wichtigste.** Die Prüfungen P1
   (Höchstüberlassungsdauer) und P6 (Drehtür) in 4.2, 4.3 und 4.4 setzen voraus, dass
-  der Betreiber dieselbe Person über Lieferanten hinweg erkennt
+  der Vendor Manager dieselbe Person über Lieferanten hinweg erkennt
   (`workerIdentity`). Wird Frage 18 mit „nein" beantwortet, prüfen diese
   Übergänge nur innerhalb eines Lieferanten. Die Zustände und Übergänge
   ändern sich dadurch nicht — die Aussagekraft der Prüfungen schon.
@@ -5512,7 +5966,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 - Drei Objekte sind gegenüber der Gliederung **hinzugekommen**, weil Kapitel 2
   und 5 sie voraussetzen: `supplierPermit` (3.2, eigenes Objekt statt Feld am
   Lieferanten, weil es historisiert und anerkannt wird), `workerIdentity`
-  (3.6, mandantenübergreifende Personenidentität beim Betreiber) und
+  (3.6, mandantenübergreifende Personenidentität beim Vendor Manager) und
   `timesheetApproval` (3.8, Freigabeschritt, damit die Stufenzahl aus offener
   Frage 5 nicht im Modell festgeschrieben ist). Dazu die Unterobjekte
   `tenderInvitation`, `supplierOfferItem`, `assignmentExtension`,
@@ -5539,12 +5993,12 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 | Granularität | Kapitel 3 beschreibt fachliche Objekte, keine Tabellen: keine Datentypen, keine Schlüsselstrategie, keine Indizes, keine Migrationen (offene Frage 1 bleibt unberührt) |
 | Standardfelder | `id`, `tenantId`, `created*`, `updated*`, `deactivatedAt`, `status` gelten für jedes Objekt und stehen einmal in 3.0, nicht in jeder Tabelle |
 | Historisierung statt Überschreiben | Stammdatenänderungen mit Wirkung für die Zukunft erzeugen einen neuen Gültigkeitszeitraum; das gilt für AÜG-Erlaubnis, Preisliste, Tarifzuordnung und Rahmenvertrag |
-| Zwei Vertragsstrecken | Nur Betreiber ↔ Kunde und Betreiber ↔ Lieferant. Ein Direktvertrag Kunde ↔ Lieferant ist nicht vorgesehen |
-| Preisseiten getrennt | Einkaufspreisliste (Betreiber ↔ Lieferant) und Kundenpreisliste (Betreiber ↔ Kunde) sind verschiedene Objekte; die Marge ist für beide Gegenseiten unsichtbar (neue Fußnoten [41], [42]) |
-| Einsatz im Betreibermandanten | Einsatz und Stundenjournal gehören dem Betreiber, weil sie beide Seiten verbinden; Kunde und Lieferant sehen jeweils nur ihren Umfang |
+| Zwei Vertragsstrecken | Nur Vendor Manager ↔ Kunde und Vendor Manager ↔ Lieferant. Ein Direktvertrag Kunde ↔ Lieferant ist nicht vorgesehen |
+| Preisseiten getrennt | Einkaufspreisliste (Vendor Manager ↔ Lieferant) und Kundenpreisliste (Vendor Manager ↔ Kunde) sind verschiedene Objekte; die Marge ist für beide Gegenseiten unsichtbar (neue Fußnoten [41], [42]) |
+| Einsatz im Vendor-Manager-Mandanten | Einsatz und Stundenjournal gehören dem Vendor Manager, weil sie beide Seiten verbinden; Kunde und Lieferant sehen jeweils nur ihren Umfang |
 | Ausschreibungsrunden | Eine Wiederholung ist eine neue Ausschreibung mit erhöhter Rundennummer, keine Änderung der alten; je Einladung höchstens ein Angebot |
 | Angebot ohne Kandidat | Zulässig — ein Angebot kann zunächst nur Verfügbarkeit und Preis melden, Profilvorschläge sind eigene Objekte |
-| Zuschläge | Die Zuschlagsart (Katalog beim Betreiber) sagt *dass und wie* gerechnet wird, die Preisposition *wie viel* |
+| Zuschläge | Die Zuschlagsart (Katalog beim Vendor Manager) sagt *dass und wie* gerechnet wird, die Preisposition *wie viel* |
 | Keine Statusdoppelung | Die Zeitposition trägt keinen Status — genehmigt wird das Stundenjournal (neue Fußnote [44]) |
 | Rückverfolgbarkeit | Jede Belegposition verweist auf genau ein Stundenjournal und einen Einsatz, damit jeder Betrag bis zur genehmigten Zeit zurückverfolgbar ist |
 | Rechte sind kein Datenbestand | Die Rechte einer Rolle stehen in der Matrix 2.2 und sind Teil des Regelwerks; eine frei konfigurierbare Rechteverwaltung ist im Prototyp nicht vorgesehen |
@@ -5562,7 +6016,7 @@ eingesammelt (`vitest.config.ts`); sie brauchen einen eigenen Runner.
 |---|---|---|
 | (keine) | `AÜG-Erlaubnis (3.2)` | 3.2 trennt Erlaubnisdaten vom Lieferanten; Rechte unterscheiden sich (LA pflegt, MD erkennt an, KE sieht nur den Gültigkeitsstatus über [36]) |
 | `Rahmenvertrag, Preisliste, Tarifzuordnung (3.3)` | drei Zeilen | Die Rechte unterscheiden sich tatsächlich. `KG` behält `L[8]` nur bei der Preisliste, weil [8] ausdrücklich „nur die Kostenwirkung des zu genehmigenden Vorgangs" meint — bei Rahmenvertrag und Tarifzuordnung entfällt die Zeile für KG (vermerkt in [40]) |
-| (keine) | `Personenidentität (3.6)` | neues Objekt, ausschließlich Betreiber ([43]) |
+| (keine) | `Personenidentität (3.6)` | neues Objekt, ausschließlich Vendor Manager ([43]) |
 | `Stundenjournal, Zeitposition (3.8)` | zwei Zeilen | KB und KG genehmigen das Journal, nicht die Position; die Position trägt keinen Status ([44]) |
 | `Benutzer, Rolle, Mandantenzuordnung (3.11)` | zusätzlich `Vertretung (3.11)` | 2.4 Regel 7 lässt jeden Rolleninhaber die **eigene** Vertretung einrichten — das war in der Matrix nicht abgebildet ([45]) |
 | Zeilenbeschriftungen 3.5, 3.7, 3.9 | ergänzt um die Unterobjekte | Angebotsposition, Verlängerung, Unterbrechung, Freigabeschritt und Belegposition teilen die Zeile ihres Hauptobjekts (neue Lesart-Regel) |
@@ -5616,7 +6070,7 @@ der 17 alten Zeilen sind in den 21 neuen wiederzufinden.
   - **2.3**: Sichtbarkeitsregeln — Grundsatz, zwischen Lieferanten (inkl.
     Rückschlussverboten über Aggregate, Benachrichtigungen, Statusverläufe und
     Doppelvorschläge), zwischen Kunden eines MSP, Querschnittssicht des
-    Betreibers, Leiharbeitnehmer, Unabhängigkeit von der Betriebsform
+    Vendor Managers, Leiharbeitnehmer, Unabhängigkeit von der Betriebsform
   - **2.4**: Vertretung (9 Regeln) und Eskalation (5 Regeln plus Tabelle der
     Eskalationsanlässe mit Zuständigkeit und Stufenfolge)
 - Glossar 1.5 angelegt als Auszug mit den 31 Begriffen aus Kapitel 2
@@ -5637,7 +6091,7 @@ der 17 alten Zeilen sind in den 21 neuen wiederzufinden.
 | Sichtbarkeit | positiv festgelegt — fehlt eine Regel, ist das Objekt nicht sichtbar |
 | Löschen | in der Matrix grundsätzlich Deaktivierung/Stornierung; physische Löschung nur über das Löschkonzept (6.6) |
 | Audit-Einträge | entstehen nur durch das System, für jede Rolle unveränderlich (kein `Ä`, kein `X`) |
-| Betreiber vs. Kunde | der Betreiber ersetzt keine Kundenentscheidung, auch nicht in Vertretung — liegengebliebene Freigaben werden eskaliert, nicht übernommen |
+| Vendor Manager vs. Kunde | der Vendor Manager ersetzt keine Kundenentscheidung, auch nicht in Vertretung — liegengebliebene Freigaben werden eskaliert, nicht übernommen |
 | Vertretung | befristet, personenbezogen, nur innerhalb einer Organisation, ohne Ketten, mit Vertretungsvermerk; Vier-Augen-Prinzip bleibt erhalten |
 | Eskalation | keine Genehmigungsfiktion — Fristablauf löst nie einen Statuswechsel aus |
 | Benchmarking | kundenübergreifende Vergleichsauswertungen im Prototyp nicht vorgesehen |
@@ -5674,7 +6128,7 @@ der 17 alten Zeilen sind in den 21 neuen wiederzufinden.
 
 | Thema | Entscheidung |
 |---|---|
-| Betreibermodell | MSP / Personaldienstleister steuert mehrere Kunden und Lieferanten |
+| Vendor-Management-Modell | MSP / Personaldienstleister steuert mehrere Kunden und Lieferanten |
 | Umfang | Stammdaten & Anfragen, Kandidaten & Besetzung, Zeiterfassung & Freigabe, Abrechnung & Reporting |
 | AÜG-Regeln im Prototyp | Höchstüberlassungsdauer, Equal Pay, Drehtür & Streik, Erlaubnis & Fristen |
 | Testformat | Gherkin-`.feature`-Dateien, stack-neutral |

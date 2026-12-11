@@ -137,7 +137,7 @@ describe('Organisationsvertrag anlegen und führen (4.8.1)', () => {
       where: { id: welt.ueberlassungsvertrag },
     })
     expect(aueg.status).toBe('active')
-    // Und der Betreiber ist eskaliert worden (4.8.1).
+    // Und der Vendor Manager ist eskaliert worden (4.8.1).
     const eskalation = await prisma.notification.findFirst({
       where: { objectRef: vertrag.id, kind: 'escalation' },
     })
@@ -270,9 +270,9 @@ describe('Preisanlage: eine Preisrunde erzeugt (3.3, 4.8.3)', () => {
 })
 
 describe('Sichtbarkeit und Übergänge der Oberfläche (2.2, 4.8)', () => {
-  it('bietet dem Betreiber die Übergänge an, der Gegenpartei keine', async () => {
-    const fuerBetreiber = await loadAgreementStatus(administrator, HEUTE)
-    const vertrag = fuerBetreiber.agreements.find((eintrag) => eintrag.status === 'active')
+  it('bietet dem Vendor Manager die Übergänge an, der Gegenpartei keine', async () => {
+    const fuerVendorManager = await loadAgreementStatus(administrator, HEUTE)
+    const vertrag = fuerVendorManager.agreements.find((eintrag) => eintrag.status === 'active')
     expect(vertrag?.availableTransitions.map((uebergang) => uebergang.name)).toEqual(['terminate'])
 
     const fuerKunden = await loadAgreementStatus(einkauf, HEUTE)

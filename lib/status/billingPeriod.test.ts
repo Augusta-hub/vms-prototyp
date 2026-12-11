@@ -152,7 +152,7 @@ describe('Schließen (open → closed, SPEC 4.5.1)', () => {
     if (outcome.applied) expect(outcome.to).toBe('closed')
   })
 
-  it('schließt sie auch durch den Betreiberadministrator (4.5.1 nennt `MD`, `MA`)', () => {
+  it('schließt sie auch durch den Vendor-Manager-Administrator (4.5.1 nennt `MD`, `MA`)', () => {
     const outcome = attemptTransition(BILLING_PERIOD_MODEL, 'close', {
       currentStatus: 'open',
       subject: subject('operatorAdmin'),

@@ -271,7 +271,7 @@ const OHNE_VORLAUF: Vorlauf = { information: null, warnung: null, eskalation: nu
 
 export const REGELWERK: Regelwerkkonfiguration = {
   // SPEC 5.5.1, Tabelle „Zeitplan des Laufs": `nightlyRunTime`,
-  // `nightlyRunTimeZone`. Die Zeitzone ist die des Betreibers — in ihr werden
+  // `nightlyRunTimeZone`. Die Zeitzone ist die des Vendor Managers — in ihr werden
   // auch die Kalendertage dieses Kapitels gelesen.
   lauf: { uhrzeit: '03:00', zeitzone: 'Europe/Berlin', ausfallWarnungTage: 3 },
   // SPEC 3.14, Festwert `deliveryAttemptLimit` in 5.0.

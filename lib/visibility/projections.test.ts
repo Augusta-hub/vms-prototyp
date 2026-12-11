@@ -275,7 +275,7 @@ describe('Mandantengrenze vor Rollenrecht (2.3, Grundsatz)', () => {
     expect(project(DEMAND_REQUEST, decision)).toBeNull()
   })
 
-  it('der Betreiber sieht die Anfrage vollständig und mandantenübergreifend', () => {
+  it('der Vendor Manager sieht die Anfrage vollständig und mandantenübergreifend', () => {
     const decision = checkPermission(subject('operatorCoordinator'), 'read', demandRequestRef())
     expect(decision).toMatchObject({ allowed: true, crossTenant: true })
     const visible = project(DEMAND_REQUEST, decision)
@@ -294,7 +294,7 @@ describe('Mandantengrenze vor Rollenrecht (2.3, Grundsatz)', () => {
     expect(decision.allowed).toBe(false)
   })
 
-  it('auch am Betreiberobjekt wirkt die Betreuungszuordnung über den betroffenen Kunden', () => {
+  it('auch am Vendor-Manager-Objekt wirkt die Betreuungszuordnung über den betroffenen Kunden', () => {
     const decision = checkPermission(
       subject('operatorCoordinator', {
         accountAssignmentCustomerTenantIds: [OTHER_CUSTOMER_TENANT],

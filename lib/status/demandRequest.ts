@@ -170,7 +170,7 @@ const TRANSITIONS = {
     from: ['submitted'],
     to: 'approved',
     label: 'freigeben',
-    // Nur der Genehmiger des Kunden. Der Betreiber ersetzt keine
+    // Nur der Genehmiger des Kunden. Der Vendor Manager ersetzt keine
     // Kundenentscheidung (4.0, Regel 7; 2.4, Regel 3).
     roles: ['approver'],
     specReference: 'SPEC 4.1, submitted → approved',

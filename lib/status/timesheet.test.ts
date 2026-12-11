@@ -7,7 +7,7 @@
  * `recorded` → `approved`, ein Weg aus `corrected` — und die drei Grenzen, die
  * aus der Entscheidung zu *Frage 5* folgen: mindestens eine Kundenstufe, nur
  * die zugewiesene Rolle entscheidet ihre Stufe, und eine Ablehnung der
- * Kundenseite ist nicht durch eine Betreiberstufe aufhebbar.
+ * Kundenseite ist nicht durch eine Vendor-Manager-Stufe aufhebbar.
  *
  * Diese Tests prüfen Anwendungscode und sind **nicht** die AÜG-Regeln; die
  * stehen als Gherkin in tests/aueg/ und werden hier nicht berührt.
@@ -46,7 +46,7 @@ const ERFASSER = 'user-supplierCoordinator'
 const EINREICHER = 'user-supplierCoordinator'
 
 /**
- * Das Journal gehört dem **Betreibermandanten** (3.8): er verbindet beide
+ * Das Journal gehört dem **Vendor-Manager-Mandanten** (3.8): er verbindet beide
  * Seiten und ist Grundlage beider Belegseiten.
  *
  * Deshalb trägt er `disclosedToTenantIds`: 2.2 gibt dem Lieferanten `A[27]
@@ -169,7 +169,7 @@ describe('Erfassen (— → recorded, SPEC 4.4)', () => {
     expect(anlage().applied).toBe(true)
   })
 
-  it('wird vom Betreiber im Namen des Leiharbeitnehmers angelegt ([27])', () => {
+  it('wird vom Vendor Manager im Namen des Leiharbeitnehmers angelegt ([27])', () => {
     expect(anlage({}, 'operatorCoordinator').applied).toBe(true)
   })
 
@@ -284,7 +284,7 @@ describe('Stufe genehmigen (inApproval → inApproval, SPEC 4.4)', () => {
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
   })
 
-  it('wird auch von der Betreiberstufe entschieden (Entscheidung zu Frage 5)', () => {
+  it('wird auch von der Vendor-Manager-Stufe entschieden (Entscheidung zu Frage 5)', () => {
     const outcome = stufenversuch('approveStage', 'operatorCoordinator')
     expect(outcome.applied).toBe(true)
   })
@@ -424,7 +424,7 @@ describe('Nacharbeiten (rejected → recorded, SPEC 4.4)', () => {
       facts: facts(teile),
     })
 
-  it('gibt das Journal durch den Betreiber zur Nacharbeit frei', () => {
+  it('gibt das Journal durch den Vendor Manager zur Nacharbeit frei', () => {
     expect(nacharbeiten('operatorCoordinator')).toMatchObject({ applied: true, to: 'recorded' })
   })
 
@@ -433,7 +433,7 @@ describe('Nacharbeiten (rejected → recorded, SPEC 4.4)', () => {
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })
   })
 
-  it('nennt den Lieferanten nicht mehr — die Nacharbeit läuft über den Betreiber (Frage 49)', () => {
+  it('nennt den Lieferanten nicht mehr — die Nacharbeit läuft über den Vendor Manager (Frage 49)', () => {
     // Früher nannte 4.4 `LD` hier und die Zelle in 2.2 gab ihm nur `S[20]`:
     // der Widerspruch wurde als Verweigerung mit Fundstelle sichtbar gehalten.
     // Mit der Entscheidung zu *Frage 49* steht er nicht mehr am Übergang —
@@ -444,7 +444,7 @@ describe('Nacharbeiten (rejected → recorded, SPEC 4.4)', () => {
 
   it('verweigert sie ohne Grundlage von der Kundenseite (Frage 49)', () => {
     // Zustimmung des Kunden oder ein neues, korrigiertes Journal — ohne das
-    // eine ist die Nacharbeit die Entscheidung des Betreibers über eine
+    // eine ist die Nacharbeit die Entscheidung des Vendor Managers über eine
     // Ablehnung, die ihm nicht gehört.
     const outcome = nacharbeiten('operatorCoordinator', { reworkAuthorization: null })
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'precondition' } })

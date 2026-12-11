@@ -66,7 +66,7 @@ export async function createDemandRequestAction(formData: FormData): Promise<voi
   if (identity === null) back({ ok: false, error: hint ?? 'Keine Identität.' })
 
   // Der Bedarfsträger ist bei einer Kundenrolle die handelnde Person selbst;
-  // legt der Betreiber im Auftrag an, benennt das Formular den Auftraggeber
+  // legt der Vendor Manager im Auftrag an, benennt das Formular den Auftraggeber
   // (Fußnote [10], 3.4).
   const requestedById =
     identity.tenant.tenantType === 'operator'
@@ -147,7 +147,7 @@ export async function runSystemDeadlinesAction(): Promise<void> {
   if (identity.tenant.tenantType !== 'operator') {
     back({
       ok: false,
-      error: 'Den Fristenlauf überblickt der Betreiber; er ist keine Handlung der Gegenseite.',
+      error: 'Den Fristenlauf überblickt der Vendor Manager; er ist keine Handlung der Gegenseite.',
       specReference: 'SPEC 4.0, Regel 10',
     })
   }

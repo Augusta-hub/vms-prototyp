@@ -8,8 +8,8 @@
  *
  * **Die Zustände haben den Umbau überlebt, die Seiten nicht** (*Frage 62*). Bis
  * zum 3. Dezember 2026 führte dieses Modell eine Spalte „Seite / Variante":
- * eine Verkaufsseite (der Betreiber stellt dem Kunden) und eine Einkaufsseite
- * im Gutschriftverfahren. Beides setzte voraus, dass der Betreiber Stunden
+ * eine Verkaufsseite (der Vendor Manager stellt dem Kunden) und eine Einkaufsseite
+ * im Gutschriftverfahren. Beides setzte voraus, dass der Vendor Manager Stunden
  * einkauft und weiterverkauft — Kettenverleih, und nach § 1 Abs. 1 Satz 3 AÜG
  * unzulässig (1.2). Geblieben ist der Lebenszyklus: zu prüfen, freizugeben, zu
  * beanstanden und zu stornieren ist an einer **Abrechnungsgrundlage** dasselbe
@@ -55,7 +55,7 @@
  *
  * Nicht vorhanden — und damit nicht ausdrückbar:
  *
- *  - **Ein Beleg des Betreibers über Überlassungsleistung.** In keinem
+ *  - **Ein Beleg des Vendor Managers über Überlassungsleistung.** In keinem
  *    Zustand: was dieses Modell führt, ist eine Grundlage, keine Forderung
  *    (1.2).
  *  - **Freigabe durch den Ersteller.** Vier-Augen-Prinzip ([30], 2.4 Regel 5).
@@ -312,7 +312,7 @@ const TRANSITIONS = {
    * Lieferant als Rechnungsvorschau, der Kunde in seiner Prüfliste (3.9).
    * Zwei Übergänge mit identischen Vorbedingungen wären jetzt eine
    * Unterscheidung ohne Unterschied. Die Statusführung bleibt in beiden Fällen
-   * beim Betreiber ([31], [32]).
+   * beim Vendor Manager ([31], [32]).
    */
   dispute: {
     from: ['released'],

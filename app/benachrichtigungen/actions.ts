@@ -73,7 +73,7 @@ export async function postausgangAction(): Promise<void> {
     back({
       ok: false,
       error:
-        'Den Postausgang abzuarbeiten ist dem Betreiberadministrator vorbehalten: er versendet ' +
+        'Den Postausgang abzuarbeiten ist dem Vendor-Manager-Administrator vorbehalten: er versendet ' +
         'Nachrichten über alle Mandanten hinweg (2.3, 3.14).',
       specReference: 'SPEC 2.3; 3.14',
     })

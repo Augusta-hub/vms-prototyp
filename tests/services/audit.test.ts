@@ -329,7 +329,7 @@ describe('Abgelehnte Versuche (3.12: „abgelehnte Zugriffe werden ebenfalls pro
       statusTo: 'active',
       result: 'blocked',
       ruleRef: 'P9',
-      // Der Betreiber greift über die Mandantengrenze zu — auch beim
+      // Der Vendor Manager greift über die Mandantengrenze zu — auch beim
       // gesperrten Versuch (2.3, Bedingung 3).
       crossTenant: true,
     })
@@ -606,8 +606,8 @@ describe('Klardaten des Kandidaten (3.12, Nummer 3; 6.4)', () => {
     expect((await alleEintraege()).filter((eintrag) => eintrag.operation === 'read')).toEqual([])
   })
 
-  it('protokolliert auch den Zugriff des Betreibers — 3.12 Nr. 3 gilt unabhängig vom Mandanten', async () => {
-    // Früher stand hier das Gegenteil: beim Betreiber seien die Daten nie
+  it('protokolliert auch den Zugriff des Vendor Managers — 3.12 Nr. 3 gilt unabhängig vom Mandanten', async () => {
+    // Früher stand hier das Gegenteil: beim Vendor Manager seien die Daten nie
     // verdeckt, also gebe es keine Offenlegung. 3.12 Nummer 3 nennt aber
     // „lesende Zugriffe auf Klardaten von Kandidaten (6.4), **unabhängig vom
     // Mandanten**" — maßgeblich ist nicht, wer liest, sondern dass der Name

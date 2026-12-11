@@ -247,7 +247,7 @@ describe('nicht positiv erlaubter Zugriff wird verweigert (2.3)', () => {
   //
   // Die Zusicherung bleibt dieselbe und sitzt jetzt dort, wo sie immer saß: an
   // der **Zelle**. Eine Operation, die die Matrix nicht nennt, ist verweigert —
-  // auch dem Betreiberadministrator, und auch dann, wenn dieselbe Zeile ihm
+  // auch dem Vendor-Manager-Administrator, und auch dann, wenn dieselbe Zeile ihm
   // andere Operationen gibt.
   it('eine Operation ohne Eintrag in der Zelle verweigert den Zugriff — auch dem MA', () => {
     // Die Zeile „Audit-Eintrag (3.12)" gibt `MA` **nur** `L`: Einträge
@@ -327,7 +327,7 @@ describe('nicht positiv erlaubter Zugriff wird verweigert (2.3)', () => {
   })
 
   it('eine Rolle, die nicht zum Mandantentyp passt, wirkt nicht', () => {
-    // Datenfehler: ein Kundenmandant trägt eine Betreiberrolle.
+    // Datenfehler: ein Kundenmandant trägt eine Vendor-Manager-Rolle.
     const decision = checkPermission(
       {
         userId: 'user-broken',
@@ -347,7 +347,7 @@ describe('nicht positiv erlaubter Zugriff wird verweigert (2.3)', () => {
 })
 
 describe('Mandantengrenze vor Rollenrecht (2.3)', () => {
-  it('der Betreiber sieht über die Mandantengrenze und die Entscheidung weist es aus', () => {
+  it('der Vendor Manager sieht über die Mandantengrenze und die Entscheidung weist es aus', () => {
     const decision = checkPermission(
       subject('operatorAdmin'),
       'read',

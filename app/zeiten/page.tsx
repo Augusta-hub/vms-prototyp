@@ -3,7 +3,7 @@
  *
  * Die Seite zeigt, was die gewählte Testidentität sehen und auslösen darf: der
  * Lieferant erfasst und reicht ein ([27], [20]), die Kundenseite entscheidet
- * ihre Stufe ([29]), der Betreiber die seine. Welche Stufen es gibt, steht in
+ * ihre Stufe ([29]), der Vendor Manager die seine. Welche Stufen es gibt, steht in
  * der Konfiguration des Kunden (3.1) — nicht hier.
  *
  * Drei Dinge macht die Seite ausdrücklich sichtbar, weil sie fachlich tragen:
@@ -12,7 +12,7 @@
  *    **Herkunft** jedes Zuschlags (abgeleitet oder angegeben) — Entscheidung
  *    zu *Frage 16*,
  *  - die **Stufenfolge** mit Seite, Rolle und Entscheidung je Stufe, damit
- *    erkennbar ist, dass die Betreiberstufe hinzutritt und nichts ersetzt,
+ *    erkennbar ist, dass die Vendor-Manager-Stufe hinzutritt und nichts ersetzt,
  *  - die **Befunde** aus Kapitel 5 zur Zeile, die als Nächstes greift (4.7) —
  *    eine Sperre soll man sehen, bevor man sie auslöst (5.4.6).
  *
@@ -26,6 +26,7 @@ import {
   type TimesheetView,
 } from '../../lib/services/timesheets'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Wert } from '../ui'
 import {
   addTimeEntryAction,
@@ -78,11 +79,11 @@ export default async function ZeitenPage({
         Abschnitt mit Beginn und Ende. Die Form entscheidet, welche Zuschläge sich{' '}
         <strong>ableiten</strong> lassen: aus einer Tagessumme folgt kein Nachtzuschlag — er wäre
         anzugeben, und steht dann als <code>angegeben</code> in der Liste. Die{' '}
-        <strong>Rundung</strong> steht im Überlassungsvertrag (Frage 48) — vorbelegt
-        Viertelstunde, kaufmännisch, je Kalendertag (3.3) — und wirkt nur bei{' '}
-        <strong>minutengenauer</strong> Erfassung: ein <strong>Schichtmodell</strong> rundet
-        nicht, es vereinbart. Auf der Ebene „je Kalendertag" steht hier die genaue Dauer und
-        gerundet wird die Tagessumme der Abrechnung (3.9).
+        <strong>Rundung</strong> steht im Überlassungsvertrag (Frage 48) — vorbelegt Viertelstunde,
+        kaufmännisch, je Kalendertag (3.3) — und wirkt nur bei <strong>minutengenauer</strong>{' '}
+        Erfassung: ein <strong>Schichtmodell</strong> rundet nicht, es vereinbart. Auf der Ebene „je
+        Kalendertag" steht hier die genaue Dauer und gerundet wird die Tagessumme der Abrechnung
+        (3.9).
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -106,13 +107,14 @@ export default async function ZeitenPage({
 
       <h2>Stundeneingang (3.8, Frage 7)</h2>
       <p className="hint">
-        Die erste der drei Schnittstellen: <strong>der Kunde liefert die Zeiten als
-        Stundenjournal, das System liest sie ein</strong>. Derselbe Vorgang bringt beides mit —
-        die <strong>Zeiten</strong> und die <strong>Freigabe</strong>: „Das Zumailen der
-        Stundenjournale entspricht gleich der Freigabe der Stunden durch den Entleihbetrieb"
-        (Frage 47). Eine <strong>Unterschrift gibt es nicht</strong>; belegt wird der Eingang mit
-        Absender, Zeitpunkt und dem eingegangenen Schriftstück. Der Betreiber{' '}
-        <strong>erfasst</strong> die Freigabe, er trifft sie nicht (4.4).
+        Die erste der drei Schnittstellen:{' '}
+        <strong>der Kunde liefert die Zeiten als Stundenjournal, das System liest sie ein</strong>.
+        Derselbe Vorgang bringt beides mit — die <strong>Zeiten</strong> und die{' '}
+        <strong>Freigabe</strong>: „Das Zumailen der Stundenjournale entspricht gleich der Freigabe
+        der Stunden durch den Entleihbetrieb" (Frage 47). Eine{' '}
+        <strong>Unterschrift gibt es nicht</strong>; belegt wird der Eingang mit Absender, Zeitpunkt
+        und dem eingegangenen Schriftstück. Der Vendor Manager <strong>erfasst</strong> die
+        Freigabe, er trifft sie nicht (4.4).
       </p>
       {options.mayCreate ? (
         <form action={importJournalAction}>
@@ -167,11 +169,10 @@ export default async function ZeitenPage({
           <p className="hint">
             Eine Zeile je Tag, getrennt durch Semikolon: <code>Tag;Beginn;Ende;Pause</code>,{' '}
             <code>Tag;Stunden</code> oder nur <code>Tag</code> — dann kommt die{' '}
-            <strong>Sollzeit</strong> aus dem Zeitmodell des Einsatzes (3.8). Leerzeilen und
-            Zeilen mit <code>#</code> werden übergangen. Jede Zeile durchläuft dieselben
-            Invarianten wie eine von Hand erfasste Position; scheitert eine, wird sie{' '}
-            <strong>benannt</strong> und das Journal bleibt erfasst — eine Lieferung mit Lücke
-            wird nicht eingereicht.
+            <strong>Sollzeit</strong> aus dem Zeitmodell des Einsatzes (3.8). Leerzeilen und Zeilen
+            mit <code>#</code> werden übergangen. Jede Zeile durchläuft dieselben Invarianten wie
+            eine von Hand erfasste Position; scheitert eine, wird sie <strong>benannt</strong> und
+            das Journal bleibt erfasst — eine Lieferung mit Lücke wird nicht eingereicht.
           </p>
         </form>
       ) : null}
@@ -222,10 +223,10 @@ export default async function ZeitenPage({
           <caption>
             Die <strong>Ableitungsgrundlage</strong> sagt, woraus sich die Zuschlagsstunden rechnen
             lassen. <code>weeklyTotal</code> und <code>manual</code> sind aus einer einzelnen
-            Position nie ableitbar; <code>calendarDay</code> ohne Wochentage — der Feiertag —
-            hier noch nicht: entschieden ist er als <strong>abgeleitet</strong> aus dem Kalender,
-            den das System seit Frage 59 selbst führt (Frage 51, 4.0), angewandt wird das noch
-            nicht. Bis dahin ist der Feiertagszuschlag <code>angegeben</code>.
+            Position nie ableitbar; <code>calendarDay</code> ohne Wochentage — der Feiertag — hier
+            noch nicht: entschieden ist er als <strong>abgeleitet</strong> aus dem Kalender, den das
+            System seit Frage 59 selbst führt (Frage 51, 4.0), angewandt wird das noch nicht. Bis
+            dahin ist der Feiertagszuschlag <code>angegeben</code>.
           </caption>
           <thead>
             <tr>
@@ -249,7 +250,6 @@ export default async function ZeitenPage({
           </tbody>
         </table>
       )}
-
     </>
   )
 }
@@ -293,7 +293,7 @@ function Journal({
   const kannKorrigieren = journal.status === 'approved' && !journal.hasCorrection
 
   return (
-    <section>
+    <section id={anker('timesheet', journal.id)}>
       <h3>
         {journal.timesheetNumber} <Status value={journal.statusLabel} />
       </h3>
@@ -385,9 +385,7 @@ function Journal({
                       {position.premiums.map((zuschlag) => (
                         <li key={zuschlag.code}>
                           {zuschlag.code} {zuschlag.hours.toFixed(2)} h —{' '}
-                          <code>
-                            {zuschlag.origin === 'derived' ? 'abgeleitet' : 'angegeben'}
-                          </code>
+                          <code>{zuschlag.origin === 'derived' ? 'abgeleitet' : 'angegeben'}</code>
                         </li>
                       ))}
                     </ul>
@@ -439,7 +437,7 @@ function Journal({
             {journal.approvals.map((stufe) => (
               <tr key={stufe.level}>
                 <td>{stufe.level}</td>
-                <td>{stufe.side === 'customer' ? 'Kunde' : 'Betreiber'}</td>
+                <td>{stufe.side === 'customer' ? 'Kunde' : 'Vendor Manager'}</td>
                 <td>
                   <code>{stufe.roleCode}</code>
                 </td>
@@ -465,7 +463,10 @@ function Journal({
       {journal.findings.length === 0 ? null : (
         <ul>
           {journal.findings.map((befund) => (
-            <li key={`${befund.check}-${befund.row}`} className={befund.satisfied ? 'hint' : 'fehler'}>
+            <li
+              key={`${befund.check}-${befund.row}`}
+              className={befund.satisfied ? 'hint' : 'fehler'}
+            >
               <strong>
                 {befund.row} ({befund.effect})
               </strong>
@@ -479,18 +480,16 @@ function Journal({
         journal.customerApprovalMode === 'journalReceipt' ? (
           <p className="hint">
             <strong>Kein Journaleingang.</strong> Dieser Kunde führt die Kundenstufe über den
-            Eingang (3.1, 4.4): er prüft die Stunden selbst und sendet das Journal. Ohne
-            erfassten Eingang lässt sich das Journal nicht einreichen — die Kundenstufe hätte
-            keine Grundlage.
+            Eingang (3.1, 4.4): er prüft die Stunden selbst und sendet das Journal. Ohne erfassten
+            Eingang lässt sich das Journal nicht einreichen — die Kundenstufe hätte keine Grundlage.
           </p>
         ) : null
       ) : (
         <p className="meldung">
           <strong>Journaleingang:</strong> {journal.receipt.senderName} am{' '}
-          {journal.receipt.receivedAt}, Schriftstück{' '}
-          <code>{journal.receipt.documentNumber}</code>
-          {journal.receipt.comment === null ? null : ` — ${journal.receipt.comment}`}. Damit ist
-          die Kundenstufe belegt (4.4, Frage 47); eine Unterschrift gibt es nicht.
+          {journal.receipt.receivedAt}, Schriftstück <code>{journal.receipt.documentNumber}</code>
+          {journal.receipt.comment === null ? null : ` — ${journal.receipt.comment}`}. Damit ist die
+          Kundenstufe belegt (4.4, Frage 47); eine Unterschrift gibt es nicht.
         </p>
       )}
 
@@ -577,11 +576,11 @@ function Journal({
           </p>
           <p className="hint">
             Unter einem <strong>Schichtmodell</strong> kommt die <strong>Sollzeit</strong> aus dem
-            Fenster des Wochentags abzüglich der Pausenfenster — Beginn, Ende und Stunden sind
-            dann keine Eingabe (3.8, <em>Frage 61</em>). Weicht der Tag ab, wird die Abweichung
-            als <strong>eigene Position</strong> erfasst: Mehrarbeit zählt hinzu, Minderzeit zieht
-            ab, und die Sollzeit bleibt stehen. Bei <strong>minutengenauer</strong> Erfassung gilt
-            die Rundung aus dem Überlassungsvertrag (3.3, <em>Frage 48</em>).
+            Fenster des Wochentags abzüglich der Pausenfenster — Beginn, Ende und Stunden sind dann
+            keine Eingabe (3.8, <em>Frage 61</em>). Weicht der Tag ab, wird die Abweichung als{' '}
+            <strong>eigene Position</strong> erfasst: Mehrarbeit zählt hinzu, Minderzeit zieht ab,
+            und die Sollzeit bleibt stehen. Bei <strong>minutengenauer</strong> Erfassung gilt die
+            Rundung aus dem Überlassungsvertrag (3.3, <em>Frage 48</em>).
           </p>
         </form>
       ) : null}
@@ -614,7 +613,7 @@ function Journal({
           </p>
           <p>
             <span className="hint">
-              Die Nacharbeit läuft über den Betreiber und setzt eine Grundlage von der
+              Die Nacharbeit läuft über den Vendor Manager und setzt eine Grundlage von der
               Kundenseite voraus (Entscheidung zu Frage 49). Die Freigabeschritte werden dabei
               verworfen.
             </span>

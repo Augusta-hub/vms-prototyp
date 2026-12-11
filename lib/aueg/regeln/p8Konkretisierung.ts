@@ -55,10 +55,10 @@ export type Kriterium = keyof typeof KRITERIEN
  * **Berichtigt am 03.12.2026** (*Frage 62*). Bis dahin prüfte K1 einen „aktiven
  * Überlassungsvertrag" über den Weg
  * `assignment.agreedRateCardItemRef` → `rateCard.masterAgreementRef` — also den
- * Vertrag zwischen **Betreiber und Lieferant**. Das war rechtlich falsch
+ * Vertrag zwischen **Vendor Manager und Lieferant**. Das war rechtlich falsch
  * verankert: § 1 Abs. 1 Satz 5 AÜG verlangt die ausdrückliche Bezeichnung als
  * Arbeitnehmerüberlassung im Verhältnis **Verleiher ↔ Entleiher**, und ein
- * Organisationsvertrag des Betreibers kann sie nicht tragen, weil der Betreiber
+ * Organisationsvertrag des Vendor Managers kann sie nicht tragen, weil der Vendor Manager
  * nicht überlässt (1.2). Der Weg führt jetzt über
  * `assignment.temporaryWorkAgreementRef` (3.3); dieses Modul bekommt das
  * Ergebnis, nicht den Weg.

@@ -50,7 +50,7 @@ function ausloeser(satz: string, abweichung: Partial<Ausloeser> = {}): Ausloeser
   return {
     art: 'berechnung',
     satz,
-    rolle: 'Betreiber',
+    rolle: 'Vendor Manager',
     objektart: 'unbekannt',
     zielstatus: null,
     stichtag: null,
@@ -61,7 +61,7 @@ function ausloeser(satz: string, abweichung: Partial<Ausloeser> = {}): Ausloeser
 
 function lies(
   eigene: readonly string[],
-  anlass = ausloeser('der Betreiber die Höchstüberlassungsdauer rechnet'),
+  anlass = ausloeser('der Vendor Manager die Höchstüberlassungsdauer rechnet'),
 ) {
   return leseKettenlage([...GRUNDLAGE, ...eigene.map((satz) => vorbedingung(satz))], anlass, 'P1')
 }
@@ -128,7 +128,7 @@ describe('Die Grenze nach der Rangfolge aus 5.1.2', () => {
         '"Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen',
         'für den Standort "Werk Süd" gilt ab dem 01.04.2027 die Tarifzuordnung "Beispieltarif E3" mit maxAssignmentDurationMonths = 12',
       ],
-      ausloeser('der Betreiber die Höchstüberlassungsdauer zum Stichtag 01.04.2027 rechnet', {
+      ausloeser('der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 01.04.2027 rechnet', {
         stichtag: '2027-04-01',
       }),
     )

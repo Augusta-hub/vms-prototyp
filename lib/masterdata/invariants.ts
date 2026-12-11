@@ -165,7 +165,7 @@ export function pruefeDokument(felder: Dokumentfelder): readonly Verletzung[] {
         feld: 'verifiedAt, verifiedBy',
         grund:
           'Bei `accepted` sind Zeitpunkt und Person der Anerkennung Pflicht (3.10). Die ' +
-          'Anerkennung ist eine Handlung des Betreibers ([34]) und muss zurechenbar sein.',
+          'Anerkennung ist eine Handlung des Vendor Managers ([34]) und muss zurechenbar sein.',
         specReference: 'SPEC 3.10, verifiedAt / verifiedBy',
       })
     }
@@ -232,7 +232,7 @@ export function pruefeDokument(felder: Dokumentfelder): readonly Verletzung[] {
   //    sie ist die Unterlage **beider Parteien** (3.3, 4.8.2), und [49] gibt
   //    beiden ausdrücklich Zugang zu ihrem Vertrag. Eine Urkunde, die eine der
   //    beiden Vertragsparteien nicht lesen darf, wäre keine Wiedergabe im Sinne
-  //    des § 126b BGB, sondern eine Behauptung des Betreibers.
+  //    des § 126b BGB, sondern eine Behauptung des Vendor Managers.
   const urkundeDerParteien =
     felder.documentCategory === 'agreementDocument' &&
     felder.subjectType === 'temporaryWorkAgreement'
@@ -404,7 +404,7 @@ export function pruefeErlaubnis(felder: {
 /**
  * Rahmenvertrag (SPEC 3.3): **genau eine** Gegenpartei, und zwar die zur
  * Vertragsart passende. Der Prototyp kennt nur zwei Vertragsstrecken —
- * Betreiber ↔ Kunde und Betreiber ↔ Lieferant; ein Direktvertrag zwischen Kunde
+ * Vendor Manager ↔ Kunde und Vendor Manager ↔ Lieferant; ein Direktvertrag zwischen Kunde
  * und Lieferant ist „nicht vorgesehen" (3.3).
  */
 export function pruefeRahmenvertrag(felder: {
@@ -431,7 +431,7 @@ export function pruefeRahmenvertrag(felder: {
       feld: andere,
       grund:
         '3.3 lässt **genau eine** Gegenpartei zu: der Organisationsvertrag läuft zwischen dem ' +
-        'Betreiber und **einem** anderen Mandanten. Der Vertrag zwischen Kunde und Lieferant ' +
+        'Vendor Manager und **einem** anderen Mandanten. Der Vertrag zwischen Kunde und Lieferant ' +
         'ist ein eigenes Objekt — der Überlassungsvertrag (3.3, 1.2).',
       specReference: 'SPEC 3.3, Abgrenzung',
     })

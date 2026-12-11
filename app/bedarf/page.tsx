@@ -18,6 +18,7 @@ import { DEMAND_REQUEST_STATE_LABELS } from '../../lib/status/demandRequest'
 import { SUPPLIER_OFFER_STATE_LABELS } from '../../lib/status/supplierOffer'
 import { TENDER_INVITATION_STATE_LABELS } from '../../lib/status/tenderInvitation'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Verdeckt, Wert } from '../ui'
 import {
   createDemandRequestAction,
@@ -56,9 +57,9 @@ export default async function BedarfPage({
     <>
       <h1>Bedarfsanfragen</h1>
       <p>
-        Bedarf melden, einreichen, freigeben und ausschreiben — Zustände und Übergänge nach
-        SPEC 4.1. Die Angebotsfrist und der Ablauf sind Systemübergänge; sie entziehen nur und
-        gewähren nichts (4.0, Regel 4).
+        Bedarf melden, einreichen, freigeben und ausschreiben — Zustände und Übergänge nach SPEC
+        4.1. Die Angebotsfrist und der Ablauf sind Systemübergänge; sie entziehen nur und gewähren
+        nichts (4.0, Regel 4).
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -129,7 +130,7 @@ function Anfrage({
   )
 
   return (
-    <fieldset>
+    <fieldset id={anker('demand', request.id)}>
       <legend>
         <Wert value={fields.requestNumber} /> — <Wert value={fields.title} /> ·{' '}
         <Status value={`${request.status} (${DEMAND_REQUEST_STATE_LABELS[request.status]})`} />
@@ -188,8 +189,8 @@ function Anfrage({
           <form action={publishTenderAction}>
             <input type="hidden" name="demandRequestId" value={request.id} />
             <p className="hint">
-              Jede Einladung wird einzeln geprüft: der Lieferant muss <code>active</code> sein
-              (4.6) und eine anerkannte, gültige AÜG-Erlaubnis haben (5.4, Prüfung P9). Die
+              Jede Einladung wird einzeln geprüft: der Lieferant muss <code>active</code> sein (4.6)
+              und eine anerkannte, gültige AÜG-Erlaubnis haben (5.4, Prüfung P9). Die
               Benachrichtigungen gehen je Lieferant einzeln (2.3, Regel 2).
             </p>
             {options.suppliers.map((supplier) => (
@@ -216,7 +217,7 @@ function Anfrage({
       ) : null}
 
       {request.tenders.map((tender) => (
-        <details key={tender.id} open>
+        <details key={tender.id} id={anker('tender', tender.id)} open>
           <summary>
             Ausschreibung {tender.tenderNumber} · Runde {tender.tenderRound} · Frist{' '}
             {tender.offerDeadline}
@@ -243,8 +244,8 @@ function Einladung({ invitation }: { readonly invitation: InvitationSummary }) {
         <Status
           value={`${invitation.status} (${TENDER_INVITATION_STATE_LABELS[invitation.status]})`}
         />
-        {invitation.fields.declineReason === undefined ? null : invitation.fields
-            .declineReason === null ? null : (
+        {invitation.fields.declineReason === undefined ? null : invitation.fields.declineReason ===
+          null ? null : (
           <> · Absagegrund: {invitation.fields.declineReason}</>
         )}
       </p>

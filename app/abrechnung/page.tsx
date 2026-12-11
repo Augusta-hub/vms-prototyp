@@ -2,7 +2,7 @@
  * Abrechnung — SPEC 3.9 (Objekte) und 4.5 (Statusmodelle).
  *
  * **Ein** Datensatz, zwei Sichten (3.9, Frage 62): die Aufstellung gehört
- * Entleiher und Verleiher gemeinsam, der Betreiber führt sie. Er erstellt,
+ * Entleiher und Verleiher gemeinsam, der Vendor Manager führt sie. Er erstellt,
  * prüft, gibt frei, klärt und storniert; **beide Parteien** beanstanden — `KE`
  * für den Entleiher ([31]), `LD` für den Verleiher ([32]) —, und **bestätigt**
  * wird nur von `LD`: die Rechnung stellt der Verleiher, also bestätigt er ihre
@@ -28,6 +28,7 @@ import {
   type BillingPeriodView,
 } from '../../lib/services/billing'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Wert } from '../ui'
 import {
   cancelStatementAction,
@@ -75,13 +76,13 @@ export default async function AbrechnungPage({
     <>
       <h1>Abrechnung (SPEC 3.9, 4.5)</h1>
       <p>
-        Abrechnungsperiode, Abrechnungsaufstellung und Aufstellungsposition. Die Aufstellung
-        bildet ab, was <strong>genehmigte</strong> Zeiten und die Preisanlage ergeben; sie ist{' '}
+        Abrechnungsperiode, Abrechnungsaufstellung und Aufstellungsposition. Die Aufstellung bildet
+        ab, was <strong>genehmigte</strong> Zeiten und die Preisanlage ergeben; sie ist{' '}
         <strong>kein Zahlungsvorgang</strong> und <strong>keine Rechnung</strong> (1.4) — die
-        Rechnung stellt der Verleiher dem Entleiher selbst, auf Grundlage des
-        Überlassungsvertrags (1.2). Es gibt <strong>eine</strong> Aufstellung je Periode, Kunde
-        und Lieferant, mit zwei Sichten: der Betreiber erstellt und führt sie, der Lieferant
-        bestätigt, beide Parteien beanstanden (3.9, 4.5.2).
+        Rechnung stellt der Verleiher dem Entleiher selbst, auf Grundlage des Überlassungsvertrags
+        (1.2). Es gibt <strong>eine</strong> Aufstellung je Periode, Kunde und Lieferant, mit zwei
+        Sichten: der Vendor Manager erstellt und führt sie, der Lieferant bestätigt, beide Parteien
+        beanstanden (3.9, 4.5.2).
       </p>
 
       <Meldung ok={params.ok} fehler={params.fehler} />
@@ -144,9 +145,9 @@ export default async function AbrechnungPage({
           ) : (
             <table>
               <caption>
-                Was abzurechnen ist: gezählt, nicht geschätzt — je Periode, Kunde und Lieferant.
-                Ein Journal, das schon auf einer nicht stornierten Aufstellung steht, ist
-                abgerechnet; ein Storno gibt es wieder frei (4.5.2).
+                Was abzurechnen ist: gezählt, nicht geschätzt — je Periode, Kunde und Lieferant. Ein
+                Journal, das schon auf einer nicht stornierten Aufstellung steht, ist abgerechnet;
+                ein Storno gibt es wieder frei (4.5.2).
               </caption>
               <thead>
                 <tr>
@@ -200,12 +201,12 @@ export default async function AbrechnungPage({
             </p>
             <p className="hint">
               <strong>Beide Parteien sind Pflicht</strong>, denn abgerechnet wird je Periode,
-              Entleiher und Verleiher — und der <strong>Überlassungsvertrag</strong> der beiden
-              muss den Zeitraum decken, sonst entsteht keine Aufstellung (3.9, 4.5.2). Einen{' '}
-              <strong>Steuersatz gibt es nicht</strong>: die Aufstellung ist netto, die
-              Umsatzsteuer gehört auf die Rechnung des Verleihers (1.2, Frage 52 damit
-              gegenstandslos). Beträge werden <strong>je Position</strong> kaufmännisch auf zwei
-              Nachkommastellen gerundet (Frage 53).
+              Entleiher und Verleiher — und der <strong>Überlassungsvertrag</strong> der beiden muss
+              den Zeitraum decken, sonst entsteht keine Aufstellung (3.9, 4.5.2). Einen{' '}
+              <strong>Steuersatz gibt es nicht</strong>: die Aufstellung ist netto, die Umsatzsteuer
+              gehört auf die Rechnung des Verleihers (1.2, Frage 52 damit gegenstandslos). Beträge
+              werden <strong>je Position</strong> kaufmännisch auf zwei Nachkommastellen gerundet
+              (Frage 53).
             </p>
           </form>
         </>
@@ -225,7 +226,7 @@ export default async function AbrechnungPage({
 
 function Periode({ periode }: { readonly periode: BillingPeriodView }) {
   return (
-    <tr>
+    <tr id={anker('period', periode.id)}>
       <td>{periode.periodNumber}</td>
       <td>
         <Wert value={periode.customer} />
@@ -258,7 +259,7 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
   const beanstandung = aufstellung.availableTransitions.find((u) => u.name === 'dispute')
 
   return (
-    <section>
+    <section id={anker('statement', aufstellung.id)}>
       <h3>
         {aufstellung.statementNumber} <Status value={aufstellung.statusLabel} />
       </h3>
@@ -266,14 +267,15 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
         {aufstellung.customer} ← {aufstellung.supplier} · Überlassungsvertrag{' '}
         <code>{aufstellung.agreementNumber}</code>
         <br />
-        Periode {aufstellung.periodNumber} ({aufstellung.periodStatus === 'open' ? 'offen' : 'geschlossen'}) ·
-        Aufstellungsdatum {aufstellung.issueDate} · erstellt von {aufstellung.createdBy}
+        Periode {aufstellung.periodNumber} (
+        {aufstellung.periodStatus === 'open' ? 'offen' : 'geschlossen'}) · Aufstellungsdatum{' '}
+        {aufstellung.issueDate} · erstellt von {aufstellung.createdBy}
         <br />
         <strong>
           {EURO.format(aufstellung.netAmount)} {aufstellung.currency} netto
         </strong>{' '}
-        — ohne Umsatzsteuer: die Rechnung stellt der Verleiher selbst (1.2). Gebühr des Betreibers{' '}
-        {EURO.format(aufstellung.feeAmount)} {aufstellung.currency} (
+        — ohne Umsatzsteuer: die Rechnung stellt der Verleiher selbst (1.2). Gebühr des Vendor
+        Managers {EURO.format(aufstellung.feeAmount)} {aufstellung.currency} (
         {aufstellung.feeRatePercent} % von {EURO.format(aufstellung.feeBase)}), ausgewiesen und
         nicht gestellt.
         <br />
@@ -281,7 +283,8 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
         {aufstellung.releasedAt === null ? null : (
           <>
             <br />
-            Freigegeben am {aufstellung.releasedAt} · Prüffrist bis <Wert value={aufstellung.reviewDeadline} />
+            Freigegeben am {aufstellung.releasedAt} · Prüffrist bis{' '}
+            <Wert value={aufstellung.reviewDeadline} />
             {aufstellung.withinReviewDeadline
               ? ''
               : ' — abgelaufen: die Aufstellung gilt als akzeptiert, solange keine Beanstandung erfolgte (4.5.2)'}
@@ -303,9 +306,8 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
           <>
             <br />
             <span className="fehler">
-              Ersetzte Journale: {aufstellung.replacedTimesheets.join(', ')} — eine
-              Korrekturfassung ist genehmigt worden. Die Aufstellung ist zu stornieren und neu zu
-              erstellen (4.5.2).
+              Ersetzte Journale: {aufstellung.replacedTimesheets.join(', ')} — eine Korrekturfassung
+              ist genehmigt worden. Die Aufstellung ist zu stornieren und neu zu erstellen (4.5.2).
             </span>
           </>
         )}
@@ -320,8 +322,8 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
       <table>
         <caption>
           Aufstellungspositionen (3.9) — eine Position je <strong>Leistungstag</strong> und
-          Leistung: jede Menge kommt aus einem Stundenjournal, jeder Preis aus der Preisanlage,
-          die an diesem Tag galt, oder aus einem genehmigten abweichenden Satz am Einsatz. Eine
+          Leistung: jede Menge kommt aus einem Stundenjournal, jeder Preis aus der Preisanlage, die
+          an diesem Tag galt, oder aus einem genehmigten abweichenden Satz am Einsatz. Eine
           Preisrunde wirkt damit vom Stichtag an, ohne die Tage davor zu verändern (3.3).
         </caption>
         <thead>
@@ -421,9 +423,8 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
           </p>
           {kann('release') ? (
             <p className="hint">
-              Die Freigabe trägt das Vier-Augen-Prinzip: wer die Aufstellung erstellt hat, gibt
-              sie nicht frei ([30], 2.4 Regel 5). Dem Ersteller wird der Knopf deshalb nicht
-              angeboten.
+              Die Freigabe trägt das Vier-Augen-Prinzip: wer die Aufstellung erstellt hat, gibt sie
+              nicht frei ([30], 2.4 Regel 5). Dem Ersteller wird der Knopf deshalb nicht angeboten.
             </p>
           ) : null}
         </form>
@@ -435,11 +436,16 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
           <input type="hidden" name="transition" value={beanstandung.name} />
           <p>
             <label htmlFor={`disputeReason-${aufstellung.id}`}>Beanstandungsgrund: </label>
-            <input id={`disputeReason-${aufstellung.id}`} name="disputeReason" size={32} required />{' '}
+            <input
+              id={`disputeReason-${aufstellung.id}`}
+              name="disputeReason"
+              size={32}
+              required
+            />{' '}
             <button type="submit">{beanstandung.label}</button>
           </p>
           <p className="hint">
-            Die Statusführung bleibt beim Betreiber ([31], [32]) — eine Partei beanstandet, sie
+            Die Statusführung bleibt beim Vendor Manager ([31], [32]) — eine Partei beanstandet, sie
             führt die Aufstellung nicht. Nach Ablauf der Prüffrist ist das nicht mehr möglich
             (4.5.2).
           </p>
@@ -452,7 +458,12 @@ function Aufstellung({ aufstellung }: { readonly aufstellung: BillingStatementVi
           <input type="hidden" name="transition" value="clarify" />
           <p>
             <label htmlFor={`resolution-${aufstellung.id}`}>Klärung: </label>
-            <input id={`resolution-${aufstellung.id}`} name="disputeResolutionNote" size={32} required />{' '}
+            <input
+              id={`resolution-${aufstellung.id}`}
+              name="disputeResolutionNote"
+              size={32}
+              required
+            />{' '}
             <button type="submit">Beanstandung klären (4.5.2)</button>
           </p>
           <p className="hint">

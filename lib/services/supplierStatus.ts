@@ -81,7 +81,7 @@ export interface SupplierStatusView {
   readonly availableTransitions: readonly SupplierTransitionName[]
   /**
    * Warum ein Übergang nach `active` heute nicht geht — in der Sprache der
-   * Spezifikation. Benannt und nicht verschwiegen: der Betreiber soll sehen,
+   * Spezifikation. Benannt und nicht verschwiegen: der Vendor Manager soll sehen,
    * welcher Nachweis fehlt, nicht nur, dass der Knopf fehlt (5.4.6).
    */
   readonly blockers: readonly string[]
@@ -108,7 +108,7 @@ type LoadedSupplier = Awaited<
  * werden **nur** für die Identitäten gerechnet, die einen Übergang auslösen
  * dürfen: ein Prüflauf beim Anzeigen einer Liste ist nach 5.5.1 ausdrücklich
  * **kein** Anlass, und die Ergebnisse hier sind deshalb Vorschau für den
- * Betreiber, nicht gespeicherte Prüfergebnisse.
+ * Vendor Manager, nicht gespeicherte Prüfergebnisse.
  */
 export async function loadSupplierStatus(
   identity: LoadedIdentity,

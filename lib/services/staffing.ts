@@ -946,7 +946,7 @@ export interface CandidateListEntry {
   readonly status: string
   readonly fields: Partial<CandidateFields>
   readonly concealed: readonly string[]
-  /** Nur für den Betreiber: bestätigte Identität ja/nein ([43]). */
+  /** Nur für den Vendor Manager: bestätigte Identität ja/nein ([43]). */
   readonly identityNote: string | null
 }
 
@@ -1029,7 +1029,7 @@ export async function loadCandidates(
         status: candidate.status,
         fields,
         concealed: concealedFields(decision),
-        // Die Personenidentität ist ausschließlich beim Betreiber geführt
+        // Die Personenidentität ist ausschließlich beim Vendor Manager geführt
         // ([43]); für jede andere Rolle bleibt dieser Hinweis leer — sie
         // erfährt nicht einmal, dass das Objekt existiert (2.3, Regel 4).
         identityNote:
@@ -1066,7 +1066,7 @@ export interface NewCandidateInput {
 
 /**
  * Legt einen Kandidaten an (3.6). Die Zeile in 2.2 gibt das `A`
- * ausschließlich dem `LD`; der Betreiber darf die fachlichen Angaben des
+ * ausschließlich dem `LD`; der Vendor Manager darf die fachlichen Angaben des
  * Lieferanten nicht anlegen und nicht ändern ([22]).
  *
  * Der Kandidat hat **kein** Statusmodell in Kapitel 4 (3.6) — deshalb läuft
@@ -1172,7 +1172,7 @@ export async function createCandidate(
   }
   // Nebenwirkung aus 3.6, die der Prototyp noch nicht hat: der Abgleich der
   // Personenidentität läuft hier **nicht** automatisch mit. Er schlägt vor, und
-  // der Vorschlag wird beim Betreiber bestätigt — siehe
+  // der Vorschlag wird beim Vendor Manager bestätigt — siehe
   // lib/services/workerIdentity.ts.
   return success('Kandidat angelegt (3.6).')
 }
@@ -1452,7 +1452,7 @@ export async function loadSubmissions(
  * erlaubt den Zugriff, und Fußnote [23] verdeckt den Namen nicht. Das liest
  * das Ergebnis der Fußnote ab, statt sie nachzubauen.
  *
- * Für den Lieferanten und den Betreiber sind die Daten nie verdeckt — ihr
+ * Für den Lieferanten und den Vendor Manager sind die Daten nie verdeckt — ihr
  * Zugriff wird deshalb jedes Mal protokolliert, nicht nie. Das ist der Preis
  * von Nummer 3 und ihr Zweck: ein Zugriffsprotokoll für personenbezogene Daten
  * ist nur vollständig etwas wert. Lesezugriffe auf **nicht** personenbezogene
@@ -1668,7 +1668,7 @@ export interface SubmissionTransitionInput {
  *    Zugriff auf Klardaten ist danach zu protokollieren (3.12) — der
  *    Audit-Eintrag fehlt dem Prototyp noch.
  *  - Das **Angebot** auf `accepted` zu setzen (4.2.2) ist der Übergang des
- *    Betreibers und wird hier **nicht** mitvollzogen: die Zusage trifft der
+ *    Vendor Managers und wird hier **nicht** mitvollzogen: die Zusage trifft der
  *    Kunde, den Zuschlag erteilt `MD`. Nach diesem Übergang ist die
  *    Vorbedingung `acceptedSubmissionCount >= 1` erfüllt und der Zuschlag
  *    möglich.
@@ -1991,7 +1991,7 @@ function antragstellerRolle(tenantType: TenantType | null): Rollenkuerzel | null
 
 /**
  * Die Mandantenlage eines Einsatzes (3.14). Der Einsatz liegt im Mandanten des
- * Betreibers (3.7); `KB`, `KG` und `KE` wirken beim Kunden, `LD` und `LA` beim
+ * Vendor Managers (3.7); `KB`, `KG` und `KE` wirken beim Kunden, `LD` und `LA` beim
  * Lieferanten.
  */
 function einsatzlage(assignment: {
@@ -2183,7 +2183,7 @@ function konkretisierungFuerEinsatz(
  *
  * **Berichtigt am 03.12.2026** (*Frage 62*): hier stand der Weg über die
  * Preisposition zum Rahmenvertrag der Lieferantenseite, also zum Vertrag
- * zwischen Betreiber und Lieferant. Die Kennzeichnung nach § 1 Abs. 1 Satz 5
+ * zwischen Vendor Manager und Lieferant. Die Kennzeichnung nach § 1 Abs. 1 Satz 5
  * AÜG gehört in den Vertrag zwischen Verleiher und Entleiher.
  */
 function alsVertragszeile(vertrag: {
@@ -2595,7 +2595,7 @@ export async function createAssignment(
   }
 
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
 
   const customerTenantId = submission.demandRequest.tenantId
   const supplierTenantId = submission.candidate.tenantId
@@ -2898,7 +2898,7 @@ export async function createAssignment(
     return asFailure(error, 'Einsatz konnte nicht angelegt werden')
   }
   // Offen aus 4.3.1: die Bedarfsanfrage auf `filled` zu setzen ist ein eigener
-  // Übergang (4.1) und bleibt beim Betreiber.
+  // Übergang (4.1) und bleibt beim Vendor Manager.
   return success('Einsatz angelegt; Status „planned" (4.3.1).')
 }
 
@@ -3081,12 +3081,12 @@ export interface TerminationRequestInput {
  *
  * Er hat nach 4.3.1 **keinen eigenen Zustand**: der Einsatz läuft weiter, und
  * erst die Wirksamkeit führt nach `terminatedEarly`. Festgehalten wird er
- * deshalb als Feldsatz — und zwar durch den Betreiber: die Matrix gibt `KB` und
+ * deshalb als Feldsatz — und zwar durch den Vendor Manager: die Matrix gibt `KB` und
  * `LD` auf dieser Zeile `L` und `S[25]`, aber **kein** `Ä`, und 4.3.1 kennt für
  * den Antrag keinen Übergang. Dass damit kein Weg bleibt, auf dem die
  * beantragende Seite ihren Antrag selbst erfasst, ist die Lücke, die 4.3.2 am
  * Ende benennt; sie steht als *offene Frage 39* in SPEC Kapitel 7. Der Prototyp
- * lässt den Antrag deshalb über den Betreiber laufen und hält die beantragende
+ * lässt den Antrag deshalb über den Vendor Manager laufen und hält die beantragende
  * Seite ausdrücklich fest.
  */
 export async function recordTerminationRequest(
@@ -3492,7 +3492,7 @@ export interface StaffingFormOptions {
   readonly ownCandidates: readonly { readonly id: string; readonly label: string }[]
   /**
    * Mögliche Antragsteller einer vorzeitigen Beendigung: `KB`, `LD` oder `MD`
-   * ([25]). Der Betreiber hält den Antrag fest und benennt dabei die Person,
+   * ([25]). Der Vendor Manager hält den Antrag fest und benennt dabei die Person,
    * die ihn gestellt hat — siehe `recordTerminationRequest` und *offene
    * Frage 39*.
    */
@@ -3520,7 +3520,7 @@ export interface StaffingFormOptions {
 
 /**
  * Die Auswahlmöglichkeiten der Formulare — jede aus der Sicht der Identität:
- * ein Lieferant sieht nur eigene Angebote und Kandidaten (2.3), der Betreiber
+ * ein Lieferant sieht nur eigene Angebote und Kandidaten (2.3), der Vendor Manager
  * die zugesagten Vorschläge mit den Preispositionen beider Seiten.
  */
 export async function loadStaffingFormOptions(

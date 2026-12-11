@@ -15,8 +15,8 @@
  *    27.11.2026). Belegt wird sie durch den `journalReceipt` mit Absender,
  *    Zeitpunkt und dem eingegangenen Schriftstück.
  *
- * **Das ist keine Freigabe des Betreibers anstelle des Kunden** (4.4). Die
- * Entscheidung liegt im gesendeten Journal; der Betreiber **erfasst** sie, wie
+ * **Das ist keine Freigabe des Vendor Managers anstelle des Kunden** (4.4). Die
+ * Entscheidung liegt im gesendeten Journal; der Vendor Manager **erfasst** sie, wie
  * er Zeiten im Namen des Leiharbeitnehmers erfasst ([27]). Das System
  * **erzeugt** die Freigabe nicht, es belegt sie: ohne Dokument kein Eingang,
  * ohne Eingang keine Kundenstufe.
@@ -149,7 +149,7 @@ export async function recordJournalReceipt(
     fileName: input.fileName.trim(),
     mimeType: 'text/plain',
     // Eingegangen, nicht anerkannt: die Anerkennung ist die Handlung des
-    // Betreibers ([34]) und hier ohne Gegenstand — das Schriftstück **ist**
+    // Vendor Managers ([34]) und hier ohne Gegenstand — das Schriftstück **ist**
     // die Erklärung des Kunden.
     verificationStatus: 'submitted' as const,
     verifiedAt: null,
@@ -170,7 +170,7 @@ export async function recordJournalReceipt(
       const dokument = await tx.document.create({
         data: {
           // Der Mandant folgt dem Bezugsobjekt (3.10) — das Journal gehört
-          // dem Betreiber (3.8).
+          // dem Vendor Manager (3.8).
           tenantId: row.tenantId,
           documentNumber,
           ...felder,

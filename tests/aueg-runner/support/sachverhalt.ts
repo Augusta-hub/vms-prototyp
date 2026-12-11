@@ -64,7 +64,7 @@ const SIGNATUREN: ReadonlyArray<readonly [Sachverhaltsart, RegExp]> = [
   ['sperrvorzustand', /ist (?:seit dem \d{2}\.\d{2}\.\d{4} )?durch die Prüfung P\d+ gesperrt|wurde durch die Prüfung P\d+ gesperrt|ist durch die Prüfung P\d+ gesperrt/],
 
   // Voraussetzungen einer Uebersteuerung (SPEC 5.5.4).
-  ['uebersteuerungsvoraussetzung', /nach richtiger Datenlage|Bedingungen für eine Übersteuerung sind erfüllt|unstreitig richtig|nicht möglich$|nicht möglich\b|besteht tatsächlich nicht|hat tatsächlich nicht stattgefunden|besteht nachweislich|liegt (?:dem Betreiber )?nachweislich vor|stammen nachweislich|nachweislich (?:ein|vom|bis|am)|Budget von \d+ Tagen ist ausgeschöpft/],
+  ['uebersteuerungsvoraussetzung', /nach richtiger Datenlage|Bedingungen für eine Übersteuerung sind erfüllt|unstreitig richtig|nicht möglich$|nicht möglich\b|besteht tatsächlich nicht|hat tatsächlich nicht stattgefunden|besteht nachweislich|liegt (?:dem Vendor Manager )?nachweislich vor|stammen nachweislich|nachweislich (?:ein|vom|bis|am)|Budget von \d+ Tagen ist ausgeschöpft/],
 
   // Rueckwirkende Aenderungen (SPEC 5.5.3).
   ['rueckwirkende_korrektur', /berichtigt|nachgetragen|nachträglich|wird .* geändert|dadurch wird eine Überschreitung|rückt dadurch|Nachtragung/],

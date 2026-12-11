@@ -239,7 +239,7 @@ describe('4.1 — abgelehnte Übergänge', () => {
 })
 
 describe('4.1 — die auslösende Rolle', () => {
-  it('die Freigabe ist keine Handlung des Betreibers (4.0, Regel 7)', () => {
+  it('die Freigabe ist keine Handlung des Vendor Managers (4.0, Regel 7)', () => {
     for (const role of ['operatorAdmin', 'operatorCoordinator'] as const) {
       const outcome = attemptTransition(DEMAND_REQUEST_MODEL, 'approve', {
         currentStatus: 'submitted',
@@ -264,7 +264,7 @@ describe('4.1 — die auslösende Rolle', () => {
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'roleNotTriggering' } })
   })
 
-  it('KB schreibt nicht aus: Verteilung an Lieferanten ist Sache des Betreibers', () => {
+  it('KB schreibt nicht aus: Verteilung an Lieferanten ist Sache des Vendor Managers', () => {
     const outcome = attemptTransition(DEMAND_REQUEST_MODEL, 'publishTender', {
       currentStatus: 'approved',
       subject: subject('demandOwner', { userId: DEMAND_OWNER }),

@@ -5,10 +5,10 @@
  * `draft` → `inRelease` → `active`, von dort `expired` (Systemübergang) oder
  * `terminated`. Aus `inRelease` führt der Rückzug nach `draft`.
  *
- * **Angelegt vom Betreiber, in Kraft gesetzt von den Parteien** (Fußnote
- * [49]). `MA` pflegt den Vertrag, weil der Betreiber das Verfahren organisiert
+ * **Angelegt vom Vendor Manager, in Kraft gesetzt von den Parteien** (Fußnote
+ * [49]). `MA` pflegt den Vertrag, weil der Vendor Manager das Verfahren organisiert
  * und die Preisanlage führt — aber `active` wird er erst mit der Freigabe
- * **beider** Parteien. Es ist ihr Vertrag, nicht der des Betreibers, und das
+ * **beider** Parteien. Es ist ihr Vertrag, nicht der des Vendor Managers, und das
  * ist der Grund, warum dieses Modell überhaupt existiert: eine Freigabe, die
  * kein Übergang ist, wäre eine Freigabe, die nicht protokolliert wird.
  *
@@ -61,7 +61,7 @@
  *
  * Nicht vorhanden — und damit nicht ausdrückbar:
  *
- *  - **Freigabe durch den Betreiber**, für keine der beiden Parteien, auch
+ *  - **Freigabe durch den Vendor Manager**, für keine der beiden Parteien, auch
  *    nicht „im Auftrag" ([49], 3.3). `MA` steht in `roles` von `release`
  *    nicht.
  *  - **`draft` → `active`** ohne Freigabebitte. Wer nicht gefragt wurde, hat
@@ -183,7 +183,7 @@ const designated: AgreementPrecondition = {
 }
 
 const TRANSITIONS = {
-  /** `— → draft` (4.8.2): der Betreiber erfasst den Vertrag. */
+  /** `— → draft` (4.8.2): der Vendor Manager erfasst den Vertrag. */
   create: {
     from: [],
     to: 'draft',
@@ -229,7 +229,7 @@ const TRANSITIONS = {
    * `inRelease` → `active` (4.8.2) — ausgelöst von der **zweiten** freigebenden
    * Partei.
    *
-   * `MA` steht hier nicht: der Betreiber gibt für keine der beiden Parteien
+   * `MA` steht hier nicht: der Vendor Manager gibt für keine der beiden Parteien
    * frei, auch nicht im Auftrag ([49]).
    */
   release: {
@@ -301,7 +301,7 @@ const TRANSITIONS = {
 
   /**
    * `draft`, `inRelease`, `active` → `terminated` (4.8.2): die Kündigung einer
-   * der beiden Parteien, erfasst vom Betreiber — wie die Beendigung eines
+   * der beiden Parteien, erfasst vom Vendor Manager — wie die Beendigung eines
    * Einsatzes (3.7, *Frage 39*).
    */
   terminate: {
@@ -319,7 +319,7 @@ const TRANSITIONS = {
       },
       {
         description:
-          'Festgehalten ist, **welche Partei** gekündigt hat (3.3) — der Betreiber kündigt ' +
+          'Festgehalten ist, **welche Partei** gekündigt hat (3.3) — der Vendor Manager kündigt ' +
           'nicht, er erfasst.',
         specReference: 'SPEC 3.3; 4.8.2, → terminated',
         isSatisfied: (facts) => facts.terminationRequestedByParty,

@@ -105,7 +105,7 @@ describe('Registry der elf Prüfungen (SPEC 4.7)', () => {
 
   it('rechnet P9 nur, wenn der Vorgang sie erwartet', () => {
     const ohneP9 = pruefe(
-      auftrag([], { satz: 'der Betreiber die Erlaubnis prüft', art: 'berechnung' }, ['P8']),
+      auftrag([], { satz: 'der Vendor Manager die Erlaubnis prüft', art: 'berechnung' }, ['P8']),
     )
     expect(ohneP9.map((befund) => befund.pruefung)).not.toContain('P9')
   })
@@ -159,7 +159,7 @@ describe('Ergebnisart aus 4.7, Treffer aus dem Rechenweg (SPEC 5.5.1 a)', () => 
     const [befund] = pruefe(
       auftrag(
         ['für "Rheinpersonal GmbH" soll der Zeitraum vom 01.01.2027 bis 31.01.2027 geprüft werden'],
-        { satz: 'der Betreiber die Erlaubnis prüft', art: 'berechnung' },
+        { satz: 'der Vendor Manager die Erlaubnis prüft', art: 'berechnung' },
       ),
     )
     expect(befund?.ergebnisart).toBe('warnung')

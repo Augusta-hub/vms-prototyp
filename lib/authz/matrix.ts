@@ -43,7 +43,7 @@ export type PermissionMatrix = {
   readonly [T in ResourceType]?: MatrixRow
 }
 
-/** Volle Rechte des Betreiberadministrators: `A L Ä S X` in 2.2. */
+/** Volle Rechte des Vendor-Manager-Administrators: `A L Ä S X` in 2.2. */
 const MA_FULL: MatrixCell = {
   create: [],
   read: [],
@@ -165,7 +165,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   //
   // Die beiden Parteien tragen **ihre eigene Freigabe** — den einen
   // Statuswechsel, den 4.8.2 ihnen zuweist (4.8.2, [49]). Anlegen, ändern und
-  // kündigen bleibt beim Betreiber: es ist ihr Vertrag, aber sein Verfahren.
+  // kündigen bleibt beim Vendor Manager: es ist ihr Vertrag, aber sein Verfahren.
   temporaryWorkAgreement: {
     operatorAdmin: MA_FULL,
     operatorCoordinator: { read: [] },
@@ -225,7 +225,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   // | MA: L S X | MD: L S[17] | KB: L[18] | KG: – | KE: L[2] |
   // | LD: A L[7] Ä[19] S[20] X[21] | LA: L[7] | AN: – |
   //
-  // Kein `A` und kein `Ä` für den Betreiber: fremderstellte Inhalte kann er
+  // Kein `A` und kein `Ä` für den Vendor Manager: fremderstellte Inhalte kann er
   // sperren oder stornieren, aber nicht inhaltlich ändern (2.1, 4.2.2).
   supplierOffer: {
     operatorAdmin: { read: [], transition: [], delete: [] },
@@ -246,7 +246,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   // | MA: L S X | MD: L Ä[22] S[17] | KB: L[23] S[24] | KG: – | KE: – |
   // | LD: A L[7] Ä[7] S[20] X[21] | LA: L[7] | AN: L[4] |
   //
-  // Kein `A` und kein `Ä` für den Betreiber an den fachlichen Angaben: der
+  // Kein `A` und kein `Ä` für den Vendor Manager an den fachlichen Angaben: der
   // Lieferant ist Eigentümer der Personendaten; `MA` darf sperren oder
   // stornieren, `MD` nur Pseudonymisierung und Freigabe ändern ([22], 3.6).
   // Für `KG` und `KE` trägt die Zeile **nichts**: die Auswahl ist Sache des
@@ -270,7 +270,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   // | MA: A L Ä X | MD: A L Ä[43] | KB: – | KG: – | KE: – | LD: – | LA: – |
   // | AN: – |
   //
-  // **Ausschließlich Betreibermandant.** Kunden und Lieferanten sehen das
+  // **Ausschließlich Vendor-Manager-Mandant.** Kunden und Lieferanten sehen das
   // Objekt und seine Existenz nicht ([43], 2.3 Regel 4) — deshalb trägt die
   // Zeile für sie keine Zelle, nicht einmal ein eingeschränktes `L`. Kein `S`:
   // die Personenidentität hat kein Statusmodell (3.6).
@@ -301,7 +301,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   //
   // Drei Dinge sind an dieser Zeile bemerkenswert und stehen so in 2.2:
   //
-  //  - `MD` trägt **kein** `Ä`. Der Betreiberdisponent erkennt an oder weist
+  //  - `MD` trägt **kein** `Ä`. Der Vendor-Manager-Disponent erkennt an oder weist
   //    zurück ([34]); den Nachweis selbst ändert er nicht.
   //  - `KB` trägt **nur** `L[35]`, obwohl 5.4.3 ihn unter den Rollen nennt, die
   //    einen einsatzbezogenen Nachweis einstellen. Der Widerspruch ist
@@ -384,7 +384,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   //
   // **Kein `S` in dieser Zeile**, auch nicht für `MA`: die Zeitposition trägt
   // keinen eigenen Status ([44], 3.8). Und `MA` trägt bei `X` eine Fußnote —
-  // die einzige Stelle, an der die Matrix dem Betreiberadministrator eine
+  // die einzige Stelle, an der die Matrix dem Vendor-Manager-Administrator eine
   // Einschränkung auferlegt: entfernt wird nur vor der Einreichung.
   timeEntry: {
     operatorAdmin: { create: [], read: [], update: [], delete: [44] },

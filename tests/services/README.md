@@ -62,7 +62,7 @@ Personen, Firmen und Datumsangaben im Fixture sind synthetisch (Regel 3).
 | `audit.test.ts` | das fachliche Protokoll aus 3.12: Lückenlosigkeit, Unveränderlichkeit, abgelehnte Versuche, Vertretungsvermerk, Sichtbarkeit nach [39] und die Offenlegung von Klardaten |
 | `timesheets.test.ts` | die Zeiterfassung aus 3.8 und 4.4: Stufenfolge je Kunde, Erfassungsform und Zuschlagsherkunft, Vier-Augen an der Freigabe und die Zeilen Q33 bis Q37 |
 
-Die Welt ist klein: ein Betreiber, ein Kunde mit Standort und Kostenstelle, ein
+Die Welt ist klein: ein Vendor Manager, ein Kunde mit Standort und Kostenstelle, ein
 zweites Unternehmen desselben Konzerns, zwei Lieferanten und eine Person mit je
 einem Kandidatensatz je Lieferant. Weniger würde die Regeln nicht tragen — die
 Überlassungskette läuft über Lieferanten hinweg, und die Drehtürklausel greift

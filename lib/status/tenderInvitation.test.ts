@@ -27,7 +27,7 @@ import {
 
 const TODAY = DAY('2026-03-02')
 
-/** Die Einladung gehört dem Betreiber, ist aber dem Lieferanten zugänglich (3.5). */
+/** Die Einladung gehört dem Vendor Manager, ist aber dem Lieferanten zugänglich (3.5). */
 function invitationRef(options: Partial<ResourceRef> = {}): ResourceRef {
   return {
     type: 'tender',
@@ -221,7 +221,7 @@ describe('4.2.1 — Mandantengrenze und Trennung zwischen Lieferanten (2.3)', ()
       currentStatus: 'invited',
       subject: subject('supplierCoordinator'),
       // Dieselbe Einladung, aber nicht als zugänglich gekennzeichnet: der
-      // Vorgang gehört dem Betreiber.
+      // Vorgang gehört dem Vendor Manager.
       resource: invitationRef({ disclosedToTenantIds: [] }),
       facts: facts({ declineReason: 'keine Kapazität' }),
     })

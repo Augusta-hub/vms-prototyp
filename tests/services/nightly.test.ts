@@ -12,7 +12,7 @@
  *    `LD` den Lieferanten, `KE` den Kunden —, und [47] jede andere Sicht
  *    verweigert,
  *  - dass die Einträge des Laufs ein **Systemkennzeichen** tragen (3.12),
- *  - dass nur der Betreiberadministrator ihn anstoßen darf (2.3).
+ *  - dass nur der Vendor-Manager-Administrator ihn anstoßen darf (2.3).
  *
  * Die Rechenwege selbst sind in `lib/nightly/befunde.test.ts` ohne Datenbank
  * geprüft. Alle Daten sind synthetisch (CLAUDE.md, Regel 3).
@@ -81,7 +81,7 @@ beforeEach(async () => {
 })
 
 describe('Wer den Lauf anstoßen darf (2.3, 3.14)', () => {
-  it('der Betreiberadministrator darf', async () => {
+  it('der Vendor-Manager-Administrator darf', async () => {
     expect(await mayRunNightly(administrator)).toBe(true)
     ok(await runNightly(administrator, HEUTE))
   })
@@ -235,7 +235,7 @@ describe('Die vier Fristanlässe aus 2.4 mit Arbeitstagfristen (4.0)', () => {
     expect(nachrichten[0]?.message).toContain('AS-2026-0902')
   })
 
-  it('erinnert an eine nicht geöffnete Einladung — an `LD`, ohne den Betreiber', async () => {
+  it('erinnert an eine nicht geöffnete Einladung — an `LD`, ohne den Vendor Manager', async () => {
     const anfrage = await prisma.demandRequest.create({
       data: {
         tenantId: welt.kundenMandant,
@@ -285,7 +285,7 @@ describe('Die vier Fristanlässe aus 2.4 mit Arbeitstagfristen (4.0)', () => {
       'supplierAdmin',
     ])
     expect(nachrichten.every((n) => n.recipientTenantId === welt.lieferantMandant)).toBe(true)
-    // Eine Erinnerung, keine Warnung (4.0) — und kein Weg zum Betreiber.
+    // Eine Erinnerung, keine Warnung (4.0) — und kein Weg zum Vendor Manager.
     expect(nachrichten.every((n) => n.kind === 'information')).toBe(true)
     expect(
       nachrichten.some((n) => n.recipientRoleCode === 'operatorCoordinator'),
@@ -496,7 +496,7 @@ describe('Prozessfristen aus 2.4', () => {
       'operatorCoordinator',
     ])
     expect(nachrichten.map((n) => n.escalationLevel)).toEqual([1, 2, 3])
-    // `MD` wirkt beim Betreiber: die letzte Stufe überschreitet die
+    // `MD` wirkt beim Vendor Manager: die letzte Stufe überschreitet die
     // Organisationsgrenze (2.4, Regel 2).
     expect(nachrichten[2]?.recipientTenantId).toBe(welt.betreiberMandant)
   })
@@ -586,7 +586,7 @@ describe('Sichtbarkeit der Nachrichten (3.14, Fußnote [47])', () => {
     ok(await runNightly(administrator, HEUTE))
   })
 
-  it('der Betreiberadministrator sieht alle — seine Zelle trägt keine Fußnote', async () => {
+  it('der Vendor-Manager-Administrator sieht alle — seine Zelle trägt keine Fußnote', async () => {
     const sichtbar = await loadNotifications(administrator)
     expect(sichtbar.length).toBe(await prisma.notification.count())
   })
@@ -741,7 +741,7 @@ describe('Protokoll des Laufs (3.12, 5.5.2 Nr. 1)', () => {
 /* ------------------------------------------------------------------ */
 
 describe('Zeitplan des Laufs (5.5.1)', () => {
-  it('nimmt den Kalendertag der Betreiberzeitzone als Stichtag, nicht den nach Weltzeit', async () => {
+  it('nimmt den Kalendertag der Vendor-Manager-Zeitzone als Stichtag, nicht den nach Weltzeit', async () => {
     // 23:30 Weltzeit ist in Europe/Berlin schon der 13.; der Lauf gehört
     // deshalb zum Stichtag 2026-11-13.
     ok(await runNightly(administrator, new Date('2026-11-12T23:30:00.000Z')))

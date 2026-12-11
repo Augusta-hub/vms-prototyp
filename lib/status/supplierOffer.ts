@@ -15,10 +15,10 @@
  *
  *  - jeder Übergang aus `accepted`: ein Widerruf des Zuschlags ist die
  *    vorzeitige Beendigung des entstandenen Einsatzes (4.3).
- *  - eine inhaltliche Änderung durch den Betreiber: `MA` darf sperren oder
+ *  - eine inhaltliche Änderung durch den Vendor Manager: `MA` darf sperren oder
  *    stornieren, aber nicht ändern (2.1).
  *  - `draft` → `reviewed`: ein nicht eingereichtes Angebot ist für den
- *    Betreiber nicht sichtbar.
+ *    Vendor Manager nicht sichtbar.
  *  - jeder Übergang, der dem Lieferanten die eigene Platzierung verrät — auch
  *    nicht in der Ablehnungsbegründung (2.3, „Zwischen Lieferanten").
  *

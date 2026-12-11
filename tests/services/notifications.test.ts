@@ -995,7 +995,7 @@ describe('Einsatz und Verlängerung (4.3)', () => {
     const abgelehnt = (await nachrichten(verlaengerung.id)).filter(
       (zeile) => zeile.statusTo === 'rejected',
     )
-    // Beantragt hat `MD` (der Betreiber hält den Antrag, 4.3.2): die Ablehnung
+    // Beantragt hat `MD` (der Vendor Manager hält den Antrag, 4.3.2): die Ablehnung
     // geht an ihn zurück.
     expect(abgelehnt).toHaveLength(1)
     expect(abgelehnt[0]?.recipientRoleCode).toBe('operatorCoordinator')

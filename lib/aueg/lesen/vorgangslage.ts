@@ -566,7 +566,7 @@ export function lieferantAusSatz(satz: string): string | null {
     /(?:^|\s)über\s+"([^"]+)"/.exec(satz) ??
     /Kandidat(?:en|ensatz)?\s+"[^"]+"\s+bei\s+"([^"]+)"/.exec(satz) ??
     /Lieferant(?:en)?\s+"([^"]+)"/.exec(satz) ??
-    /zwischen Betreiber und "([^"]+)"/.exec(satz)
+    /zwischen Vendor Manager und "([^"]+)"/.exec(satz)
   const name = treffer?.[1]
   return name !== undefined && FIRMA.test(name) ? name : null
 }

@@ -35,7 +35,7 @@ export const ROLE_CATALOG: { readonly [R in RoleCode]: RoleCatalogEntry } = {
   operatorAdmin: {
     roleCode: 'operatorAdmin',
     abbreviation: 'MA',
-    name: 'Betreiber / MSP-Administrator',
+    name: 'MSP-Administrator',
     appliesToTenantType: 'operator',
   },
   operatorCoordinator: {

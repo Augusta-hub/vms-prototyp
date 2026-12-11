@@ -1,7 +1,7 @@
 /**
  * Nachweise — SPEC 3.10 (Objekt) und 5.4.3 (Nachweisfluss).
  *
- * Die Seite zeigt, was die gewählte Testidentität sehen darf: der Betreiber
+ * Die Seite zeigt, was die gewählte Testidentität sehen darf: der Vendor Manager
  * alles, der Bedarfsträger die einsatzbezogenen Nachweise seines Kunden ([35]),
  * Einkauf/Controlling die AÜG-Erlaubnis **ohne Urkundeninhalte** ([36]), der
  * Lieferant die eigenen ([7]). Felder, die eine Fußnote nicht zeigt, erscheinen
@@ -13,6 +13,7 @@
  */
 import { loadDocumentOptions, loadDocuments, type DocumentView } from '../../lib/services/documents'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Verdeckt, Wert } from '../ui'
 import { acceptDocumentAction, rejectDocumentAction, submitDocumentAction } from './actions'
 
@@ -30,9 +31,9 @@ const ARTEN: readonly { readonly value: string; readonly label: string }[] = [
 ]
 
 const SICHTBARKEIT: readonly { readonly value: string; readonly label: string }[] = [
-  { value: 'operatorAndOwner', label: 'Betreiber und Einsteller' },
+  { value: 'operatorAndOwner', label: 'Vendor Manager und Einsteller' },
   { value: 'assignmentParties', label: 'Einsatzbeteiligte (Kunde sieht ihn)' },
-  { value: 'operatorOnly', label: 'nur Betreiber' },
+  { value: 'operatorOnly', label: 'nur Vendor Manager' },
 ]
 
 export default async function NachweisePage({
@@ -59,11 +60,11 @@ export default async function NachweisePage({
     <>
       <h1>Nachweise</h1>
       <p>
-        Hinterlegte Schriftstücke mit Nachweisfunktion (SPEC 3.10): Erlaubnisurkunde,
-        Unterweisung, Qualifikation, Arbeitserlaubnis. Der Nachweisfluss ist{' '}
-        <strong>klein</strong> (5.4.3): eingestellt, anerkannt oder zurückgewiesen. Geprüft wird
-        die <strong>Anerkennung</strong>, nicht die Gültigkeit — ein abgelaufener Nachweis bleibt
-        anerkannt, und ob er einen Tag deckt, rechnen P9 und P10 je Stichtag.
+        Hinterlegte Schriftstücke mit Nachweisfunktion (SPEC 3.10): Erlaubnisurkunde, Unterweisung,
+        Qualifikation, Arbeitserlaubnis. Der Nachweisfluss ist <strong>klein</strong> (5.4.3):
+        eingestellt, anerkannt oder zurückgewiesen. Geprüft wird die <strong>Anerkennung</strong>,
+        nicht die Gültigkeit — ein abgelaufener Nachweis bleibt anerkannt, und ob er einen Tag
+        deckt, rechnen P9 und P10 je Stichtag.
       </p>
       <p className="hint">
         <strong>Pflicht</strong> und <strong>Sperrwirkung</strong> sind keine Felder am Dokument:
@@ -129,8 +130,8 @@ export default async function NachweisePage({
         <details>
           <summary>Nachweis einstellen (5.4.3, — → eingereicht)</summary>
           <p className="hint">
-            Angeboten werden nur die Bezugsobjekte, zu denen die Matrix 2.2 dieser Rolle das
-            Anlegen erlaubt. Die Sichtbarkeitsklasse ist ein <strong>Feld</strong> (3.10) und keine
+            Angeboten werden nur die Bezugsobjekte, zu denen die Matrix 2.2 dieser Rolle das Anlegen
+            erlaubt. Die Sichtbarkeitsklasse ist ein <strong>Feld</strong> (3.10) und keine
             Ableitung; eine Vertragsunterlage des Lieferanten darf aber nicht einsatzbezogen sein —
             das lehnt die Invariante aus 3.10 ab.
           </p>
@@ -209,7 +210,7 @@ export default async function NachweisePage({
  */
 function Nachweis({ document }: { readonly document: DocumentView }) {
   return (
-    <fieldset>
+    <fieldset id={anker('document', document.id)}>
       <legend>
         <Wert value={document.fields.documentNumber} /> —{' '}
         <Wert value={document.fields.documentCategory} /> · <Status value={document.stateLabel} />
@@ -224,8 +225,7 @@ function Nachweis({ document }: { readonly document: DocumentView }) {
       <p>
         Eingestellt am <Wert value={document.fields.uploadedAt} /> von{' '}
         <Wert value={document.fields.uploadedBy} /> · anerkannt am{' '}
-        <Wert value={document.fields.verifiedAt} /> von{' '}
-        <Wert value={document.fields.verifiedBy} />
+        <Wert value={document.fields.verifiedAt} /> von <Wert value={document.fields.verifiedBy} />
         {/* `== null` fängt beide Fälle: keine Angabe **und** ein Feld, das
             eine Fußnote dieser Rolle nicht zeigt (dann `undefined`). Ein
             verdeckter Grund wird nicht als „nicht sichtbar" angekündigt — die
@@ -239,7 +239,9 @@ function Nachweis({ document }: { readonly document: DocumentView }) {
       </p>
       <p className="hint">
         Abgeleitet aus dem Katalog (5.4.4): {document.derivationReason}
-        {document.crossTenant ? ' · Zugriff über die Mandantengrenze (2.3, protokollpflichtig).' : ''}
+        {document.crossTenant
+          ? ' · Zugriff über die Mandantengrenze (2.3, protokollpflichtig).'
+          : ''}
       </p>
       <Verdeckt fields={document.concealed} />
 

@@ -111,7 +111,7 @@ describe('4.2.2 — zulässige Übergänge', () => {
 })
 
 describe('4.2.2 — abgelehnte Übergänge', () => {
-  it('kein draft → reviewed: ein nicht eingereichtes Angebot sieht der Betreiber nicht', () => {
+  it('kein draft → reviewed: ein nicht eingereichtes Angebot sieht der Vendor Manager nicht', () => {
     const outcome = attemptTransition(SUPPLIER_OFFER_MODEL, 'review', {
       currentStatus: 'draft',
       subject: subject('operatorCoordinator'),
@@ -184,7 +184,7 @@ describe('4.2.2 — abgelehnte Übergänge', () => {
 })
 
 describe('4.2.2 — die auslösende Rolle', () => {
-  it('der Betreiber ändert ein Angebot nicht inhaltlich (2.1)', () => {
+  it('der Vendor Manager ändert ein Angebot nicht inhaltlich (2.1)', () => {
     const outcome = attemptTransition(SUPPLIER_OFFER_MODEL, 'amend', {
       currentStatus: 'submitted',
       subject: subject('operatorAdmin'),

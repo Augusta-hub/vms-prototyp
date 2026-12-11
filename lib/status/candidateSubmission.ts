@@ -11,7 +11,7 @@
  *
  *  - `accepted` → `rejected`: wird die Zusage hinfällig, ist das die
  *    vorzeitige Beendigung des Einsatzes (4.3).
- *  - eine **Zusage durch den Betreiber**: die fachliche Auswahl ist eine
+ *  - eine **Zusage durch den Vendor Manager**: die fachliche Auswahl ist eine
  *    Kundenentscheidung ([24], 2.4 Regel 3). `MD` führt nur den Status
  *    gegenüber dem Lieferanten; deshalb trägt `accept` ausschließlich `KB`.
  *  - `releasedToCustomer` **ohne** Pseudonymisierung: der Übergang *ist* die
@@ -25,7 +25,7 @@
  *    nennt die Ablehnung ausdrücklich als Folge — ein abgeleiteter Übergang
  *    (4.0, Regel 10) und keine Entscheidung über den Kandidaten.
  *  - ein Übergang, der einem Lieferanten einen Doppelvorschlag desselben
- *    Kandidaten offenbart (2.3, Regel 4): der Konflikt wird nur beim Betreiber
+ *    Kandidaten offenbart (2.3, Regel 4): der Konflikt wird nur beim Vendor Manager
  *    sichtbar und ist deshalb keine Vorbedingung dieses Modells.
  *
  * **Die Ablehnung steht als zwei Übergänge.** 4.2.3 führt sie in einer Zeile,
@@ -158,7 +158,7 @@ const TRANSITIONS = {
    * Die AÜG-Prüfungen P1, P6, P10 und P11 sind **Nebenwirkung** dieses
    * Übergangs (4.2.3), keine Vorbedingung: sie liefern hier Information oder
    * Warnung, keine Sperre (5.5.5). Der Doppelvorschlag desselben Kandidaten
-   * wird dabei **nur** beim Betreiber sichtbar (2.3, Regel 4).
+   * wird dabei **nur** beim Vendor Manager sichtbar (2.3, Regel 4).
    */
   review: {
     from: ['submitted'],
@@ -215,7 +215,7 @@ const TRANSITIONS = {
    *
    * Wirksam gegenüber dem Lieferanten wird die Zusage durch `MD` ([17]) — das
    * ist Statusführung und Benachrichtigung, kein zweiter Übergang: 4.2.3 nennt
-   * keinen, und „keine Zusage durch den Betreiber" schließt ihn ausdrücklich
+   * keinen, und „keine Zusage durch den Vendor Manager" schließt ihn ausdrücklich
    * aus.
    */
   accept: {
@@ -278,7 +278,7 @@ const TRANSITIONS = {
    * Übergang nicht ausdrückbar.
    *
    * `draft` fehlt mit Absicht: ein Entwurf ist beim Lieferanten und hat den
-   * Betreiber nie erreicht; 4.2.3 gibt ihm den Weg `withdrawn`, nicht
+   * Vendor Manager nie erreicht; 4.2.3 gibt ihm den Weg `withdrawn`, nicht
    * `rejected`.
    */
   expireWithOffer: {

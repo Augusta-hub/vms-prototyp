@@ -262,7 +262,7 @@ describe('Freigeben (inReview → released, SPEC 4.5.2)', () => {
     if (!outcome.applied) expect(outcome.rejection.kind).toBe('notPermitted')
   })
 
-  it('verweigert sie auch dem Betreiberadministrator — hier trägt die Vorbedingung', () => {
+  it('verweigert sie auch dem Vendor-Manager-Administrator — hier trägt die Vorbedingung', () => {
     // Die Zelle des `MA` trägt in 2.2 **keine** Fußnote. Fiele die
     // Vorbedingung aus dem Modell weg, könnte er seinen eigenen Beleg
     // freigeben — die zweite Schicht ist deshalb nicht Zierde.
@@ -334,7 +334,7 @@ describe('Beanstanden (released → disputed, SPEC 4.5.2)', () => {
     if (!outcome.applied) expect(outcome.rejection.kind).toBe('precondition')
   })
 
-  it('verweigert sie dem Betreiber — die Beanstandung ist die Handlung der Parteien', () => {
+  it('verweigert sie dem Vendor Manager — die Beanstandung ist die Handlung der Parteien', () => {
     const outcome = attemptTransition(BILLING_STATEMENT_MODEL, 'dispute', {
       currentStatus: 'released',
       subject: subject('operatorCoordinator'),
@@ -380,7 +380,7 @@ describe('Bestätigen (released → confirmed, SPEC 4.5.2)', () => {
     if (!outcome.applied) expect(outcome.rejection.kind).toBe('roleNotTriggering')
   })
 
-  it('verweigert sie dem Betreiber — er führt den Status, bestätigt aber nicht für die Gegenseite', () => {
+  it('verweigert sie dem Vendor Manager — er führt den Status, bestätigt aber nicht für die Gegenseite', () => {
     const outcome = attemptTransition(BILLING_STATEMENT_MODEL, 'confirm', {
       currentStatus: 'released',
       subject: subject('operatorCoordinator'),
@@ -453,7 +453,7 @@ describe('Klären (disputed → inReview, SPEC 4.5.2)', () => {
     expect(outcome.applied).toBe(true)
   })
 
-  it('verweigert sie der beanstandenden Seite — die Statusführung bleibt beim Betreiber', () => {
+  it('verweigert sie der beanstandenden Seite — die Statusführung bleibt beim Vendor Manager', () => {
     for (const rolle of ['procurementController', 'supplierCoordinator'] as const) {
       const outcome = attemptTransition(BILLING_STATEMENT_MODEL, 'clarify', {
         currentStatus: 'disputed',

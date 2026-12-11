@@ -285,11 +285,11 @@ export function masterAgreementRef(agreement: {
 
 /**
  * Der **Überlassungsvertrag** (3.3) — der Vertrag der beiden Parteien, geführt
- * im Betreibermandanten ([49], 4.8.2).
+ * im Vendor-Manager-Mandanten ([49], 4.8.2).
  *
  * Offengelegt wird an **beide**: der Entleiher und der Verleiher lesen jeder
  * den eigenen Vertrag und tragen die eigene Freigabe. Anlegen, ändern und
- * kündigen bleibt beim Betreiber — das steht nicht hier, sondern in den
+ * kündigen bleibt beim Vendor Manager — das steht nicht hier, sondern in den
  * Rollen der Übergänge (4.8.2) und in der Matrixzeile.
  *
  * `targetStatus` setzt der Aufrufer, wo er einen Übergang prüft; [49] lässt
@@ -483,7 +483,7 @@ export function candidateRef(candidate: {
  * gehört dem Lieferantenmandanten.
  *
  * **Dem Kunden zugänglich erst nach der Vorlage.** 4.2.3 ist dazu eindeutig:
- * mit `draft` → `submitted` wird der Vorschlag „für den Betreiber sichtbar, für
+ * mit `draft` → `submitted` wird der Vorschlag „für den Vendor Manager sichtbar, für
  * den Kunden **nicht**"; erst `reviewed` → `releasedToCustomer` macht ihn dem
  * Bedarfsträger zugänglich. Maßgeblich ist deshalb `releasedToCustomerAt` und
  * nicht der Status allein — so bleibt ein später abgelehnter oder
@@ -515,7 +515,7 @@ export function candidateSubmissionRef(submission: {
  * Personenidentität (3.6). **Keine** Offenlegung an andere Mandanten: Kunden
  * und Lieferanten sehen das Objekt und seine Existenz nicht ([43], 2.3
  * Regel 4). `disclosedToTenantIds` bleibt deshalb leer — und die
- * Mandantengrenze verweigert jeden Zugriff von außerhalb des Betreibers, noch
+ * Mandantengrenze verweigert jeden Zugriff von außerhalb des Vendor Managers, noch
  * vor der Matrix.
  */
 export function workerIdentityRef(identity: { readonly tenantId: string }): ResourceRef {
@@ -527,7 +527,7 @@ export function workerIdentityRef(identity: { readonly tenantId: string }): Reso
 }
 
 /**
- * Einsatz (3.7). Mandant ist der **Betreiber**; der Vorgang ist gleichzeitig
+ * Einsatz (3.7). Mandant ist der **Vendor Manager**; der Vorgang ist gleichzeitig
  * dem Kunden und dem Lieferanten zugänglich, jedem nur im eigenen Umfang
  * ([2], [7]).
  */
@@ -575,8 +575,8 @@ export function assignmentSubObjectRef(
 
 /**
  * Dokument (3.10). Der Mandant **folgt dem Bezugsobjekt** — die Urkunde gehört
- * dem Lieferanten, die Unterweisung dem Einsatz (und damit dem Betreiber), die
- * Vertragsunterlage dem Rahmenvertrag (ebenfalls Betreiber).
+ * dem Lieferanten, die Unterweisung dem Einsatz (und damit dem Vendor Manager), die
+ * Vertragsunterlage dem Rahmenvertrag (ebenfalls Vendor Manager).
  *
  * **Die Offenlegung folgt der Sichtbarkeitsklasse** (`confidentiality`, 3.10).
  * Sie ist nach 3.10 die Umsetzung von [35] und [36] und entscheidet hier, wen
@@ -585,7 +585,7 @@ export function assignmentSubObjectRef(
  *  - `operatorOnly`: niemand außerhalb des Mandanten des Dokuments.
  *  - `operatorAndOwner`: zusätzlich der **Einsteller** (3.10: „Eigentümer ist,
  *    wer das Dokument eingestellt hat") — nötig, weil ein Nachweis am Einsatz
- *    dem Betreiber gehört, eingestellt aber vom Lieferanten wurde.
+ *    dem Vendor Manager gehört, eingestellt aber vom Lieferanten wurde.
  *  - `assignmentParties`: zusätzlich Kunde und Lieferant des Einsatzes.
  *
  * Die Grenze lässt damit heran, die Fußnote entscheidet danach: [35] verlangt
@@ -671,7 +671,7 @@ export function documentRef(
 /**
  * Stundenjournal (3.8) als Vorgang der Prüffunktion.
  *
- * Das Journal gehört dem **Betreibermandanten** — es verbindet beide Seiten und
+ * Das Journal gehört dem **Vendor-Manager-Mandanten** — es verbindet beide Seiten und
  * ist Grundlage beider Belegseiten (3.8, 3.9). Trotzdem geben ihm 2.2 die
  * Kundenseite (`L[2] S[29]`) und die Lieferantenseite (`A[27] L[7] Ä[28]
  * S[20]`) frei: das ist die ausdrückliche Ausnahme von der Mandantengrenze aus
@@ -749,7 +749,7 @@ export function timeEntryRef(entry: {
 }
 
 /**
- * Abrechnungsperiode (3.9) als Vorgang. Betreibermandant; `MD` öffnet und
+ * Abrechnungsperiode (3.9) als Vorgang. Vendor-Manager-Mandant; `MD` öffnet und
  * schließt ([33]).
  */
 export function billingPeriodRef(period: {
@@ -775,7 +775,7 @@ export function billingPeriodRef(period: {
 /**
  * Abrechnungsbeleg (3.9) als Vorgang.
  *
- * **Betreibermandant, beide Seiten** — und genau **eine** Gegenseite je Beleg:
+ * **Vendor-Manager-Mandant, beide Seiten** — und genau **eine** Gegenseite je Beleg:
  * ein Verkaufsbeleg nennt seinen Kunden, ein Einkaufsbeleg seinen Lieferanten
  * (3.9). Daran hängt mehr als eine Anzeige: `disclosedToTenantIds` öffnet die
  * Mandantengrenze nur für diese eine Gegenseite (2.3), und die Fußnoten [31]
@@ -824,7 +824,7 @@ export function billingStatementRef(statement: {
  * Der Mandant ist der des **betroffenen Objekts** — wie beim Audit-Eintrag
  * (3.12). Die Mandantengrenze allein trägt hier aber nicht: eine
  * Benachrichtigung an den Lieferanten über einen Einsatz gehört dem
- * Betreibermandanten, und der Lieferant muss sie lesen können. Die Kante steht
+ * Vendor-Manager-Mandanten, und der Lieferant muss sie lesen können. Die Kante steht
  * deshalb ausdrücklich in `disclosedToTenantIds` — und [47] prüft danach
  * erneut, ob die Nachricht an **seine** Rollenzuweisung gerichtet ist.
  */
@@ -845,7 +845,7 @@ export function notificationRef(notification: {
   }
 }
 
-/** Zuschlagsart (3.8) als Vorgang — ein Katalog im Betreibermandanten. */
+/** Zuschlagsart (3.8) als Vorgang — ein Katalog im Vendor-Manager-Mandanten. */
 export function premiumTypeRef(
   premiumType: { readonly tenantId: string },
   offengelegt: readonly string[] = [],
@@ -862,11 +862,11 @@ export function premiumTypeRef(
  * Audit-Eintrag (3.12) als Vorgang der Prüffunktion.
  *
  * Maßgeblich ist der Mandant des **betroffenen Objekts**, nicht der des
- * Handelnden: „Der Eintrag gehört technisch dem Betreiber, wird aber dem
+ * Handelnden: „Der Eintrag gehört technisch dem Vendor Manager, wird aber dem
  * Mandanten des betroffenen Objekts zugeordnet" (3.12). Darauf beruht [39].
  *
  * `customerTenantId` wird nur bei Objekten eines Kundenmandanten gesetzt —
- * dort greift die Betreuungszuordnung des Betreibers (2.3, Bedingung 2). Eine
+ * dort greift die Betreuungszuordnung des Vendor Managers (2.3, Bedingung 2). Eine
  * `disclosedToTenantIds`-Kante gibt es **nicht**: die Matrix macht das
  * Protokoll keinem anderen Mandanten zugänglich.
  */

@@ -193,7 +193,7 @@ describe('N1 — AÜG-Erlaubnis (P9, SPEC 5.4.4)', () => {
     expect(befundeN1([beendet], DAY('2027-01-05'), OPERATOR_TENANT)).toEqual([])
   })
 
-  it('nennt den Betreibermandanten für `MD` und `MA`', () => {
+  it('nennt den Vendor-Manager-Mandanten für `MD` und `MA`', () => {
     const befunde = befundeN1([lieferant()], DAY('2027-01-05'), OPERATOR_TENANT)
     expect(befunde[0]?.mandantJeRolle.MA).toBe(OPERATOR_TENANT)
     expect(befunde[0]?.mandantJeRolle.LA).toBe(SUPPLIER_TENANT)
@@ -407,7 +407,7 @@ describe('Prozessfristen aus 2.4 und 4.0', () => {
     expect(stufe(DAY('2026-11-13'))).toEqual(['KB', 'KE', 'MD'])
   })
 
-  it('eskaliert eine **Betreiberstufe** an `MA` und nicht über den Kunden (2.4)', () => {
+  it('eskaliert eine **Vendor-Manager-Stufe** an `MA` und nicht über den Kunden (2.4)', () => {
     const offen = journal({ status: 'inApproval', openStageRole: 'MD' })
     const stufe = (stichtag: Date) => befundeJournalNichtGenehmigt([offen], stichtag)[0]?.adressaten
     expect(stufe(DAY('2026-11-11'))).toEqual(['MD'])
@@ -559,7 +559,7 @@ describe('Vier Fristanlässe mit Arbeitstagfristen (2.4, 4.0)', () => {
       expect(stufe(DAY('2026-12-31'))).toEqual(['KG', 'KB', 'MD'])
     })
 
-    it('adressiert `KG` und `KB` beim Kunden, `MD` beim Betreiber (2.3)', () => {
+    it('adressiert `KG` und `KB` beim Kunden, `MD` beim Vendor Manager (2.3)', () => {
       const befund = befundeAnfrageOhneFreigabe([anfrage()], DAY('2026-12-03'), OPERATOR_TENANT)[0]
       expect(befund?.mandantJeRolle.KG).toBe(CUSTOMER_TENANT)
       expect(befund?.mandantJeRolle.KB).toBe(CUSTOMER_TENANT)
@@ -867,7 +867,7 @@ describe('Der ausgebliebene Lauf (SPEC 5.5.1)', () => {
     expect(befund?.adressaten).toEqual(['MA'])
   })
 
-  it('bleibt beim Betreiber — kein Kunde, kein Lieferant ist betroffen', () => {
+  it('bleibt beim Vendor Manager — kein Kunde, kein Lieferant ist betroffen', () => {
     const [befund] = befundLaufAusgefallen(stand(['2026-11-12']), OPERATOR_TENANT)
     expect(befund?.mandantJeRolle.MD).toBe(OPERATOR_TENANT)
     expect(befund?.mandantJeRolle.KB).toBe(undefined)

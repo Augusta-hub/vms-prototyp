@@ -8,7 +8,7 @@
  *    Konfiguration darf ein laufendes Journal nicht umhängen,
  *  - dass die **Erfassungsform** über die Ableitbarkeit entscheidet: aus einem
  *    Abschnitt folgt der Nachtzuschlag, aus einer Tagessumme nicht,
- *  - dass die Betreiberstufe **hinzutritt** und die Kundenstufe nicht ersetzt,
+ *  - dass die Vendor-Manager-Stufe **hinzutritt** und die Kundenstufe nicht ersetzt,
  *  - dass **Q36** bei fehlendem Vergleichsentgelt sperrt und **Q35** trotz
  *    Zeiten nach dem Fristende nicht (5.5.5),
  *  - dass eine Sperre **nichts schreibt** (4.0, Regel 5) und jeder Schreibweg
@@ -114,7 +114,7 @@ describe('Stundenjournal anlegen (4.4, — → recorded)', () => {
     const journal = await prisma.timesheet.findFirstOrThrow()
     expect(journal.status).toBe('recorded')
     expect(journal.recordedById).toBe(welt.disponent)
-    // Das Journal gehört dem **Betreibermandanten** (3.8).
+    // Das Journal gehört dem **Vendor-Manager-Mandanten** (3.8).
     expect(journal.tenantId).toBe(welt.betreiberMandant)
   })
 
@@ -473,7 +473,7 @@ describe('Einreichen und die Stufenfolge (4.4, 3.1)', () => {
     ])
   })
 
-  it('verweigert eine Folge **ohne** Kundenstufe — der Betreiber ersetzt nichts (2.1)', async () => {
+  it('verweigert eine Folge **ohne** Kundenstufe — der Vendor Manager ersetzt nichts (2.1)', async () => {
     await legeStufenfolgeAn(welt, ['operatorCoordinator', 'operatorAdmin'])
     const ergebnis = await submitTimesheet(disponent, { timesheetId: journal }, HEUTE)
     expect(ergebnis.ok).toBe(false)
@@ -554,7 +554,7 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
   it('die zweite Stufe führt nach `approved` — und nicht die erste', async () => {
     ok(await entscheiden(bedarfstraeger))
     // Der Disponent hat das Journal erfasst **und** eingereicht; das
-    // Vier-Augen-Prinzip schließt ihn von der Betreiberstufe aus (2.4, Regel
+    // Vier-Augen-Prinzip schließt ihn von der Vendor-Manager-Stufe aus (2.4, Regel
     // 5). Die Stufe fällt deshalb an einen zweiten MD-Benutzer.
     const zweiterDisponent = await identitaet(welt.zweiterDisponent)
     const meldung = ok(await entscheiden(zweiterDisponent))
@@ -705,7 +705,7 @@ describe('Freigabe entscheiden (4.4, inApproval)', () => {
   })
 
   it('verweigert sie ohne Beleg der Grundlage (4.4, Frage 49)', async () => {
-    // Die Grundlage erreicht den Betreiber außerhalb des Systems; ohne Vermerk
+    // Die Grundlage erreicht den Vendor Manager außerhalb des Systems; ohne Vermerk
     // steht im Protokoll nur, **dass** er geöffnet hat, nicht **woraufhin**.
     ok(await entscheiden(bedarfstraeger, 'rejected', 'Freitag fehlt'))
     const ergebnis = await reworkTimesheet(
@@ -936,7 +936,7 @@ describe('Sichtbarkeit des Journals (2.2, 2.3)', () => {
     )
   })
 
-  it('der Betreiber sieht ihn', async () => {
+  it('der Vendor Manager sieht ihn', async () => {
     expect(await loadTimesheets(administrator, HEUTE)).toHaveLength(1)
   })
 

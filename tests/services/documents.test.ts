@@ -74,7 +74,7 @@ describe('Einstellen (— → submitted, SPEC 5.4.3)', () => {
   it('legt den Nachweis im Mandanten des **Bezugsobjekts** an (3.10)', async () => {
     const id = await stelleQualifikationEin()
     const zeile = await prisma.document.findUniqueOrThrow({ where: { id } })
-    // Der Kandidat gehört dem Lieferanten — nicht dem Betreiber, in dessen
+    // Der Kandidat gehört dem Lieferanten — nicht dem Vendor Manager, in dessen
     // Mandanten die Vorgänge sonst liegen.
     expect(zeile.tenantId).toBe(welt.lieferantMandant)
     expect(zeile.verificationStatus).toBe('submitted')
@@ -176,8 +176,8 @@ describe('Anerkennen (submitted → accepted, SPEC 5.4.3)', () => {
     expect(zeile.verifiedAt).not.toBeNull()
   })
 
-  it('verweigert die Anerkennung durch den Einsteller — auch beim Betreiber (5.4.3)', async () => {
-    // Der Betreiberadministrator darf nach 2.2 beides. 5.4.3 schließt aus, dass
+  it('verweigert die Anerkennung durch den Einsteller — auch beim Vendor Manager (5.4.3)', async () => {
+    // Der Vendor-Manager-Administrator darf nach 2.2 beides. 5.4.3 schließt aus, dass
     // er **dasselbe** Dokument einstellt und anerkennt.
     const eingestellt = await submitDocument(administrator, {
       documentCategory: 'agreementDocument',
@@ -374,7 +374,7 @@ describe('Sichtbarkeit der Nachweise (SPEC 2.3, Fußnoten [35], [36], [7])', () 
     })
   })
 
-  it('zeigt dem Betreiber alle Nachweise', async () => {
+  it('zeigt dem Vendor Manager alle Nachweise', async () => {
     const liste = await loadDocuments(disponent)
     expect(liste.map((zeile) => zeile.fields.documentCategory).sort()).toEqual([
       'permitCertificate',
@@ -435,7 +435,7 @@ describe('Sichtbarkeit der Nachweise (SPEC 2.3, Fußnoten [35], [36], [7])', () 
 })
 
 describe('Welche Handlung die Oberfläche anbietet (SPEC 2.2, 5.4.3)', () => {
-  it('bietet dem Betreiberdisponenten Anerkennen und Zurückweisen an ([34])', async () => {
+  it('bietet dem Vendor-Manager-Disponenten Anerkennen und Zurückweisen an ([34])', async () => {
     const id = await stelleQualifikationEin()
     const ansicht = await loadDocument(disponent, id)
     expect(ansicht?.availableTransitions).toEqual(['accept', 'reject'])
@@ -449,7 +449,7 @@ describe('Welche Handlung die Oberfläche anbietet (SPEC 2.2, 5.4.3)', () => {
   })
 
   it('bietet dem Einsteller keine an, auch wenn seine Rolle sie trüge (5.4.3)', async () => {
-    // Der Betreiberadministrator darf nach 2.2 anerkennen. An **seinem
+    // Der Vendor-Manager-Administrator darf nach 2.2 anerkennen. An **seinem
     // eigenen** Nachweis zeigt die Oberfläche den Knopf trotzdem nicht: das
     // Vier-Augen-Prinzip würde ihn sicher scheitern lassen.
     const eingestellt = await submitDocument(administrator, {

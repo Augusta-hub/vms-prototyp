@@ -160,7 +160,7 @@ describe('4.3.2 — ausgeschlossene Übergänge', () => {
 })
 
 describe('4.3.2 — Übergänge, die an der Rolle scheitern', () => {
-  it('der Betreiber genehmigt nicht: die Genehmigung ist Sache der Kundenseite ([26])', () => {
+  it('der Vendor Manager genehmigt nicht: die Genehmigung ist Sache der Kundenseite ([26])', () => {
     const outcome = attemptTransition(ASSIGNMENT_EXTENSION_MODEL, 'approve', {
       currentStatus: 'requested',
       subject: subject('operatorCoordinator'),

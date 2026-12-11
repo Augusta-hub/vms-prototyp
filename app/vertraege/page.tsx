@@ -2,7 +2,7 @@
  * Überlassungsverträge — SPEC **3.3** (Objekt) und **4.8.2** (Statusmodell).
  *
  * Die Seite zeigt den Vertrag, aus dem überlassen wird: zwischen **einem**
- * Entleiher und **einem** Verleiher (§ 12 AÜG). Der Betreiber ist nicht
+ * Entleiher und **einem** Verleiher (§ 12 AÜG). Der Vendor Manager ist nicht
  * Partei (1.2) — er legt an, pflegt, bittet um Freigabe, zieht zurück und
  * erfasst die Kündigung; **freigeben** können nur die Parteien selbst
  * ([49]).
@@ -63,7 +63,7 @@ export default async function VertraegePage({
         <strong>Beauftragung</strong> (ohne ihn keine Einladung), die{' '}
         <strong>Kennzeichnung</strong> der Überlassung als Arbeitnehmerüberlassung (§ 1 Abs. 1
         Satz 5 AÜG, K1 in 5.3.3) und die Grundlage der <strong>Abrechnung</strong> (3.9). Der
-        Betreiber führt ihn, ist aber <strong>nicht Partei</strong> — sonst wäre es Kettenverleih
+        Vendor Manager führt ihn, ist aber <strong>nicht Partei</strong> — sonst wäre es Kettenverleih
         (§ 1 Abs. 1 Satz 3 AÜG, 1.2). <strong>Freigeben</strong> können nur die beiden Parteien,
         jede einmal; den Statuswechsel löst die <strong>zweite</strong> aus, und sie schreibt die
         Urkunde fest (§ 126b BGB).
@@ -311,7 +311,7 @@ function Vertrag({
             <button type="submit">Kündigung erfassen (4.8.2)</button>
           </p>
           <p className="hint">
-            Der Betreiber <strong>kündigt nicht</strong>, er <strong>erfasst</strong> — deshalb
+            Der Vendor Manager <strong>kündigt nicht</strong>, er <strong>erfasst</strong> — deshalb
             ist die beantragende Partei Pflicht (3.3, wie bei der vorzeitigen Beendigung eines
             Einsatzes). Laufende Einsätze laufen weiter: ein Einsatz ohne gültigen Vertrag ist ein
             Befund (K1, 5.3.3), kein Automatismus.

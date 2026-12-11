@@ -6,7 +6,7 @@
  * Zwei Regeln bestimmen den Aufbau jeder Funktion hier:
  *
  *  1. **Jeder** Zugriff läuft über `checkPermission` (2.2, 2.3). Es gibt in
- *     diesem Modul keine eigene Rechtelogik und keine Abkürzung „der Betreiber
+ *     diesem Modul keine eigene Rechtelogik und keine Abkürzung „der Vendor Manager
  *     darf ja ohnehin".
  *  2. **Jede Liste** unterliegt derselben Grenze wie die Detailansicht (2.3,
  *     Grundsatz). Gelistet wird deshalb, was die Prüffunktion für diese
@@ -146,7 +146,7 @@ export interface AgreementFields {
   readonly validTo: string | null
   readonly paymentTermsDays: string | null
   /**
-   * Der Gebührensatz des Betreibers (1.2, 3.3) — nur am
+   * Der Gebührensatz des Vendor Managers (1.2, 3.3) — nur am
    * **Lieferanten**-Organisationsvertrag, denn der Lieferant trägt die Gebühr.
    * Am Kundenvertrag leer.
    */
@@ -725,7 +725,7 @@ export async function createCustomer(
           },
         },
       })
-      // 3.11: `organizationRef` ist Pflicht außer beim Betreiber.
+      // 3.11: `organizationRef` ist Pflicht außer beim Vendor Manager.
       await tx.tenant.update({
         where: { id: tenant.id },
         data: { organizationId: customer.id },
@@ -1182,7 +1182,7 @@ export interface NewTimeModelInput {
  * Legt ein Zeitmodell an — SPEC 3.8, Entscheidung zu *Frage 50*.
  *
  * **Der Mandant folgt dem Standort** (3.8): der Kunde gibt das Modell vor,
- * angelegt wird es wie die übrigen Kundenstammdaten vom Betreiber (*Frage
+ * angelegt wird es wie die übrigen Kundenstammdaten vom Vendor Manager (*Frage
  * 12*). Geprüft wird deshalb gegen die Standortzeile in 2.2 — das Modell hat
  * keine eigene.
  *

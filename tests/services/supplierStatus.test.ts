@@ -374,7 +374,7 @@ describe('Beauftragung beenden und reaktivieren (Q44)', () => {
 })
 
 describe('Die Ansicht des Lieferantenstatus (2.3, 5.4.6)', () => {
-  it('nennt dem Betreiber die Übergänge und die offenen Vorbedingungen', async () => {
+  it('nennt dem Vendor Manager die Übergänge und die offenen Vorbedingungen', async () => {
     await setzeStatus('onboarding')
     await prisma.supplierPermit.updateMany({
       where: { supplierId: welt.lieferant },
@@ -415,7 +415,7 @@ describe('Die Ansicht des Lieferantenstatus (2.3, 5.4.6)', () => {
     expect(eigene?.availableTransitions).not.toContain('deactivate')
   })
 
-  it('bietet dem sperrenden Betreiber die Entsperrung nicht an (Vier-Augen)', async () => {
+  it('bietet dem sperrenden Vendor Manager die Entsperrung nicht an (Vier-Augen)', async () => {
     await transitionSupplier(
       administrator,
       eingabe({ transition: 'block', blockReason: 'synthetisch' }),

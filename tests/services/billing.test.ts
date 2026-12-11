@@ -153,7 +153,7 @@ describe('Aufstellung erstellen (4.5.2, — → created)', () => {
     expect(beleg.status).toBe('created')
     // 100 Stunden zum Satz der Preisanlage (33,90) = 3.390,00 netto.
     expect(Number(beleg.netAmount)).toBeCloseTo(3390, 4)
-    // Die Gebühr des Betreibers: 3 % der Nettosumme (1.2) — ausgewiesen, nicht
+    // Die Gebühr des Vendor Managers: 3 % der Nettosumme (1.2) — ausgewiesen, nicht
     // gestellt.
     expect(Number(beleg.feeRatePercent)).toBeCloseTo(3, 4)
     expect(Number(beleg.feeBase)).toBeCloseTo(3390, 4)
@@ -843,8 +843,8 @@ describe('Sichtbarkeit (2.2, 2.3)', () => {
     await journal()
     await aufstellung()
 
-    const beimBetreiber = await loadBillingStatements(administrator, HEUTE)
-    expect(beimBetreiber).toHaveLength(1)
+    const beimVendorManager = await loadBillingStatements(administrator, HEUTE)
+    expect(beimVendorManager).toHaveLength(1)
 
     const beimKunden = await loadBillingStatements(einkauf, HEUTE)
     expect(beimKunden).toHaveLength(1)
@@ -884,7 +884,7 @@ describe('Sichtbarkeit (2.2, 2.3)', () => {
 describe('Befunde aus Kapitel 5 an der Aufstellung (4.7, Q38 bis Q40)', () => {
   it('trägt alle drei Zeilen — Q38 gilt jetzt immer', async () => {
     // 4.7 führte Q38 als „→ created (Einkauf)": die Erlaubnis ist die des
-    // Lieferanten, und auf der Verkaufsseite rechnete der Betreiber mit dem
+    // Lieferanten, und auf der Verkaufsseite rechnete der Vendor Manager mit dem
     // Kunden ab. Es gibt nur eine Aufstellung, und sie betrifft **immer** einen
     // Lieferanten — die Einschränkung ist mit der Seite entfallen (*Frage 62*).
     await journal()
@@ -1091,7 +1091,7 @@ describe('Abrechnungsperiode öffnen und schließen (4.5.1)', () => {
   it('zeigt dem Lieferanten **keine** Periode — [7] trägt an dieser Zeile nicht (Frage 55)', async () => {
     // 2.2 gibt `LD` an der Zeile „Abrechnungsperiode (3.9)" ein `L[7]`, und
     // [7] lautet „nur die eigene Lieferantenorganisation". Die Periode gehört
-    // aber dem Betreiber und **nennt keinen Lieferanten**: mehrere liefern in
+    // aber dem Vendor Manager und **nennt keinen Lieferanten**: mehrere liefern in
     // dieselbe Periode. Damit ist [7] an dieser Zeile nicht erfüllbar, und die
     // Prüffunktion verweigert — obwohl der Schlusstermin der Periode nach 2.4
     // gerade die Frist des Lieferanten ist. Der Widerspruch steht als

@@ -5,7 +5,7 @@
 -- WAS SICH AENDERT
 --
 --  1. Neu: "TemporaryWorkAgreement" -- der AUEV zwischen Entleiher und
---     Verleiher mit dem Feldsatz des § 12 AUEG. Angelegt vom Betreiber, in
+--     Verleiher mit dem Feldsatz des § 12 AUEG. Angelegt vom Vendor Manager, in
 --     Kraft gesetzt von beiden Parteien (Statusmodell 4.8.2).
 --  2. "RateCard" verliert "rateCardScope": es gibt keine Einkaufs- und keine
 --     Verkaufsseite (1.2). "RateCardItem" verliert "minimumHours" (es gibt
@@ -13,7 +13,7 @@
 --     (sie wuerde "je Kunde an einem Tag genau eine gueltige Anlage"
 --     aushoehlen).
 --  3. "MasterAgreement" bekommt "feeRatePercent" -- der Gebuehrensatz des
---     Betreibers, vereinbart im Lieferantenvertrag (1.2).
+--     Vendor Managers, vereinbart im Lieferantenvertrag (1.2).
 --  4. "Assignment" verliert die beiden Preispositionen und bekommt
 --     "temporaryWorkAgreementId" und "qualificationLevel": der Einsatz
 --     speichert keinen Satz mehr, weil eine Preisrunde ab Stichtag fuer alle

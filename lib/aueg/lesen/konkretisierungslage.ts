@@ -239,7 +239,7 @@ function bestimmeStufe(
  * nicht (Lesart 1).
  *
  * **Berichtigt am 03.12.2026** (*Frage 62*): gelesen wurde hier der
- * Rahmenvertrag der Lieferantenseite, also der Vertrag zwischen Betreiber und
+ * Rahmenvertrag der Lieferantenseite, also der Vertrag zwischen Vendor Manager und
  * Lieferant. Die Kennzeichnung nach § 1 Abs. 1 Satz 5 AÜG gehört in den Vertrag
  * zwischen Verleiher und Entleiher.
  */

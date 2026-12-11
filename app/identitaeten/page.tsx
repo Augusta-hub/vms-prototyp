@@ -1,7 +1,7 @@
 /**
  * Personenidentität — SPEC 3.6, Entscheidung zu vormals offener Frage 18.
  *
- * Die Seite gibt es **nur für den Betreiber**. Für jede andere Rolle zeigt sie
+ * Die Seite gibt es **nur für den Vendor Manager**. Für jede andere Rolle zeigt sie
  * nicht eine leere Liste, sondern sagt, dass sie den Datenraum nicht einsieht:
  * Kunden und Lieferanten sehen das Objekt und seine Existenz nicht (Fußnote
  * [43], 2.3 Regel 4). Die Prüfung dafür steht im Dienst, nicht hier —

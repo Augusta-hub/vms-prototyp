@@ -9,9 +9,9 @@
  *
  * **Der Lauf ist eine Systemhandlung** (4.0, Regel 10): er vollzieht keinen
  * Übergang, und seine Protokolleinträge tragen ein Systemkennzeichen, auch
- * wenn ihn ein Mensch anstößt. Angestoßen werden darf er nur vom Betreiber —
+ * wenn ihn ein Mensch anstößt. Angestoßen werden darf er nur vom Vendor Manager —
  * nicht, weil 2.2 dafür eine Zeile hätte, sondern weil er über **alle**
- * Mandanten läuft und nur der Betreiber über die Grenze sieht (2.3).
+ * Mandanten läuft und nur der Vendor Manager über die Grenze sieht (2.3).
  *
  * **Er ist wiederholbar.** Je Anlass, Vorgang, Adressat, Stufe und Lauftag
  * entsteht **eine** Benachrichtigung (3.14); ein zweiter Lauf am selben Tag
@@ -100,12 +100,12 @@ export async function runNightly(
   runDate: Date = new Date(),
 ): Promise<ActionResult> {
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
 
   if (!darfLaufenLassen(identity, operatorTenant.id)) {
     return failure(
       'Der nächtliche Lauf prüft Vorgänge über die Mandantengrenze hinweg; ihn anzustoßen ist ' +
-        'dem Betreiberadministrator vorbehalten (2.3, 3.14).',
+        'dem Vendor-Manager-Administrator vorbehalten (2.3, 3.14).',
       'SPEC 2.3; 3.14, Fußnote [47]',
     )
   }
@@ -128,7 +128,7 @@ export async function runNightly(
  */
 export async function runNightlyScheduled(jetzt: Date = new Date()): Promise<ActionResult> {
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
 
   const stand = await ladeLaufstand(jetzt)
   if (!stand.faellig) {
@@ -254,8 +254,8 @@ async function laufDurchfuehren(
 /**
  * Darf diese Identität den Lauf anstoßen?
  *
- * Der Lauf sieht über **alle** Mandanten. Das darf nach 2.3 nur der Betreiber,
- * und innerhalb des Betreibers nur, wer das Aufkommen des Betriebs sieht.
+ * Der Lauf sieht über **alle** Mandanten. Das darf nach 2.3 nur der Vendor Manager,
+ * und innerhalb des Vendor Managers nur, wer das Aufkommen des Betriebs sieht.
  *
  * Gefragt wird das über einen Vorgang **ohne Adressaten** — und genau darin
  * liegt die Prüfung: Fußnote [47] verlangt, dass die Nachricht an die eigene

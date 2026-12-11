@@ -52,7 +52,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   @p6 @aueg-8-abs-3 @rechenweg
   Szenario: Rückschaufenster der Drehtürklausel
     Angenommen für "Miriam Falk" ist ein Überlassungsbeginn am 01.09.2026 vorgesehen
-    Wenn der Betreiber die Drehtürklausel prüft
+    Wenn der Vendor Manager die Drehtürklausel prüft
     Dann ist der Stichtag der 01.09.2026
     Und das Rückschaufenster reicht vom 01.03.2026 bis zum 31.08.2026
 
@@ -177,7 +177,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Szenariogrundriss: Austrittsdatum am Rand des Rückschaufensters
     Angenommen für "Miriam Falk" ist ein Überlassungsbeginn am 01.09.2026 vorgesehen
     Und die Erklärung zur Vorbeschäftigung nennt ein Arbeitsverhältnis bei "Nordwerk Metall GmbH", beendet am <austritt>
-    Wenn der Betreiber die Drehtürklausel prüft
+    Wenn der Vendor Manager die Drehtürklausel prüft
     Dann ist das Ergebnis "<ergebnis>"
 
     Beispiele:
@@ -190,7 +190,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Szenario: Verschobener Starttermin lässt einen Treffer entfallen
     Angenommen die Erklärung zur Vorbeschäftigung nennt ein Arbeitsverhältnis bei "Nordwerk Metall GmbH", beendet am 30.04.2026
     Und der geplante Beginn des Einsatzes wird vom 01.09.2026 auf den 01.12.2026 verschoben
-    Wenn der Betreiber die Drehtürklausel zum neuen Beginn prüft
+    Wenn der Vendor Manager die Drehtürklausel zum neuen Beginn prüft
     Dann reicht das Rückschaufenster vom 01.06.2026 bis zum 30.11.2026
     Und das Ergebnis ist kein Treffer, sondern eine Information mit Nennung des Austrittsdatums
     Und das frühere Prüfergebnis am Vorgang wird ersetzt, nicht ergänzt
@@ -200,7 +200,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
     Angenommen für "Miriam Falk" ist ein Überlassungsbeginn am 01.09.2026 bei "Nordwerk Metall GmbH" vorgesehen
     Und die Erklärung zur Vorbeschäftigung nennt ein Arbeitsverhältnis bei "Nordwerk Service GmbH", beendet am 31.05.2026
     Und "Nordwerk Service GmbH" gehört zum Konzernverbund "Nordwerk Gruppe"
-    Wenn der Betreiber die Drehtürklausel prüft
+    Wenn der Vendor Manager die Drehtürklausel prüft
     Dann ist das Ergebnis ein Treffer und damit eine Warnung
     Und die Rechtsfolge ist Equal Pay ab dem ersten Überlassungstag
 
@@ -208,7 +208,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Szenario: Konzernzugehörigkeit des Entleihers ist nicht gepflegt
     Angenommen beim Kunden "Nordwerk Metall GmbH" ist kein Konzernverbund gepflegt
     Und die Erklärung zur Vorbeschäftigung nennt ein Arbeitsverhältnis bei "Nordwerk Service GmbH", beendet am 31.05.2026
-    Wenn der Betreiber die Drehtürklausel prüft
+    Wenn der Vendor Manager die Drehtürklausel prüft
     Dann wird nur der Entleiher selbst geprüft
     Und das Ergebnis trägt die Information, dass die Konzernbetrachtung nicht möglich war
     Und diese Information ist an den MSP-Administrator adressiert
@@ -236,7 +236,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Szenario: Drehtürprüfung läuft auch ohne Tarifzuordnung
     Angenommen für den Lieferanten "Rheinpersonal GmbH" ist am Stichtag keine Tarifzuordnung gültig
     Und die Erklärung zur Vorbeschäftigung nennt ein Arbeitsverhältnis bei "Nordwerk Metall GmbH", beendet am 30.04.2026
-    Wenn der Betreiber die Drehtürklausel prüft
+    Wenn der Vendor Manager die Drehtürklausel prüft
     Dann gilt Equal Pay ohnehin ab dem ersten Überlassungstag
     Und die Prüfung P6 läuft trotzdem und dokumentiert den Grund
 
@@ -244,7 +244,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Szenario: Drehtürprüfung hängt nicht an der Personenidentität
     Angenommen für den Kandidaten "Miriam Falk" ist keine bestätigte Personenidentität geführt
     Und die Erklärung zur Vorbeschäftigung liegt vor und verneint ein früheres Arbeitsverhältnis
-    Wenn der Betreiber die Drehtürklausel prüft
+    Wenn der Vendor Manager die Drehtürklausel prüft
     Dann ist das Ergebnis eine Information ohne Treffer
     Und die fehlende Personenidentität ist für die Prüfung P6 ohne Belang
     Und das System führt keinen Abgleich gegen Personaldaten des Entleihers
@@ -549,7 +549,7 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   @p8 @abgrenzung
   Szenario: Das System kennt nur erklärte Arbeitnehmerüberlassung
     Angenommen ein Einsatz ist im VMS angelegt
-    Wenn der Betreiber die Kennzeichnung prüft
+    Wenn der Vendor Manager die Kennzeichnung prüft
     Dann ist der Einsatz damit als Arbeitnehmerüberlassung erklärt
     Und ein Werk- oder Dienstvertrag kann im VMS nicht entstehen
     Und eine verdeckte Überlassung außerhalb des VMS kann das System nicht erkennen
@@ -716,6 +716,6 @@ Funktionalität: Drehtürklausel, Arbeitskampf, Kennzeichnung und Arbeitsverhäl
   Szenario: Arbeitsverhältnisprüfung hängt nicht an der Personenidentität
     Angenommen für den Kandidaten "Miriam Falk" ist keine bestätigte Personenidentität geführt
     Und der Kandidat ist beim Lieferanten beschäftigt seit dem 01.08.2026
-    Wenn der Betreiber die Prüfung P11 am Einsatzstart 01.09.2026 rechnet
+    Wenn der Vendor Manager die Prüfung P11 am Einsatzstart 01.09.2026 rechnet
     Dann ist das Ergebnis eine Information
     Und die fehlende Personenidentität ist für die Prüfung P11 ohne Belang

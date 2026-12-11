@@ -4,7 +4,7 @@
  * Geprüft wird je Übergang: ein erlaubter Fall, die Spalte „Von", die
  * auslösende Rolle und jede Vorbedingung einzeln — dazu die fünf Fälle, die
  * 4.8.2 ausdrücklich **ausschließt**. Drei davon tragen eine Rechtsfolge und
- * stehen deshalb eigens hier: die Freigabe durch den Betreiber ([49]), der
+ * stehen deshalb eigens hier: die Freigabe durch den Vendor Manager ([49]), der
  * Vertrag ohne Kennzeichnung (§ 9 Abs. 1 Nr. 1a AÜG) und der Vertrag ohne
  * festgeschriebene Urkunde (§ 126b BGB, § 9 Abs. 1 Nr. 1 AÜG).
  *
@@ -57,7 +57,7 @@ function facts(
 }
 
 describe('Anlegen (— → draft, SPEC 4.8.2)', () => {
-  it('legt der Betreiberadministrator den Entwurf an', () => {
+  it('legt der Vendor-Manager-Administrator den Entwurf an', () => {
     const outcome = attemptTransition(TEMPORARY_WORK_AGREEMENT_MODEL, 'create', {
       currentStatus: null,
       subject: subject('operatorAdmin'),
@@ -90,7 +90,7 @@ describe('Freigabebitte (draft → inRelease, SPEC 4.8.2)', () => {
       facts: facts(teile),
     })
 
-  it('gibt der Betreiber den vollständigen Entwurf zur Freigabe', () => {
+  it('gibt der Vendor Manager den vollständigen Entwurf zur Freigabe', () => {
     const outcome = bitten()
     expect(outcome.applied).toBe(true)
     if (outcome.applied) expect(outcome.to).toBe('inRelease')
@@ -143,9 +143,9 @@ describe('Freigabe (inRelease → active, SPEC 4.8.2)', () => {
     }
   })
 
-  it('gibt der Betreiber **nicht** frei — auch nicht im Auftrag ([49], 4.8.2)', () => {
+  it('gibt der Vendor Manager **nicht** frei — auch nicht im Auftrag ([49], 4.8.2)', () => {
     // Die Zeile steht hier und nicht nur im Dienst: `MA` fehlt in `roles`,
-    // und damit ist die Freigabe durch den Betreiber im Typsystem nicht
+    // und damit ist die Freigabe durch den Vendor Manager im Typsystem nicht
     // ausdrückbar. Es ist ihr Vertrag.
     expect(freigeben('operatorAdmin').applied).toBe(false)
   })
@@ -168,7 +168,7 @@ describe('Freigabe (inRelease → active, SPEC 4.8.2)', () => {
 })
 
 describe('Rückzug (inRelease → draft, SPEC 4.8.2)', () => {
-  it('zieht der Betreiber mit Begründung zurück', () => {
+  it('zieht der Vendor Manager mit Begründung zurück', () => {
     const outcome = attemptTransition(TEMPORARY_WORK_AGREEMENT_MODEL, 'withdraw', {
       currentStatus: 'inRelease',
       subject: subject('operatorAdmin'),
@@ -191,7 +191,7 @@ describe('Rückzug (inRelease → draft, SPEC 4.8.2)', () => {
     }
   })
 
-  it('zieht **keine** Partei zurück — Anlegen, Ändern und Zurückziehen bleibt beim Betreiber', () => {
+  it('zieht **keine** Partei zurück — Anlegen, Ändern und Zurückziehen bleibt beim Vendor Manager', () => {
     const outcome = attemptTransition(TEMPORARY_WORK_AGREEMENT_MODEL, 'withdraw', {
       currentStatus: 'inRelease',
       subject: subject('supplierCoordinator'),

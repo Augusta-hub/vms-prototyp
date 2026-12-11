@@ -220,7 +220,7 @@ Tabelle nieder (siehe [tests/aueg/README.md](tests/aueg/README.md)).
 - ✅ **Die drei Fragen entschieden, die M5 blockiert haben** (11.11.2026):
   **Frage 5** — die Freigabestufen sind Konfiguration je Kunde
   (`timesheetApprovalConfig`, 3.1), Vorbelegung zwei Stufen, zuerst die
-  Kundenseite, dann der Betreiber; die Betreiberstufe tritt **hinzu** und
+  Kundenseite, dann der Vendor Manager; die Vendor-Manager-Stufe tritt **hinzu** und
   ersetzt die Kundenentscheidung nicht. **Frage 16** — **beide**
   Erfassungsformen, Tagessumme und Abschnitt, und die Form entscheidet, welche
   Zuschläge ableitbar sind (`derived` / `declared`, `derivationBasis`).
@@ -234,7 +234,7 @@ Tabelle nieder (siehe [tests/aueg/README.md](tests/aueg/README.md)).
   Statusmodell 4.4, dazu die Abrechnungsperiode aus 3.9 in dem Umfang, den 4.4
   braucht (`open`/`closed`; 3.9 nennt das selbst den „fachlichen
   Mindestumfang"). Die Freigabestufen sind **Konfiguration je Kunde** (3.1) und
-  werden beim Einreichen in die Schritte **kopiert**; die Betreiberstufe tritt
+  werden beim Einreichen in die Schritte **kopiert**; die Vendor-Manager-Stufe tritt
   hinzu und ersetzt die Kundenentscheidung nicht. Eine Zeitposition ist
   Tagessumme **oder** Abschnitt, und die Form entscheidet, welche Zuschläge
   ableitbar sind (`derived` / `declared`). **Keine** Abwesenheitsart: über die

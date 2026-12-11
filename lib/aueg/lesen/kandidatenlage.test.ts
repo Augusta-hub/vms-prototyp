@@ -42,7 +42,7 @@ function ausloeser(satz: string, abweichung: Partial<Ausloeser> = {}): Ausloeser
   return {
     art: 'berechnung',
     satz,
-    rolle: 'Betreiber',
+    rolle: 'Vendor Manager',
     objektart: 'unbekannt',
     zielstatus: null,
     stichtag: null,
@@ -53,14 +53,14 @@ function ausloeser(satz: string, abweichung: Partial<Ausloeser> = {}): Ausloeser
 
 function drehtuer(
   eigene: readonly string[],
-  anlass = ausloeser('der Betreiber die Drehtürklausel prüft'),
+  anlass = ausloeser('der Vendor Manager die Drehtürklausel prüft'),
 ) {
   return leseDrehtuerlage([...GRUNDLAGE, ...eigene.map((satz) => vorbedingung(satz))], anlass)
 }
 
 function beschaeftigung(
   eigene: readonly string[],
-  anlass = ausloeser('der Betreiber die Prüfung P11 am Einsatzstart 01.09.2026 rechnet'),
+  anlass = ausloeser('der Vendor Manager die Prüfung P11 am Einsatzstart 01.09.2026 rechnet'),
 ) {
   return leseBeschaeftigungslage(
     [...GRUNDLAGE, ...eigene.map((satz) => vorbedingung(satz))],

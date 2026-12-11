@@ -4,7 +4,7 @@
  *
  * Die Seite zeigt, was die gewählte Testidentität an Nachrichten erhält —
  * **nur** die, die an ihre Rollenzuweisung gerichtet sind ([47]). Der
- * Betreiberadministrator sieht das Aufkommen des Betriebs, wie er das
+ * Vendor-Manager-Administrator sieht das Aufkommen des Betriebs, wie er das
  * Protokoll sieht ([39]).
  *
  * Drei Dinge macht sie ausdrücklich sichtbar, weil sie fachlich tragen:

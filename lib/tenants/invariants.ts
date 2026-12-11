@@ -1,7 +1,7 @@
 /**
  * Invarianten des Mandanten (SPEC 3.11), die das Schema nicht erzwingen kann.
  *
- * PostgreSQL könnte „genau ein Betreibermandant" nur über einen partiellen
+ * PostgreSQL könnte „genau ein Vendor-Manager-Mandant" nur über einen partiellen
  * Index abbilden, den Prisma im Schema nicht ausdrücken kann. Die Invariante
  * steht deshalb hier und wird beim Anlegen eines Mandanten geprüft.
  */
@@ -20,13 +20,13 @@ export function assertSingleOperatorTenant(tenants: readonly TenantLike[]): void
   const operators = tenants.filter((tenant) => tenant.tenantType === 'operator')
   if (operators.length > 1) {
     throw new TenantInvariantError(
-      `Es darf nur einen Betreibermandanten geben, gefunden: ${operators.length} (SPEC 3.11).`,
+      `Es darf nur einen Vendor-Manager-Mandanten geben, gefunden: ${operators.length} (SPEC 3.11).`,
     )
   }
 }
 
 /**
- * 3.11: `organizationRef` ist Pflicht außer beim Betreiber.
+ * 3.11: `organizationRef` ist Pflicht außer beim Vendor Manager.
  *
  * Solange Kunde (3.1) und Lieferant (3.2) nicht modelliert sind, bleibt
  * `organizationId` leer; die Prüfung ist deshalb vorerst abgeschaltet und

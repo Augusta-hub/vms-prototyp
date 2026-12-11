@@ -45,7 +45,7 @@ function urkundeRef(options: Partial<ResourceRef> = {}): ResourceRef {
 }
 
 /**
- * Die Unterweisung am Einsatz: Mandant des Betreibers, beiden Seiten offen.
+ * Die Unterweisung am Einsatz: Mandant des Vendor Managers, beiden Seiten offen.
  *
  * `engagementTenantIds` trägt den **Einsatzbezug** — die Kunden, zu denen der
  * Nachweis gehört. Fußnote [35] liest ihn dort und nicht aus einem einzelnen
@@ -161,7 +161,7 @@ describe('Einstellen (— → submitted, SPEC 5.4.3)', () => {
 })
 
 describe('Anerkennen (submitted → accepted, SPEC 5.4.3)', () => {
-  it('nimmt die Anerkennung durch den Betreiberdisponenten an ([34])', () => {
+  it('nimmt die Anerkennung durch den Vendor-Manager-Disponenten an ([34])', () => {
     const outcome = attemptTransition(DOCUMENT_MODEL, 'accept', {
       currentStatus: 'submitted',
       subject: subject('operatorCoordinator'),

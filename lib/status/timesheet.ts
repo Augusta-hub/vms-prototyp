@@ -17,10 +17,10 @@
  * **Die Freigabestufen sind Konfiguration je Kunde** (`timesheetApprovalConfig`,
  * 3.1; Entscheidung zu *Frage 5*). Vorbelegung sind zwei Stufen: zuerst die
  * Kundenseite, die bestätigt, dass die Zeiten erbracht wurden — das weiß nur
- * sie —, dann der Betreiber, der sie gegen Einsatz, Preisposition und Periode
+ * sie —, dann der Vendor Manager, der sie gegen Einsatz, Preisposition und Periode
  * prüft (4.5).
  *
- * **Die Betreiberstufe tritt hinzu, sie ersetzt nichts.** 2.1 und 2.4 Regel 3
+ * **Die Vendor-Manager-Stufe tritt hinzu, sie ersetzt nichts.** 2.1 und 2.4 Regel 3
  * verbieten, die Kundenentscheidung zu **ersetzen**, nicht, ihr eine zweite
  * Prüfung **hinzuzufügen**. Daraus folgen drei Vorbedingungen, die hier stehen
  * und nicht im Dienst: jede Stufenfolge enthält mindestens eine Kundenstufe
@@ -32,10 +32,10 @@
  *
  *  - **`recorded` → `approved`.** Einreichen und Genehmigen sind getrennt.
  *  - **Nacharbeit durch den Lieferanten.** Das abgelehnte Journal wird nur vom
- *    Betreiber wieder geöffnet, und nur auf einer Grundlage, die von der
+ *    Vendor Manager wieder geöffnet, und nur auf einer Grundlage, die von der
  *    Kundenseite kommt (Entscheidung zu *Frage 49*).
  *  - **Genehmigung durch die erfassende Seite.** Das trifft `LD` und `AN`
- *    immer und den Betreiber dann, wenn er im Namen des Leiharbeitnehmers
+ *    immer und den Vendor Manager dann, wenn er im Namen des Leiharbeitnehmers
  *    erfasst hat ([27]) — die Vorbedingung prüft die Person, nicht die Rolle.
  *  - **Ein Übergang durch Fristablauf.** Ein nicht genehmigtes Journal wird mit
  *    `closingDate` eskaliert und bleibt in `inApproval`; er gilt **nicht** als
@@ -177,8 +177,8 @@ const openStageIsAssignedToActor: TimesheetPrecondition = {
  * entscheidet keine Stufe — auch nicht in Vertretung.
  *
  * Geprüft wird die **Person**, nicht die Rolle. Das ist der Grund, warum die
- * Regel auch den Betreiber trifft: hat `MD` im Namen des Leiharbeitnehmers
- * erfasst ([27]), fällt die Betreiberstufe an eine andere Person.
+ * Regel auch den Vendor Manager trifft: hat `MD` im Namen des Leiharbeitnehmers
+ * erfasst ([27]), fällt die Vendor-Manager-Stufe an eine andere Person.
  */
 const fourEyes: TimesheetPrecondition = {
   description:
@@ -291,7 +291,7 @@ const TRANSITIONS = {
       },
       {
         description:
-          'Die Stufenfolge enthält mindestens eine Kundenstufe — der Betreiber ersetzt die ' +
+          'Die Stufenfolge enthält mindestens eine Kundenstufe — der Vendor Manager ersetzt die ' +
           'Kundenentscheidung nicht (2.1, 2.4 Regel 3).',
         specReference: 'SPEC 4.4, Ausgeschlossen; 2.1',
         isSatisfied: (facts) => facts.customerStagePresent,
@@ -380,7 +380,7 @@ const TRANSITIONS = {
   /**
    * `rejected` → `recorded` (4.4): nacharbeiten.
    *
-   * **Nur der Betreiber** (Entscheidung zu *Frage 49*). Der Lieferant stand
+   * **Nur der Vendor Manager** (Entscheidung zu *Frage 49*). Der Lieferant stand
    * hier früher mit — 4.4 nannte ihn, Fußnote [20] in 2.2 deckte ihn nicht,
    * und der Widerspruch wurde als Verweigerung mit Fundstelle sichtbar
    * gehalten. Er ist entschieden: die Nacharbeit ist die Umsetzung einer

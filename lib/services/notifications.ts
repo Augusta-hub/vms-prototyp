@@ -299,7 +299,7 @@ export async function rolleDesHandelnden(
     readonly userId: string | null
     /**
      * Die Organisation — oder **mehrere** in der Reihenfolge, in der sie zu
-     * prüfen sind: ein Journal kann vom Lieferanten oder vom Betreiber
+     * prüfen sind: ein Journal kann vom Lieferanten oder vom Vendor Manager
      * eingereicht sein (4.4), und die Rolle steht dort, wo die Person eine
      * Zuweisung hat.
      */
@@ -342,8 +342,8 @@ async function rolleImMandanten(
 }
 
 /**
- * Der Betreibermandant. `MA` und `MD` wirken dort (2.1), und ohne ihn ist
- * keine Nachricht an den Betreiber adressierbar.
+ * Der Vendor-Manager-Mandant. `MA` und `MD` wirken dort (2.1), und ohne ihn ist
+ * keine Nachricht an den Vendor Manager adressierbar.
  */
 async function betreibermandant(tx: Transaktion): Promise<string | null> {
   const mandant = await tx.tenant.findFirst({

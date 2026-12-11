@@ -23,8 +23,8 @@
  *    nicht auf den Zeitraum" (5.4.3). Die Gültigkeit lesen P9 und P10 je
  *    Stichtag aus `validFrom` / `validTo`; Zeit entzieht hier nichts.
  *  - eine Anerkennung durch den **Einsteller**. Sie ist die Prüfhandlung des
- *    Betreibers ([34]) und unterliegt dem Vier-Augen-Prinzip gegenüber dem
- *    Einstellen, „auch wenn beide beim Betreiber liegen" (5.4.3). Das ist
+ *    Vendor Managers ([34]) und unterliegt dem Vier-Augen-Prinzip gegenüber dem
+ *    Einstellen, „auch wenn beide beim Vendor Manager liegen" (5.4.3). Das ist
  *    deshalb eine **Vorbedingung** und keine Frage der Rolle: `MA` darf beides,
  *    nur nicht an demselben Dokument.
  *
@@ -112,7 +112,7 @@ type DocumentTransition = TransitionDefinition<DocumentState, DocumentFacts>
 const fourEyes: DocumentPrecondition = {
   description:
     'Anerkennung und Zurückweisung nicht durch den Einsteller selbst — Vier-Augen-Prinzip ' +
-    'gegenüber dem Einstellen (5.4.3), auch wenn beide beim Betreiber liegen.',
+    'gegenüber dem Einstellen (5.4.3), auch wenn beide beim Vendor Manager liegen.',
   specReference: 'SPEC 5.4.3, keine Anerkennung durch den Einsteller; 2.4',
   isSatisfied: (facts) =>
     facts.uploadedById === null || facts.uploadedById !== facts.actingUserId,
@@ -130,7 +130,7 @@ const TRANSITIONS = {
    * aber nur `L[35]` — kein `A`. Solange der Widerspruch offen war, nannte der
    * Übergang die Rolle und die Prüffunktion verweigerte sie anhand der Matrix.
    * **Frage 42 ist entschieden:** die Matrix behält recht, 5.4.3 streicht ihn.
-   * Die Unterweisung am Standort stellt der Betreiber nach Meldung des Kunden
+   * Die Unterweisung am Standort stellt der Vendor Manager nach Meldung des Kunden
    * ein.
    */
   submit: {

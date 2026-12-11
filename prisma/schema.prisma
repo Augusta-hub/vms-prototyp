@@ -135,7 +135,7 @@ model Tenant {
   supplierOffers                 SupplierOffer[]
 
   // Fachmodule 3.6 und 3.7. Die Personenidentität hängt **ausschließlich** am
-  // Betreibermandanten ([43], 3.6), der Einsatz ebenfalls (3.7); Kandidat und
+  // Vendor-Manager-Mandanten ([43], 3.6), der Einsatz ebenfalls (3.7); Kandidat und
   // Profilvorschlag am Lieferantenmandanten.
   candidates           Candidate[]
   candidateSubmissions CandidateSubmission[]
@@ -549,7 +549,7 @@ enum VerificationStatus {
 }
 
 /// Vertragsart (3.3): der Prototyp kennt nur zwei Vertragsstrecken —
-/// Betreiber ↔ Kunde und Betreiber ↔ Lieferant.
+/// Vendor Manager ↔ Kunde und Vendor Manager ↔ Lieferant.
 enum AgreementType {
   customerAgreement
   supplierAgreement
@@ -732,7 +732,7 @@ enum CandidateSubmissionStatus {
 }
 
 /// Fachliche Entscheidung am Profilvorschlag (3.6) — sie trifft der
-/// Bedarfsträger ([24]), nicht der Betreiber.
+/// Bedarfsträger ([24]), nicht der Vendor Manager.
 enum SubmissionDecision {
   accepted
   rejected
@@ -1061,11 +1061,11 @@ model CostCenter {
   @@index([tenantId])
 }
 
-/// Lieferant (`supplier`, SPEC 3.2) — ein Sub-Verleiher, der dem Betreiber
+/// Lieferant (`supplier`, SPEC 3.2) — ein Sub-Verleiher, der dem Vendor Manager
 /// Personal zur Überlassung stellt.
 ///
 /// Der Lieferant **ist** ein Mandant (`tenantType = supplier`), die Beziehung
-/// deshalb 1 : 1. Stammdatenhoheit: Betreiber (`MA`) für Nummer, Status und
+/// deshalb 1 : 1. Stammdatenhoheit: Vendor Manager (`MA`) für Nummer, Status und
 /// Freischaltung; der Lieferantenadministrator (`LA`) pflegt die eigenen
 /// Angaben ([7]).
 ///
@@ -1188,9 +1188,9 @@ model SupplierPermit {
 }
 
 /// Rahmenvertrag (`masterAgreement`, SPEC 3.3) — die vertragliche Grundlage
-/// zwischen dem Betreiber und **einem** anderen Mandanten.
+/// zwischen dem Vendor Manager und **einem** anderen Mandanten.
 ///
-/// Er gehört dem **Betreiber** (`tenantType = operator`) und ist der
+/// Er gehört dem **Vendor Manager** (`tenantType = operator`) und ist der
 /// Gegenpartei zugeordnet. Genau einer der beiden Verweise `customerId` und
 /// `supplierId` ist gesetzt, passend zu `agreementType` — geprüft in
 /// lib/masterdata/invariants.ts.
@@ -1213,7 +1213,7 @@ model MasterAgreement {
   /// (1.4). Das Zahlungsziel der Überlassungsrechnung steht am
   /// Überlassungsvertrag (3.3).
   paymentTermsDays  Int?
-  /// Anteil der abgerechneten Nettosumme, den der Betreiber erhält (1.2, 3.3)
+  /// Anteil der abgerechneten Nettosumme, den der Vendor Manager erhält (1.2, 3.3)
   /// — Pflicht bei `supplierAgreement`, vorbelegt mit 3 %.
   ///
   /// **Konfiguration, kein Festwert im Code:** der Satz ist je Lieferant
@@ -1223,7 +1223,7 @@ model MasterAgreement {
   status            AgreementStatus
   /// Kündigung (4.8.1): der Grund ist Pflicht, sobald der Vertrag gekündigt
   /// wird. Eine **Kettenwirkung** auf die Überlassungsverträge der
-  /// Gegenpartei gibt es nicht — der Betreiber beendet keinen Vertrag
+  /// Gegenpartei gibt es nicht — der Vendor Manager beendet keinen Vertrag
   /// zwischen zwei Dritten (1.2).
   terminationReason String?
   terminatedAt      DateTime?
@@ -1261,9 +1261,9 @@ model MasterAgreement {
 /// **Kunden** und gilt für alle seine Lieferanten gleich (*Frage 37*); der
 /// Vertrag nimmt die jeweils gültige Anlage in Bezug.
 ///
-/// **Angelegt vom Betreiber, in Kraft gesetzt von den Parteien** (4.8.2,
+/// **Angelegt vom Vendor Manager, in Kraft gesetzt von den Parteien** (4.8.2,
 /// Fußnote [49]): `MA` pflegt, `active` wird er erst mit **beiden**
-/// Freigabevermerken. Es ist ihr Vertrag, nicht der des Betreibers.
+/// Freigabevermerken. Es ist ihr Vertrag, nicht der des Vendor Managers.
 ///
 /// **Form.** § 12 Abs. 1 Satz 1 AÜG verlangt seit dem 1.1.2025 **Textform**
 /// (Art. 55 BEG IV, BGBl. 2024 I Nr. 323), also § 126b BGB: lesbare, dauerhafte
@@ -1275,7 +1275,7 @@ model TemporaryWorkAgreement {
   /// festgeschriebene Urkunde (Textform, 4.8.2).
   documents       Document[]
   id              String     @id @default(cuid())
-  /// Betreibermandant: der Betreiber führt den Vertrag, ohne Partei zu sein.
+  /// Vendor-Manager-Mandant: der Vendor Manager führt den Vertrag, ohne Partei zu sein.
   tenantId        String
   tenant          Tenant     @relation(fields: [tenantId], references: [id])
   agreementNumber String     @unique
@@ -1315,7 +1315,7 @@ model TemporaryWorkAgreement {
   premiumTerms               String?
 
   /// Entscheidung zu *Frage 48*, am **richtigen** Ort: die Rundung wirkt
-  /// zwischen Entleiher und Verleiher, nicht zwischen Betreiber und
+  /// zwischen Entleiher und Verleiher, nicht zwischen Vendor Manager und
   /// Gegenpartei. Vorbelegt Viertelstunde, kaufmännisch, je Kalendertag.
   /// **Angewandt** wird sie mit dem Zeitmodell (3.8) — bei `shiftSchedule`
   /// sind die Stunden die Sollzeiten und es wird nicht gerundet.
@@ -1337,7 +1337,7 @@ model TemporaryWorkAgreement {
   supplierReleasedById String?
   supplierReleasedBy   User?     @relation("TwaSupplierReleasedBy", fields: [supplierReleasedById], references: [id])
 
-  /// Kündigung: erfasst vom Betreiber, beantragt von **einer der beiden
+  /// Kündigung: erfasst vom Vendor Manager, beantragt von **einer der beiden
   /// Parteien** — wie die Beendigung eines Einsatzes (3.7, *Frage 39*).
   terminatedAt                   DateTime?
   terminatedById                 String?
@@ -1682,10 +1682,10 @@ model DemandRequestQualification {
   @@index([demandRequestId])
 }
 
-/// Ausschreibung (`tender`, SPEC 3.5) — die vom Betreiber gesteuerte
+/// Ausschreibung (`tender`, SPEC 3.5) — die vom Vendor Manager gesteuerte
 /// Verteilung einer freigegebenen Bedarfsanfrage an ausgewählte Lieferanten.
 ///
-/// Mandant ist der **Betreiber**: die Ausschreibung ist die Steuerungshandlung
+/// Mandant ist der **Vendor Manager**: die Ausschreibung ist die Steuerungshandlung
 /// des MSP. Der Kunde sieht nur Stand und Fortschritt zur eigenen Anfrage
 /// ([15]), der Lieferant nur die eigene Einladung ([16]).
 ///
@@ -1731,7 +1731,7 @@ model Tender {
 /// Lieferanten an einer Ausschreibung.
 ///
 /// Sie ist das Objekt, an dem die Mandantengrenze zum Lieferanten hängt: die
-/// Einladung gehört dem Betreiber, ist aber dem Lieferanten zugänglich. **Nie
+/// Einladung gehört dem Vendor Manager, ist aber dem Lieferanten zugänglich. **Nie
 /// sichtbar** sind die Teilnehmerliste der Ausschreibung, die Zahl der
 /// Eingeladenen und die Zahl der eingegangenen Angebote (2.3).
 ///
@@ -1879,7 +1879,7 @@ model SupplierOfferItem {
 /// Überlassungen führt.
 ///
 /// Mandant ist der **Lieferant**; er ist Eigentümer der Personendaten. Der
-/// Betreiber darf die fachlichen Angaben **nicht** ändern, sondern nur
+/// Vendor Manager darf die fachlichen Angaben **nicht** ändern, sondern nur
 /// Pseudonymisierung und Sichtbarkeitsfreigabe ([22]). Der Kunde sieht den
 /// Kandidaten nur im Umfang der Datenminimierung ([23], 6.4) — abgebildet über
 /// die Offenlegungsstufe am Profilvorschlag, nicht über ein Feld hier.
@@ -1929,7 +1929,7 @@ model Candidate {
   /// Früherer Arbeitgeber, bezogen auf den Entleiher oder dessen Konzern
   /// (5.3.1, Schritt 4).
   previousEmploymentEmployer   String?
-  /// Nur beim Betreiber sichtbar (3.6, [43]). Gesetzt **ausschließlich** bei
+  /// Nur beim Vendor Manager sichtbar (3.6, [43]). Gesetzt **ausschließlich** bei
   /// bestätigter Verknüpfung: ein nur vorgeschlagener Treffer gilt nicht als
   /// Identität (Entscheidung zu Frage 18) und steht allein in
   /// `WorkerIdentityLink` mit `linkStatus = proposed`.
@@ -2065,7 +2065,7 @@ model CandidateSubmission {
 /// Information, dass Kandidatensätze verschiedener Lieferanten **dieselbe
 /// Person** betreffen.
 ///
-/// **Ausschließlich Betreibermandant.** Kunden und Lieferanten sehen das Objekt
+/// **Ausschließlich Vendor-Manager-Mandant.** Kunden und Lieferanten sehen das Objekt
 /// nicht und erfahren auch nicht, dass es existiert ([43], 2.3 Regel 4).
 /// Ergebnisse daraus erreichen sie nur als Information oder Sperre zum eigenen
 /// Vorgang — nie als Historie.
@@ -2079,7 +2079,7 @@ model WorkerIdentity {
   id                String    @id @default(cuid())
   tenantId          String
   tenant            Tenant    @relation(fields: [tenantId], references: [id])
-  /// Betreiberweit eindeutig; nie an Kunden oder Lieferanten weitergegeben.
+  /// Vendor-Manager-Weit eindeutig; nie an Kunden oder Lieferanten weitergegeben.
   identityNumber    String    @unique
   /// Abgleichmerkmale — der abschließende Merkmalssatz aus 3.6.
   matchGivenName    String
@@ -2124,7 +2124,7 @@ model WorkerIdentity {
 /// Frage 18, 4.2.3 „Grundlage von P1 und P6"). `detached` bleibt stehen, damit
 /// eine zurückgenommene Verknüpfung nachvollziehbar ist.
 ///
-/// Unterobjekt der Personenidentität: Betreibermandant, keine eigene
+/// Unterobjekt der Personenidentität: Vendor-Manager-Mandant, keine eigene
 /// Matrixzeile.
 model WorkerIdentityLink {
   id                String             @id @default(cuid())
@@ -2134,7 +2134,7 @@ model WorkerIdentityLink {
   candidate         Candidate          @relation(fields: [candidateId], references: [id])
   linkStatus        IdentityLinkStatus
   /// Übereinstimmende Merkmale des Vorschlags, in Worten (3.6) — die
-  /// Begründung, die der Betreiber bei der Bestätigung vor sich hat.
+  /// Begründung, die der Vendor Manager bei der Bestätigung vor sich hat.
   proposalBasis     String
   proposedAt        DateTime
   confirmedAt       DateTime?
@@ -2182,7 +2182,7 @@ model WorkerIdentityMergeEntry {
   occurredAt        DateTime
   action            IdentityMergeAction
   reason            String
-  /// Handelnde Person beim Betreiber; leer beim maschinellen Vorschlag (der
+  /// Handelnde Person beim Vendor Manager; leer beim maschinellen Vorschlag (der
   /// Abgleich ist eine Systemhandlung, 4.0 Regel 10).
   actedById         String?
   actedBy           User?               @relation("MergeEntryActedBy", fields: [actedById], references: [id])
@@ -2208,7 +2208,7 @@ model WorkerIdentityMergeEntry {
 /// für die Höchstüberlassungsdauer zählt 5.1 Kalendertage, überlappende Tage
 /// genau einmal.
 ///
-/// Mandant ist der **Betreiber**: der Einsatz ist das Objekt an der Nahtstelle
+/// Mandant ist der **Vendor Manager**: der Einsatz ist das Objekt an der Nahtstelle
 /// und gleichzeitig dem Kunden und dem Lieferanten zugänglich, jedem nur im
 /// eigenen Umfang ([2], [7]). Anlegen, verlängern und beenden führt der `MD`
 /// aus; Kunde und Lieferant beantragen ([25]), der Kunde genehmigt ([26]).
@@ -2220,7 +2220,7 @@ model Assignment {
   id                                String                 @id @default(cuid())
   tenantId                          String
   tenant                            Tenant                 @relation(fields: [tenantId], references: [id])
-  /// Betreiberweit eindeutig (3.7).
+  /// Vendor-Manager-Weit eindeutig (3.7).
   assignmentNumber                  String                 @unique
   /// Bezugspunkt der Höchstüberlassungsdauer (5.1) — je Kunde, nicht je
   /// Standort und nicht je Kostenstelle.
@@ -2236,7 +2236,7 @@ model Assignment {
   supplier                          Supplier               @relation(fields: [supplierId], references: [id])
   candidateId                       String
   candidate                         Candidate              @relation(fields: [candidateId], references: [id])
-  /// Pflicht ab Status `planned` (3.7); nur Betreibersicht, Grundlage der
+  /// Pflicht ab Status `planned` (3.7); nur Vendor-Manager-Sicht, Grundlage der
   /// Zählung nach 5.1. Gesetzt wird **nur** eine bestätigte Identität.
   workerIdentityId                  String?
   workerIdentity                    WorkerIdentity?        @relation(fields: [workerIdentityId], references: [id])
@@ -2287,7 +2287,7 @@ model Assignment {
   rateDeviationApprovedAt           DateTime?
   rateDeviationApprovedById         String?
   rateDeviationApprovedBy           User?                  @relation("AssignmentRateDeviationApprovedBy", fields: [rateDeviationApprovedById], references: [id])
-  /// Genehmigung des **Betreibers** (`MA`). Nicht dieselbe Person wie die
+  /// Genehmigung des **Vendor Managers** (`MA`). Nicht dieselbe Person wie die
   /// Kundengenehmigung — schon weil beide verschiedenen Mandanten gehören.
   rateDeviationOperatorApprovedAt   DateTime?
   rateDeviationOperatorApprovedById String?
@@ -2632,7 +2632,7 @@ enum AuditResult {
 
 /// Audit-Eintrag (`auditEntry`, SPEC 3.12) — das fachliche Protokoll.
 ///
-/// Der Eintrag gehört technisch dem Betreiber, wird aber dem Mandanten des
+/// Der Eintrag gehört technisch dem Vendor Manager, wird aber dem Mandanten des
 /// betroffenen **Objekts** zugeordnet: darauf beruht die Sichtbarkeit nach
 /// [39] (3.12).
 model AuditEntry {
@@ -2825,7 +2825,7 @@ enum ApprovalDecision {
 
 /// Stundenjournal (`timesheet`, SPEC 3.8, Statusmodell 4.4).
 ///
-/// Geführt im **Betreibermandanten**: er verbindet beide Seiten und ist
+/// Geführt im **Vendor-Manager-Mandanten**: er verbindet beide Seiten und ist
 /// Grundlage beider Belegseiten (3.8, 3.9).
 model Timesheet {
   id              String        @id @default(cuid())
@@ -2944,7 +2944,7 @@ model TimesheetApproval {
 /// **keine** Zeiterfassung und kein Dienstplan: es sagt, welche Zeiten gelten,
 /// nicht, wer wann anwesend war. Geführt im **Kundenmandanten**, weil der
 /// Kunde es vorgibt; angelegt wird es wie die übrigen Kundenstammdaten vom
-/// Betreiber (*Frage 12*).
+/// Vendor Manager (*Frage 12*).
 model TimeModel {
   id       String @id @default(cuid())
   tenantId String
@@ -3020,7 +3020,7 @@ model TimeModelBreak {
 /// — von wem, wann, woraus.
 model JournalReceipt {
   id          String    @id @default(cuid())
-  /// Wie das Journal: Betreibermandant (3.8).
+  /// Wie das Journal: Vendor-Manager-Mandant (3.8).
   tenantId    String
   tenant      Tenant    @relation(fields: [tenantId], references: [id])
   /// Einer je Journal — der Eingang belegt **das** gesendete Journal.
@@ -3036,7 +3036,7 @@ model JournalReceipt {
   documentId String   @unique
   document   Document @relation(fields: [documentId], references: [id])
 
-  /// `MD` oder `MA` — der Betreiber **erfasst** die Freigabe, er trifft sie
+  /// `MD` oder `MA` — der Vendor Manager **erfasst** die Freigabe, er trifft sie
   /// nicht (4.4).
   recordedById String
   recordedBy   User   @relation("JournalReceiptRecordedBy", fields: [recordedById], references: [id])
@@ -3170,12 +3170,12 @@ enum PremiumLegalBasis {
 /// Zuschlagsart (`premiumType`, SPEC 3.8) — der Katalog.
 ///
 /// Die Zuschlagsart sagt, *dass* und *wie* gerechnet wird; *wie viel* steht in
-/// der Preisposition (3.3). Betreibermandant, Pflege nur durch `MA`.
+/// der Preisposition (3.3). Vendor-Manager-Mandant, Pflege nur durch `MA`.
 model PremiumType {
   id       String @id @default(cuid())
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id])
-  /// Betreiberweit eindeutig (3.8).
+  /// Vendor-Manager-Weit eindeutig (3.8).
   code     String @unique
   name     String
 
@@ -3233,7 +3233,7 @@ model PremiumType {
 /// Zustände der Abrechnungsaufstellung (3.9, Statusmodell 4.5.2).
 ///
 /// Belegart und Belegseite sind am 03.12.2026 entfallen (*Frage 62*): es gibt
-/// keine Einkaufs- und keine Verkaufsseite und keinen Beleg des Betreibers über
+/// keine Einkaufs- und keine Verkaufsseite und keinen Beleg des Vendor Managers über
 /// Überlassungsleistung (1.2). Die **Zustände** sind geblieben — zu prüfen,
 /// freizugeben, zu beanstanden und zu stornieren ist an einer
 /// Abrechnungsgrundlage dasselbe wie an einem Beleg.
@@ -3271,7 +3271,7 @@ model BillingNumberRange {
 
 /// Abrechnungsbeleg (`billingStatement`, SPEC 3.9, Statusmodell 4.5.2).
 ///
-/// **Betreibermandant, beide Seiten.** Der Betreiber erstellt die Kundenseite
+/// **Vendor-Manager-Mandant, beide Seiten.** Der Vendor Manager erstellt die Kundenseite
 /// (`sales`) und im Gutschriftverfahren auch die Lieferantenseite
 /// (`purchase`); die Statusführung bleibt in jedem Fall bei ihm. `KE`
 /// beanstandet die Kundenseite ([31]), `LD` bestätigt oder beanstandet die
@@ -3283,7 +3283,7 @@ model BillingStatement {
   id                       String                 @id @default(cuid())
   tenantId                 String
   tenant                   Tenant                 @relation(fields: [tenantId], references: [id])
-  /// Betreiberweit eindeutig (3.9) — vergeben aus `BillingNumberRange`.
+  /// Vendor-Manager-Weit eindeutig (3.9) — vergeben aus `BillingNumberRange`.
   statementNumber          String                 @unique
   /// Beide Parteien sind **Pflicht**: die Aufstellung gilt je Periode,
   /// Kunde und Lieferant (3.9).

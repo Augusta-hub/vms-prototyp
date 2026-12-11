@@ -22,6 +22,7 @@ import {
   type SupplierStatusView,
 } from '../../lib/services/supplierStatus'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Verdeckt, Wert } from '../ui'
 import {
   createComparableWageAction,
@@ -186,9 +187,9 @@ export default async function StammdatenPage({
                   </label>
                 ))}
                 <span className="hint">
-                  Nur ankreuzen, wo der Tag an diesem Standort tatsächlich gilt. Mariä
-                  Himmelfahrt gilt im Saarland und Fronleichnam in sechs Ländern ohnehin
-                  landesweit — dort ist die Angabe nicht nötig.
+                  Nur ankreuzen, wo der Tag an diesem Standort tatsächlich gilt. Mariä Himmelfahrt
+                  gilt im Saarland und Fronleichnam in sechs Ländern ohnehin landesweit — dort ist
+                  die Angabe nicht nötig.
                 </span>
               </fieldset>
               <Feld name="standardWeeklyHours" label="Regelarbeitszeit (Std./Woche)" />
@@ -211,8 +212,8 @@ export default async function StammdatenPage({
       <p className="hint">
         Die Vorgabe des <strong>Kunden</strong>, wann an einem Standort gearbeitet und wann Pause
         gemacht wird (<em>Frage 50</em>). Sie entscheidet zweierlei: ob die Stunden aus{' '}
-        <strong>Sollzeiten</strong> kommen oder minutengenau erfasst werden (<em>Frage 48</em>),
-        und <strong>wo die Pause liegt</strong> — eine halbe Stunde um 01:00 verringert die
+        <strong>Sollzeiten</strong> kommen oder minutengenau erfasst werden (<em>Frage 48</em>), und{' '}
+        <strong>wo die Pause liegt</strong> — eine halbe Stunde um 01:00 verringert die
         Nachtstunden, eine um 19:00 nicht. Ein Modell wird nie geändert, sondern{' '}
         <strong>abgelöst</strong> (3.0).
       </p>
@@ -293,9 +294,8 @@ export default async function StammdatenPage({
           <p className="hint">
             Dasselbe Fenster gilt für alle angekreuzten Tage. Ein Ende <strong>vor</strong> dem
             Beginn heißt Überschreitung von Mitternacht — die Nachtschicht gehört dem Tag ihres
-            Beginns (3.8). Das Pausenfenster muss <strong>innerhalb</strong> der Arbeitszeit
-            liegen; ein Schichtmodell ohne Arbeitszeitfenster hätte keine Sollzeit und wird
-            zurückgewiesen.
+            Beginns (3.8). Das Pausenfenster muss <strong>innerhalb</strong> der Arbeitszeit liegen;
+            ein Schichtmodell ohne Arbeitszeitfenster hätte keine Sollzeit und wird zurückgewiesen.
           </p>
         </form>
       ) : null}
@@ -371,12 +371,12 @@ export default async function StammdatenPage({
 
       <h2>Lieferantenstatus (4.6)</h2>
       <p className="hint">
-        Vier Zustände: <code>onboarding</code> → <code>active</code> ↔ <code>blocked</code>, und
-        aus allen dreien <code>inactive</code>. Die AÜG-Erlaubnis ist dabei{' '}
+        Vier Zustände: <code>onboarding</code> → <code>active</code> ↔ <code>blocked</code>, und aus
+        allen dreien <code>inactive</code>. Die AÜG-Erlaubnis ist dabei{' '}
         <strong>Vorbedingung, nicht Zustand</strong> — ihr Ablauf wechselt keinen Status (5.4.2 a),
         sondern sperrt jede neue Einladung und jeden Einsatzstart über P9. Beim Freischalten,
-        Entsperren und Reaktivieren rechnen P9 und P10 (4.7, Q41 bis Q44); was fehlt, steht unten
-        im Klartext und nicht nur als fehlender Knopf.
+        Entsperren und Reaktivieren rechnen P9 und P10 (4.7, Q41 bis Q44); was fehlt, steht unten im
+        Klartext und nicht nur als fehlender Knopf.
       </p>
       {supplierStatus.length === 0 ? (
         <p className="hint">Kein Lieferant sichtbar.</p>
@@ -433,11 +433,12 @@ export default async function StammdatenPage({
       <h2>Organisationsverträge (3.3)</h2>
       <p className="hint">
         Drei Vertragsstrecken gibt es (3.3): der <strong>Organisationsvertrag</strong> zwischen
-        Betreiber und Kunde, derselbe zwischen Betreiber und Lieferant — beide hier — und der{' '}
-        <strong>Überlassungsvertrag</strong> zwischen Entleiher und Verleiher, auf dessen Grundlage
-        überlassen wird. Der Betreiber ist dort <strong>nicht Partei</strong>, sonst wäre es
-        Kettenverleih (§ 1 Abs. 1 Satz 3 AÜG, 1.2); er führt den Vertrag und erhält eine Gebühr vom
-        Lieferanten. Pflege und Freigabe des Überlassungsvertrags sind noch nicht gebaut (4.8.2).
+        Vendor Manager und Kunde, derselbe zwischen Vendor Manager und Lieferant — beide hier — und
+        der <strong>Überlassungsvertrag</strong> zwischen Entleiher und Verleiher, auf dessen
+        Grundlage überlassen wird. Der Vendor Manager ist dort <strong>nicht Partei</strong>, sonst
+        wäre es Kettenverleih (§ 1 Abs. 1 Satz 3 AÜG, 1.2); er führt den Vertrag und erhält eine
+        Gebühr vom Lieferanten. Pflege und Freigabe des Überlassungsvertrags sind noch nicht gebaut
+        (4.8.2).
       </p>
       <Liste
         rows={data.agreements}
@@ -457,11 +458,11 @@ export default async function StammdatenPage({
         <>
           <h3>Führen (4.8.1)</h3>
           <p className="hint">
-            Der Organisationsvertrag entsteht als <strong>Entwurf</strong> und wird eigens in
-            Kraft gesetzt — er verpflichtet erst dann. Eine Kündigung wirkt{' '}
-            <strong>nicht</strong> auf die Überlassungsverträge der Gegenpartei: einen Vertrag
-            zwischen zwei Dritten beendet der Betreiber nicht, indem er seinen eigenen beendet
-            (4.8.1). Bestehen noch aktive, ist das ein Eskalationsanlass.
+            Der Organisationsvertrag entsteht als <strong>Entwurf</strong> und wird eigens in Kraft
+            gesetzt — er verpflichtet erst dann. Eine Kündigung wirkt <strong>nicht</strong> auf die
+            Überlassungsverträge der Gegenpartei: einen Vertrag zwischen zwei Dritten beendet der
+            Vendor Manager nicht, indem er seinen eigenen beendet (4.8.1). Bestehen noch aktive, ist
+            das ein Eskalationsanlass.
           </p>
           <table>
             <thead>
@@ -557,7 +558,7 @@ export default async function StammdatenPage({
           </fieldset>
           <p className="hint">
             <strong>Genau eine</strong> Gegenpartei: der Organisationsvertrag läuft zwischen dem
-            Betreiber und einem anderen Mandanten. Der Vertrag zwischen Kunde und Lieferant ist
+            Vendor Manager und einem anderen Mandanten. Der Vertrag zwischen Kunde und Lieferant ist
             ein eigenes Objekt — der <strong>Überlassungsvertrag</strong> (3.3, 1.2). Beim
             Lieferantenvertrag ist der <strong>Gebührensatz</strong> Pflicht: ohne ihn ist die
             Gebührenbemessung an der Aufstellung nicht berechenbar (3.9).
@@ -568,10 +569,10 @@ export default async function StammdatenPage({
       <h2>Preisanlagen (3.3)</h2>
       <p className="hint">
         Es gibt <strong>eine</strong> Anlage je Kunde, nicht je Seite: ein Verrechnungssatz je
-        Qualifikationsstufe gilt für alle Lieferanten dieses Kunden (Frage 37). Beide Parteien
-        sehen sie — der Kunde, weil er sie zahlt, der Lieferant mit aktivem Überlassungsvertrag,
-        weil er danach abrechnet ([48]). Die Fußnoten [41] und [42] zur getrennten Einkaufs- und
-        Verkaufsseite sind damit gegenstandslos; der Betreiber verdient an der{' '}
+        Qualifikationsstufe gilt für alle Lieferanten dieses Kunden (Frage 37). Beide Parteien sehen
+        sie — der Kunde, weil er sie zahlt, der Lieferant mit aktivem Überlassungsvertrag, weil er
+        danach abrechnet ([48]). Die Fußnoten [41] und [42] zur getrennten Einkaufs- und
+        Verkaufsseite sind damit gegenstandslos; der Vendor Manager verdient an der{' '}
         <strong>Gebühr</strong>, nicht an einer Spanne (1.2).
       </p>
       {data.rateCards.length === 0 ? (
@@ -621,11 +622,11 @@ export default async function StammdatenPage({
           <h3>Führen (4.8.3)</h3>
           <p className="hint">
             <strong>Status und Gültigkeit sind zweierlei:</strong> der Status sagt, ob die Anlage{' '}
-            <em>vereinbart</em> ist, das Gilt-ab sagt, für welche{' '}
-            <strong>Leistungstage</strong> sie gilt. Eine Anlage darf aktiv sein, bevor sie gilt —
-            eine Preisrunde wird vereinbart, bevor sie wirkt. Das Inkraftsetzen befristet die
-            Vorgängeranlage auf den Tag davor; <strong>abgelöst</strong> wird sie erst, wenn die
-            neue wirklich gilt (Systemübergang, 4.0 Regel 10).
+            <em>vereinbart</em> ist, das Gilt-ab sagt, für welche <strong>Leistungstage</strong> sie
+            gilt. Eine Anlage darf aktiv sein, bevor sie gilt — eine Preisrunde wird vereinbart,
+            bevor sie wirkt. Das Inkraftsetzen befristet die Vorgängeranlage auf den Tag davor;{' '}
+            <strong>abgelöst</strong> wird sie erst, wenn die neue wirklich gilt (Systemübergang,
+            4.0 Regel 10).
           </p>
           <table>
             <thead>
@@ -709,8 +710,8 @@ export default async function StammdatenPage({
             <button type="submit">Preisanlage anlegen</button>
           </fieldset>
           <p className="hint">
-            Eine <strong>Preisrunde erzeugt eine neue Anlage</strong>, sie ändert keine
-            bestehende (3.3): für Leistungstage vor ihrem Gilt-ab bleibt die alte maßgeblich. Je
+            Eine <strong>Preisrunde erzeugt eine neue Anlage</strong>, sie ändert keine bestehende
+            (3.3): für Leistungstage vor ihrem Gilt-ab bleibt die alte maßgeblich. Je
             Qualifikationsstufe trägt die Anlage <strong>einen</strong> Satz — er gilt für alle
             Lieferanten dieses Kunden (<em>Frage 37</em>).
           </p>
@@ -867,10 +868,9 @@ function Auswahl({
  */
 function Lieferantenstatus({ supplier }: { readonly supplier: SupplierStatusView }) {
   return (
-    <fieldset>
+    <fieldset id={anker('supplier', supplier.id)}>
       <legend>
-        {supplier.supplierNumber} — {supplier.legalName} ·{' '}
-        <Status value={supplier.stateLabel} />
+        {supplier.supplierNumber} — {supplier.legalName} · <Status value={supplier.stateLabel} />
       </legend>
 
       {supplier.blockReason === null ? null : (
@@ -922,9 +922,7 @@ function Lieferantenstatus({ supplier }: { readonly supplier: SupplierStatusView
         supplier.availableTransitions
           .filter((transition) => transition !== 'create')
           .map((transition) => {
-            const reason = reasonFieldFor(
-              transition as Exclude<typeof transition, 'create'>,
-            )
+            const reason = reasonFieldFor(transition as Exclude<typeof transition, 'create'>)
             return (
               <form key={transition} action={transitionSupplierAction}>
                 <input type="hidden" name="supplierId" value={supplier.id} />

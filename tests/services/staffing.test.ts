@@ -630,7 +630,7 @@ describe('P8: Kennzeichnung und Konkretisierung am Übergang (SPEC 5.3.3)', () =
     // Der **Überlassungsvertrag** wird gekündigt — die Kennzeichnung nach
     // § 1 Abs. 1 Satz 5 AÜG trägt nicht mehr, und 5.3.3 Nr. 3 prüft K1 am Start
     // **erneut**. Vor dem Umbau (*Frage 62*) stand hier der Rahmenvertrag des
-    // Betreibers; der kann die Kennzeichnung nicht tragen, weil der Betreiber
+    // Vendor Managers; der kann die Kennzeichnung nicht tragen, weil der Vendor Manager
     // nicht überlässt (1.2).
     await prisma.temporaryWorkAgreement.update({
       where: { id: welt.ueberlassungsvertrag },

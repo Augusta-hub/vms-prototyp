@@ -7,7 +7,7 @@
  * `jetzt` kommt immer von außen. Ein Zeitplan, der sich nicht auf einen
  * Zeitpunkt festlegen lässt, ist nicht nachrechenbar.
  *
- * **Gerechnet wird in der Zeitzone des Betreibers**, nicht nach Weltzeit
+ * **Gerechnet wird in der Zeitzone des Vendor Managers**, nicht nach Weltzeit
  * (5.5.1). Die Kalendertage dieses Verfahrens sind deutsche Geschäftstage; ein
  * Lauf nach Weltzeit läge an zwei Tagen des Jahres auf dem falschen Tag.
  * Stichtage werden wie überall im System als **UTC-Mitternacht** des

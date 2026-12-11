@@ -416,7 +416,7 @@ describe('Eigener Stand (3.14)', () => {
     const anMa = sichtbar.find((nachricht) => nachricht.recipientRoleCode === 'operatorAdmin')
     expect(stand.get(anMa?.id ?? '')?.zustellung).toBe('sent')
 
-    // Die Nachricht an `LA` sieht der Betreiberadministrator kraft Aufsicht
+    // Die Nachricht an `LA` sieht der Vendor-Manager-Administrator kraft Aufsicht
     // ([47]) — eine **eigene** Zustellung hat er zu ihr nicht.
     const anLa = sichtbar.find((nachricht) => nachricht.recipientRoleCode === 'supplierAdmin')
     expect(stand.get(anLa?.id ?? '')?.zustellung).toBe(null)
@@ -429,7 +429,7 @@ describe('Eigener Stand (3.14)', () => {
 })
 
 describe('Wer den Postausgang von Hand abarbeiten darf (2.3)', () => {
-  it('ist der Betreiberadministrator', () => {
+  it('ist der Vendor-Manager-Administrator', () => {
     expect(darfPostausgangAbarbeiten(administrator)).toBe(true)
   })
 

@@ -13,6 +13,7 @@
 import { loadInvitations, type InvitationListEntry } from '../../lib/services/demand'
 import { TENDER_INVITATION_STATE_LABELS } from '../../lib/status/tenderInvitation'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Verdeckt, Wert } from '../ui'
 import { declineInvitationAction, submitOfferAction } from './actions'
 
@@ -44,7 +45,7 @@ export default async function EinladungenPage({
       <p>
         Teilnahme an einer Ausschreibung (SPEC 3.5) mit dem Statusmodell 4.2.1. Die Absage der
         eigenen Einladung setzt der Lieferantendisponent selbst (Fußnote [46]); Annahme,
-        Fristverlängerung und der Fortschritt der Ausschreibung bleiben beim Betreiber.
+        Fristverlängerung und der Fortschritt der Ausschreibung bleiben beim Vendor Manager.
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -75,7 +76,7 @@ function Einladung({
     (invitation.status === 'invited' || invitation.status === 'viewed')
 
   return (
-    <fieldset>
+    <fieldset id={anker('invitation', invitation.id)}>
       <legend>
         <Wert value={invitation.request.requestNumber} /> —{' '}
         <Wert value={invitation.request.title} /> ·{' '}

@@ -11,16 +11,17 @@
  * Kunde sieht am vorgelegten Profil das Pseudonym und nach der Zusage die
  * Klardaten, weil Fußnote [23] es so bestimmt (lib/authz/footnotes.ts).
  */
-import { loadCandidates, loadStaffingFormOptions, loadSubmissions } from '../../lib/services/staffing'
+import {
+  loadCandidates,
+  loadStaffingFormOptions,
+  loadSubmissions,
+} from '../../lib/services/staffing'
 import type { CandidateListEntry, SubmissionListEntry } from '../../lib/services/staffing'
 import { CANDIDATE_SUBMISSION_STATE_LABELS } from '../../lib/status/candidateSubmission'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Verdeckt, Wert } from '../ui'
-import {
-  createCandidateAction,
-  submitCandidateAction,
-  transitionSubmissionAction,
-} from './actions'
+import { createCandidateAction, submitCandidateAction, transitionSubmissionAction } from './actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,8 +56,8 @@ export default async function BesetzungPage({
         Kandidat und Profilvorschlag (SPEC 3.6) mit dem Statusmodell 4.2.3. Der Kunde sieht ein
         <strong> pseudonymisiertes </strong>
         Profil; die Klardaten gibt erst die Zusage frei (Fußnote [23], 6.4). Die Personenidentität
-        (3.6) ist ausschließlich beim Betreiber geführt — Kunden und Lieferanten sehen sie und ihre
-        Existenz nicht (Fußnote [43]).
+        (3.6) ist ausschließlich beim Vendor Manager geführt — Kunden und Lieferanten sehen sie und
+        ihre Existenz nicht (Fußnote [43]).
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -64,9 +65,7 @@ export default async function BesetzungPage({
       {submissions.length === 0 ? (
         <p className="hint">Für diese Rolle ist kein Profilvorschlag sichtbar (2.3, Grundsatz).</p>
       ) : (
-        submissions.map((submission) => (
-          <Vorschlag key={submission.id} submission={submission} />
-        ))
+        submissions.map((submission) => <Vorschlag key={submission.id} submission={submission} />)
       )}
 
       {isSupplier && options.ownOffers.length > 0 && options.ownCandidates.length > 0 ? (
@@ -119,10 +118,10 @@ export default async function BesetzungPage({
         <details>
           <summary>Kandidat anlegen (3.6)</summary>
           <p className="hint">
-            Pflichtangaben nach 3.6: Vorname, Name, Geburtsdatum, Pseudonym, Beschäftigungs­verhältnis
-            und die Angabe, ob eine Arbeitserlaubnis nötig ist. Die Erklärung zur Vorbeschäftigung
-            ist optional — ohne sie sperrt die Drehtürprüfung aber die Zusage und den Einsatz
-            (5.3.1).
+            Pflichtangaben nach 3.6: Vorname, Name, Geburtsdatum, Pseudonym,
+            Beschäftigungs­verhältnis und die Angabe, ob eine Arbeitserlaubnis nötig ist. Die
+            Erklärung zur Vorbeschäftigung ist optional — ohne sie sperrt die Drehtürprüfung aber
+            die Zusage und den Einsatz (5.3.1).
           </p>
           <form action={createCandidateAction}>
             <div className="grid">
@@ -212,7 +211,7 @@ function Vorschlag({ submission }: { readonly submission: SubmissionListEntry })
   )
 
   return (
-    <fieldset>
+    <fieldset id={anker('submission', submission.id)}>
       <legend>
         <Wert value={submission.fields.submissionNumber} /> — Anfrage {submission.requestNumber}{' '}
         {submission.requestTitle} ·{' '}
@@ -313,12 +312,9 @@ function Kandidat({ candidate }: { readonly candidate: CandidateListEntry }) {
             label="Vorbeschäftigung endete am"
             value={candidate.fields.previousEmploymentEndedOn}
           />
-          <Zeile
-            label="Früherer Arbeitgeber"
-            value={candidate.fields.previousEmploymentEmployer}
-          />
+          <Zeile label="Früherer Arbeitgeber" value={candidate.fields.previousEmploymentEmployer} />
           {candidate.identityNote === null ? null : (
-            <Zeile label="Personenidentität (nur Betreiber)" value={candidate.identityNote} />
+            <Zeile label="Personenidentität (nur Vendor Manager)" value={candidate.identityNote} />
           )}
         </tbody>
       </table>

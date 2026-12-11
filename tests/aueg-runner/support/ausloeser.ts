@@ -71,7 +71,7 @@ const ROLLEN: ReadonlyArray<readonly [RegExp, string]> = [
   [/Lieferantenadministrator/, 'Lieferantenadministrator'],
   [/Bedarfsträger/, 'Bedarfsträger'],
   [/Genehmiger/, 'Genehmiger'],
-  [/Betreiber/, 'Betreiber'],
+  [/Vendor Manager/, 'Vendor Manager'],
   [/Entleiher/, 'Entleiher'],
   [/das System/, 'System'],
 ]

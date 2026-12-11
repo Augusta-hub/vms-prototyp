@@ -1,7 +1,7 @@
 /**
  * Die synthetische Welt der Dienst-Tests.
  *
- * Sie ist **klein**: ein Betreiber, ein Kunde mit Standort und Kostenstelle,
+ * Sie ist **klein**: ein Vendor Manager, ein Kunde mit Standort und Kostenstelle,
  * zwei Lieferanten, eine Person mit je einem Kandidatensatz je Lieferant. Mehr
  * braucht keine der Regeln aus SPEC 5.1 und 5.3 — und weniger würde sie nicht
  * tragen, weil die Überlassungskette über **Lieferanten hinweg** läuft (5.0).
@@ -43,11 +43,11 @@ export interface Welt {
   /** Disponent des **zweiten** Lieferanten — die Mandantengrenze (2.3). */
   readonly zweiterLieferantDisponent: string
   /**
-   * Ein **zweiter** Disponent des Betreibers (`MD`).
+   * Ein **zweiter** Disponent des Vendor Managers (`MD`).
    *
-   * Nötig für das Vier-Augen-Prinzip an der Betreiberstufe (4.4, 2.4 Regel 5):
+   * Nötig für das Vier-Augen-Prinzip an der Vendor-Manager-Stufe (4.4, 2.4 Regel 5):
    * wer das Journal erfasst oder eingereicht hat, entscheidet keine Stufe — und
-   * im Prototyp erfasst der Betreiber im Namen des Leiharbeitnehmers ([27]).
+   * im Prototyp erfasst der Vendor Manager im Namen des Leiharbeitnehmers ([27]).
    */
   readonly zweiterDisponent: string
   readonly kunde: string
@@ -101,7 +101,7 @@ export async function leereDatenbank(): Promise<void> {
 /** Legt die Welt an und gibt die Kennungen zurück. */
 export async function baueWelt(): Promise<Welt> {
   const betreiber = await prisma.tenant.create({
-    data: { tenantNumber: 'T-OP', tenantType: 'operator', displayName: 'Betreiber (Test)' },
+    data: { tenantNumber: 'T-OP', tenantType: 'operator', displayName: 'Vendor Manager (Test)' },
   })
   const kundenMandant = await prisma.tenant.create({
     data: { tenantNumber: 'T-KU', tenantType: 'customer', displayName: 'Nordwerk Metall GmbH' },
@@ -224,7 +224,7 @@ export async function baueWelt(): Promise<Welt> {
   })
   // Ein zweiter `MD`: das Vier-Augen-Prinzip schließt den Erfasser von jeder
   // Freigabestufe aus (4.4, 2.4 Regel 5), und erfasst wird im Prototyp vom
-  // Betreiber ([27]).
+  // Vendor Manager ([27]).
   const zweiterDisponent = await prisma.user.create({
     data: {
       userNumber: 'U-MD2',
@@ -349,7 +349,7 @@ export async function baueWelt(): Promise<Welt> {
       agreementType: 'supplierAgreement',
       supplierId: lieferant.id,
       validFrom: tag('2025-01-01'),
-      // Die Gebühr des Betreibers (1.2) — ohne sie ist keine Aufstellung
+      // Die Gebühr des Vendor Managers (1.2) — ohne sie ist keine Aufstellung
       // berechenbar (3.9).
       feeRatePercent: '3.0000',
       status: 'active',
@@ -821,7 +821,7 @@ export async function legeNachweisAn(
     readonly ablage?: string
     /** Sichtbarkeitsklasse (3.10); ohne Angabe die zur Art passende. */
     readonly sichtbarkeit?: Sichtbarkeitsklasse
-    /** Einsteller (`uploadedBy`, 3.10); ohne Angabe der Betreiberadministrator. */
+    /** Einsteller (`uploadedBy`, 3.10); ohne Angabe der Vendor-Manager-Administrator. */
     readonly einsteller?: string
     /** Mandant des Dokuments; ohne Angabe der des Bezugsobjekts (3.10). */
     readonly mandant?: string
@@ -863,8 +863,8 @@ export async function legeNachweisAn(
 
   // **Der Mandant folgt dem Bezugsobjekt** (3.10). Die Urkunde und der
   // Kandidatennachweis gehören dem Lieferanten, die Unterweisung dem Einsatz
-  // (und damit dem Betreiber), der Standortnachweis dem Kunden. Alles in den
-  // Betreibermandanten zu legen wäre bequem und falsch: die Sichtbarkeit hängt
+  // (und damit dem Vendor Manager), der Standortnachweis dem Kunden. Alles in den
+  // Vendor-Manager-Mandanten zu legen wäre bequem und falsch: die Sichtbarkeit hängt
   // in 2.3 an genau diesem Mandanten.
   const mandant = eigenes.mandant ?? (await mandantDesBezugs(welt, eigenes.bezug))
   const dokument = await prisma.document.create({
@@ -1042,7 +1042,7 @@ export async function legeStufenfolgeAn(
  * Preisposition der jeweiligen Seite zur Vorbedingung, und der
  * Vorbelegungswert der Zuschlagsart tritt **nicht** an ihre Stelle. Die beiden
  * Seiten tragen bewusst verschiedene Werte — ihre Differenz ist die Marge des
- * Betreibers ([41], [42]).
+ * Vendor Managers ([41], [42]).
  */
 export async function legeZuschlagssatzAn(
   welt: Welt,

@@ -837,7 +837,7 @@ export async function publishTender(
   }
 
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
 
   // Jede Einladung einzeln nach 4.2.1 — der Lieferantenstatus und die
   // Erlaubnis sind Vorbedingung, nicht Nebenbedingung.
@@ -1994,7 +1994,7 @@ export async function loadInvitableSuppliers(
 export interface DemandFormOptions {
   readonly sites: readonly { readonly id: string; readonly label: string }[]
   readonly costCenters: readonly { readonly id: string; readonly label: string }[]
-  /** Bedarfsträger zur Anlage im Auftrag des Kunden ([10]); nur für den Betreiber. */
+  /** Bedarfsträger zur Anlage im Auftrag des Kunden ([10]); nur für den Vendor Manager. */
   readonly demandOwners: readonly { readonly id: string; readonly label: string }[]
   readonly suppliers: readonly { readonly id: string; readonly label: string }[]
   readonly mayCreate: boolean
@@ -2037,7 +2037,7 @@ export async function loadDemandFormOptions(
             tenantId: site.tenantId,
             siteId: site.id,
             costCenterId: 'neu',
-            // Bei Anlage durch den Betreiber ist der Auftraggeber Pflicht
+            // Bei Anlage durch den Vendor Manager ist der Auftraggeber Pflicht
             // ([10]); hier steht ein Platzhalter, der ihn benennt.
             requestedById:
               identity.tenant.tenantType === 'operator' ? 'auftraggeber' : identity.user.id,
@@ -2088,7 +2088,7 @@ export async function loadDemandFormOptions(
     })),
     mayCreate,
     // Den Lauf startet, wer die zeitgesteuerten Übergänge überhaupt überblickt:
-    // der Betreiber. Der Lauf selbst handelt als System, nicht als dieser
+    // der Vendor Manager. Der Lauf selbst handelt als System, nicht als dieser
     // Benutzer (4.0, Regel 10).
     mayRunSystemDeadlines: identity.tenant.tenantType === 'operator',
   }

@@ -2,7 +2,7 @@
  * Der Zeitplan des nächtlichen Laufs (SPEC 5.5.1, „Zeitplan des Laufs").
  *
  * Geprüft wird die Rechnung ohne Datenbank: Fälligkeit in der Zeitzone des
- * Betreibers, der Stichtag als Kalendertag **dieser** Zone und die Lücke
+ * Vendor Managers, der Stichtag als Kalendertag **dieser** Zone und die Lücke
  * zwischen zwei Läufen. Die Sommerzeit steht dabei im Mittelpunkt — sie ist
  * der Fall, an dem eine Zeitrechnung scheitert, und sie trifft in Deutschland
  * jedes Jahr zwei Nächte.

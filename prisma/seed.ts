@@ -10,7 +10,7 @@
  * (SPEC 3.0, Festlegung 4). Die handelnde Person wird im Prototyp über die
  * Testidentität umgeschaltet (lib/identity/testIdentity.ts).
  *
- * Bestand: ein Betreiber, zwei Kunden mit Standorten und Kostenstellen, zwei
+ * Bestand: ein Vendor Manager, zwei Kunden mit Standorten und Kostenstellen, zwei
  * Lieferanten mit anerkannter, gültiger AÜG-Erlaubnis, Organisationsverträge
  * beider Seiten, je eine Preisanlage pro Kunde und je ein Überlassungsvertrag
  * pro Kunde-Lieferanten-Paar, Tarifzuordnungen, Vergleichsentgelte, je eine
@@ -342,9 +342,9 @@ async function main(): Promise<void> {
   }
   const operatorAdminId = userId('operatorAdmin')
 
-  // Rollenzuweisungen. Vergeben vom Betreiberadministrator; für die
+  // Rollenzuweisungen. Vergeben vom Vendor-Manager-Administrator; für die
   // Lieferantenorganisation wäre es nach Fußnote [7] der LA — im Seed bleibt
-  // es der MA, weil die Einrichtung vom Betreiber ausgeht.
+  // es der MA, weil die Einrichtung vom Vendor Manager ausgeht.
   const roleAssignmentIds = new Map<string, string>()
   for (const user of USERS) {
     const assignment = await prisma.roleAssignment.create({
@@ -362,9 +362,9 @@ async function main(): Promise<void> {
   }
 
   // Betreuungszuordnung (3.11, 2.3): der erste MSP-Disponent betreut **beide**
-  // Kunden — ohne das ließe sich am Seed nicht zeigen, dass der Betreiber den
+  // Kunden — ohne das ließe sich am Seed nicht zeigen, dass der Vendor Manager den
   // Querschnitt führt. Der zweite Disponent betreut nur Kunde 2 und zeigt
-  // damit die Einschränkung. Der Betreiberadministrator bekommt keine: das ist
+  // damit die Einschränkung. Der Vendor-Manager-Administrator bekommt keine: das ist
   // die bewusste Entscheidung für die vollständige Querschnittssicht (2.3) und
   // Gegenstand des Berechtigungsreviews (6.8).
   for (const customerKey of ['customer1', 'customer2'] as const) {
@@ -939,7 +939,7 @@ async function main(): Promise<void> {
       supplierId: supplier1.id,
       validFrom: day('2025-01-15'),
       paymentTermsDays: 30,
-      // Die Gebühr des Betreibers (1.2): 3 % der abgerechneten Nettosumme,
+      // Die Gebühr des Vendor Managers (1.2): 3 % der abgerechneten Nettosumme,
       // vereinbart im Lieferantenvertrag und für Kundenrollen nicht sichtbar.
       feeRatePercent: 3,
       status: 'active',
@@ -1902,7 +1902,7 @@ async function main(): Promise<void> {
         candidateKey: 'marek-s1',
         linkStatus: 'confirmed',
         basis: 'Name, Geburtsdatum und Geburtsort stimmen überein.',
-        reason: 'Beim Betreiber geprüft und bestätigt; Ausweisdaten lagen beim Lieferanten vor.',
+        reason: 'Beim Vendor Manager geprüft und bestätigt; Ausweisdaten lagen beim Lieferanten vor.',
         at: day('2026-11-02'),
       },
       {
@@ -1928,7 +1928,7 @@ async function main(): Promise<void> {
         candidateKey: 'ilona-s1',
         linkStatus: 'confirmed',
         basis: 'Name, Geburtsdatum und Geburtsort stimmen überein.',
-        reason: 'Beim Betreiber geprüft und bestätigt.',
+        reason: 'Beim Vendor Manager geprüft und bestätigt.',
         at: day('2026-10-14'),
       },
       {
@@ -1956,7 +1956,7 @@ async function main(): Promise<void> {
       {
         candidateKey: 'henrik-s1',
         linkStatus: 'confirmed',
-        basis: 'Von einer Person beim Betreiber angelegt, nicht maschinell gefunden.',
+        basis: 'Von einer Person beim Vendor Manager angelegt, nicht maschinell gefunden.',
         reason: 'Einzelner Kandidatensatz; Identität für die Zählung nach 5.1 angelegt.',
         at: day('2026-10-02'),
       },
@@ -1973,7 +1973,7 @@ async function main(): Promise<void> {
       {
         candidateKey: 'ruth-s2',
         linkStatus: 'confirmed',
-        basis: 'Von einer Person beim Betreiber angelegt, nicht maschinell gefunden.',
+        basis: 'Von einer Person beim Vendor Manager angelegt, nicht maschinell gefunden.',
         reason: 'Einzelner Kandidatensatz; Identität für die Zählung nach 5.1 angelegt.',
         at: day('2026-08-20'),
       },
@@ -2214,7 +2214,7 @@ async function main(): Promise<void> {
       submissionNumber: 'PV-2026-0005',
       offerKey: 'selection-supplier2',
       // Derselbe Mensch wie `ilona-s1`, aber **nur vorgeschlagen** verknüpft:
-      // der Betreiber sieht den Doppelvorschlag, keiner der beiden Lieferanten
+      // der Vendor Manager sieht den Doppelvorschlag, keiner der beiden Lieferanten
       // erfährt davon (2.3, Regel 4).
       candidateKey: 'ilona-s2',
       status: 'interviewScheduled',
@@ -2632,7 +2632,7 @@ async function main(): Promise<void> {
     await prisma.document.create({
       data: {
         // **Der Mandant folgt dem Bezugsobjekt** (3.10). Die Unterweisung
-        // hängt am Einsatz, und der Einsatz gehört dem Betreiber (3.7) — auch
+        // hängt am Einsatz, und der Einsatz gehört dem Vendor Manager (3.7) — auch
         // wenn der Kunde sie durchgeführt und eingestellt hat. Dass er sie
         // sieht, trägt die Sichtbarkeitsklasse ([35]), nicht der Mandant.
         tenantId: tenantId('operator'),
@@ -2903,7 +2903,7 @@ async function main(): Promise<void> {
   // keine Vereinbarung zwischen den Parteien.
   //
   // Kunden- und Einkaufsseite tragen **verschiedene** Werte; die Differenz ist
-  // die Marge des Betreibers und für beide Gegenseiten unsichtbar ([41], [42]).
+  // die Marge des Vendor Managers und für beide Gegenseiten unsichtbar ([41], [42]).
   const zuschlagssaetze: readonly {
     readonly code: string
     readonly kunde: string
@@ -2978,7 +2978,7 @@ async function main(): Promise<void> {
   }
 
   // Eine **eigene** Stufenfolge für den zweiten Kunden (3.1, Entscheidung zu
-  // Frage 5): Genehmiger, dann Betreiber. Der erste Kunde bleibt ohne
+  // Frage 5): Genehmiger, dann Vendor Manager. Der erste Kunde bleibt ohne
   // Konfiguration und fährt damit auf der Vorbelegung aus 4.4 — so ist beides
   // in der Oberfläche zu sehen, die Konfiguration und ihr Ausbleiben.
   for (const [index, roleCode] of (['approver', 'operatorCoordinator'] as const).entries()) {
@@ -3079,7 +3079,7 @@ async function main(): Promise<void> {
 
   // ── Mandantenverweis nachtragen und prüfen (3.11) ────────────────────────
   //
-  // `organizationRef` ist Pflicht außer beim Betreiber. Der Verweis ist
+  // `organizationRef` ist Pflicht außer beim Vendor Manager. Der Verweis ist
   // polymorph (Kunde oder Lieferant) und deshalb ein Skalar; die Invariante
   // wird jetzt **erzwungen** — die Lücke aus der vorigen Arbeitseinheit ist
   // damit geschlossen.

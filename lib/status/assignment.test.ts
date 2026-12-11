@@ -26,7 +26,7 @@ import { attemptTransition, isTerminal, transitionsFrom } from './machine'
 
 const TODAY = DAY('2026-11-04')
 
-/** Der Einsatz gehört dem Betreiber und ist beiden Seiten zugänglich ([2], [7]). */
+/** Der Einsatz gehört dem Vendor Manager und ist beiden Seiten zugänglich ([2], [7]). */
 function assignmentRef(options: Partial<ResourceRef> = {}): ResourceRef {
   return {
     type: 'assignment',
@@ -269,7 +269,7 @@ describe('4.3.1 — Übergänge, die an der Rolle scheitern', () => {
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'roleNotTriggering' } })
   })
 
-  it('der Betreiberadministrator legt an, bestätigt aber keinen Beginn (4.3.1 nennt dort nur MD)', () => {
+  it('der Vendor-Manager-Administrator legt an, bestätigt aber keinen Beginn (4.3.1 nennt dort nur MD)', () => {
     const created = attemptTransition(ASSIGNMENT_MODEL, 'create', {
       currentStatus: null,
       subject: subject('operatorAdmin'),
@@ -302,7 +302,7 @@ describe('2.3 — die Mandantengrenze geht dem Rollenrecht vor', () => {
       applied: false,
       rejection: {
         kind: 'notPermitted',
-        specReference: 'SPEC 2.3, Betreiber: Querschnittssicht, Bedingung 2',
+        specReference: 'SPEC 2.3, Vendor Manager: Querschnittssicht, Bedingung 2',
       },
     })
   })

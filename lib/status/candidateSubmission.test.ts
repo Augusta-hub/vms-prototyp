@@ -189,7 +189,7 @@ describe('4.2.3 — abgelehnte Übergänge aus dem falschen Zustand', () => {
     expect(outcome).toMatchObject({ applied: false, rejection: { kind: 'statusMismatch' } })
   })
 
-  it('kein draft → releasedToCustomer: die Sichtung des Betreibers liegt dazwischen', () => {
+  it('kein draft → releasedToCustomer: die Sichtung des Vendor Managers liegt dazwischen', () => {
     const outcome = attemptTransition(CANDIDATE_SUBMISSION_MODEL, 'releaseToCustomer', {
       currentStatus: 'draft',
       subject: subject('operatorCoordinator'),
@@ -213,7 +213,7 @@ describe('4.2.3 — abgelehnte Übergänge aus dem falschen Zustand', () => {
 })
 
 describe('4.2.3 — Übergänge, die an der Rolle scheitern', () => {
-  it('der Betreiber sagt nicht zu: die Auswahl ist eine Kundenentscheidung ([24], 2.4 Regel 3)', () => {
+  it('der Vendor Manager sagt nicht zu: die Auswahl ist eine Kundenentscheidung ([24], 2.4 Regel 3)', () => {
     const outcome = attemptTransition(CANDIDATE_SUBMISSION_MODEL, 'accept', {
       currentStatus: 'releasedToCustomer',
       subject: subject('operatorCoordinator'),
@@ -411,7 +411,7 @@ describe('4.2.2 → 4.2.3 — Bindefrist des Angebots', () => {
     expect(outcome.applied).toBe(false)
   })
 
-  it('führt **nicht** aus dem Entwurf — der hat den Betreiber nie erreicht', () => {
+  it('führt **nicht** aus dem Entwurf — der hat den Vendor Manager nie erreicht', () => {
     const outcome = attemptTransition(CANDIDATE_SUBMISSION_MODEL, 'expireWithOffer', {
       currentStatus: 'draft',
       resource: submissionRef(),

@@ -23,7 +23,7 @@
  *
  * **Jede Freigabestufe kommt aus der Konfiguration des Kunden** (3.1,
  * Entscheidung zu *Frage 5*). Fehlt sie, gilt die Vorbelegung aus 4.4:
- * Kundenseite (`KB`), dann Betreiber (`MD`). Das Rollenkürzel wird beim
+ * Kundenseite (`KB`), dann Vendor Manager (`MD`). Das Rollenkürzel wird beim
  * Einreichen in den Freigabeschritt **kopiert** — eine spätere Änderung der
  * Konfiguration darf ein laufendes Journal nicht umhängen (3.8).
  */
@@ -88,7 +88,7 @@ import {
 
 /**
  * Vorbelegung der Freigabestufen, wenn der Kunde keine eigene Folge pflegt
- * (3.1, 4.4): zuerst die **Kundenseite**, dann der **Betreiber**.
+ * (3.1, 4.4): zuerst die **Kundenseite**, dann der **Vendor Manager**.
  *
  * Welche Kundenrolle die erste Stufe trägt, ist *offene Frage 47*. Hier steht
  * `demandOwner` (`KB`), weil die erste Stufe die **Leistung** bestätigt und
@@ -175,9 +175,9 @@ async function journallage(
   } = {},
 ): Promise<Vorgangslage> {
   // „Die erfassende Seite" ist die, die eingereicht hat (4.4). Gesucht wird
-  // zuerst beim Lieferanten und dann beim Betreiber — 4.4 nennt als Einreicher
+  // zuerst beim Lieferanten und dann beim Vendor Manager — 4.4 nennt als Einreicher
   // `AN`, `LD` und `MD`, und das Journal liegt im Mandanten des Einsatzes, also
-  // beim Betreiber (3.7).
+  // beim Vendor Manager (3.7).
   const erfassendeSeite = await rolleDesHandelnden(tx, {
     userId: row.submittedById ?? row.recordedById,
     tenantId: [row.assignment.supplier.tenantId, row.tenantId],
@@ -1350,7 +1350,7 @@ export async function submitTimesheet(
     return failure(
       'Die Stufenfolge besteht nur aus Kundenstufen; mit dem Journaleingang entschiede der ' +
         'Eingang damit das ganze Journal. 4.4 verlangt die **Trennung zwischen Journal und ' +
-        'Betreiberstufe** (2.4, Regel 5) — mindestens eine Stufe gehört dem Betreiber.',
+        'Vendor-Manager-Stufe** (2.4, Regel 5) — mindestens eine Stufe gehört dem Vendor Manager.',
       'SPEC 4.4, Frage 47; 2.4 Regel 5',
     )
   }
@@ -1906,9 +1906,9 @@ const GRUNDLAGE_TEXT: {
 /**
  * `rejected` → `recorded` (4.4): nacharbeiten.
  *
- * **Nur der Betreiber, und nur auf einer Grundlage von der Kundenseite**
+ * **Nur der Vendor Manager, und nur auf einer Grundlage von der Kundenseite**
  * (Entscheidung zu *Frage 49*): ihre Zustimmung oder ein neues, korrigiertes
- * Stundenjournal. Beides erreicht den Betreiber außerhalb des Systems — der
+ * Stundenjournal. Beides erreicht den Vendor Manager außerhalb des Systems — der
  * Vermerk ist deshalb eine **Erklärung** der erfassenden Person und wird mit
  * Begründung protokolliert (3.12), nicht abgeleitet.
  */

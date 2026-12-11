@@ -6,7 +6,7 @@
  * ergänzen, zur Freigabe geben, **zweimal** freigeben, und was dabei entsteht
  * — die Urkunde zur Textform (§ 126b BGB), die Protokolleinträge (3.12) und
  * die Benachrichtigungen (3.14). Dazu die Wege, die 4.8.2 **ausschließt**:
- * die Freigabe durch den Betreiber, die zweite Freigabe derselben Partei und
+ * die Freigabe durch den Vendor Manager, die zweite Freigabe derselben Partei und
  * die inhaltliche Änderung nach der Freigabebitte.
  *
  * Alle Daten sind synthetisch (CLAUDE.md, Regel 3).
@@ -91,11 +91,11 @@ beforeEach(async () => {
 })
 
 describe('Anlegen (— → draft, SPEC 4.8.2)', () => {
-  it('legt der Betreiber den Entwurf an', async () => {
+  it('legt der Vendor Manager den Entwurf an', async () => {
     const id = await legeAn()
     const vertrag = await prisma.temporaryWorkAgreement.findFirstOrThrow({ where: { id } })
     expect(vertrag.status).toBe('draft')
-    // **Kein** Freigabevermerk bei der Anlage: der Betreiber gibt für niemanden
+    // **Kein** Freigabevermerk bei der Anlage: der Vendor Manager gibt für niemanden
     // frei ([49]).
     expect(vertrag.customerReleasedAt).toBeNull()
     expect(vertrag.supplierReleasedAt).toBeNull()
@@ -226,7 +226,7 @@ describe('Freigabe (inRelease → active, SPEC 4.8.2, [49])', () => {
     return id
   }
 
-  it('gibt der Betreiber **nicht** frei — auch nicht im Auftrag ([49])', async () => {
+  it('gibt der Vendor Manager **nicht** frei — auch nicht im Auftrag ([49])', async () => {
     const id = await inFreigabe()
     const ergebnis = await transitionTemporaryWorkAgreement(administrator, {
       id,
@@ -289,7 +289,7 @@ describe('Freigabe (inRelease → active, SPEC 4.8.2, [49])', () => {
     expect(urkunde?.documentCategory).toBe('agreementDocument')
     expect(urkunde?.subjectType).toBe('temporaryWorkAgreement')
     expect(urkunde?.confidentiality).toBe('assignmentParties')
-    // Sie ist **nicht** anerkannt: das ist die Handlung des Betreibers ([34]),
+    // Sie ist **nicht** anerkannt: das ist die Handlung des Vendor Managers ([34]),
     // und ein System erkennt sein eigenes Schriftstück nicht an.
     expect(urkunde?.verificationStatus).toBe('submitted')
 
@@ -307,7 +307,7 @@ describe('Freigabe (inRelease → active, SPEC 4.8.2, [49])', () => {
     expect(text).toContain('Montage nach Anlage 2')
   })
 
-  it('benachrichtigt den Betreiber und die **andere** Partei (4.8.2)', async () => {
+  it('benachrichtigt den Vendor Manager und die **andere** Partei (4.8.2)', async () => {
     const id = await inFreigabe()
     await transitionTemporaryWorkAgreement(einkauf, { id, transition: 'release' })
     // Die Nachrichten der Freigabebitte bleiben stehen — gelöscht wird nichts
@@ -398,7 +398,7 @@ describe('Rückzug und Änderung (SPEC 4.8.2, Ausgeschlossen)', () => {
 })
 
 describe('Kündigung und Ablauf (SPEC 4.8.2)', () => {
-  it('verlangt Grund **und** kündigende Partei — der Betreiber kündigt nicht, er erfasst', async () => {
+  it('verlangt Grund **und** kündigende Partei — der Vendor Manager kündigt nicht, er erfasst', async () => {
     const id = await legeAn()
     const ohneGrund = await transitionTemporaryWorkAgreement(administrator, {
       id,
@@ -473,7 +473,7 @@ describe('Sichtbarkeit (SPEC 2.3, Fußnote [49])', () => {
     const nachFreigabe = (await loadTemporaryWorkAgreements(einkauf)).find((v) => v.id === id)
     expect(nachFreigabe?.availableTransitions).toEqual([])
 
-    // Dem Betreiber bleiben Rückzug und Kündigung — nicht die Freigabe.
+    // Dem Vendor Manager bleiben Rückzug und Kündigung — nicht die Freigabe.
     const betreibersicht = (await loadTemporaryWorkAgreements(administrator)).find(
       (v) => v.id === id,
     )

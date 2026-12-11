@@ -440,7 +440,7 @@ export async function alsGelesenMarkieren(
   return success('Als gelesen vermerkt (3.14). Die Nachricht selbst bleibt unverändert.')
 }
 
-/** Nur der Betreiberadministrator arbeitet den Postausgang von Hand ab. */
+/** Nur der Vendor-Manager-Administrator arbeitet den Postausgang von Hand ab. */
 export function darfPostausgangAbarbeiten(identity: LoadedIdentity): boolean {
   return (
     identity.tenant.tenantType === 'operator' &&

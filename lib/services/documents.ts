@@ -132,7 +132,7 @@ export async function loadDocuments(identity: LoadedIdentity): Promise<readonly 
  * Ein einzelner Nachweis, oder `null`, wenn diese Identität ihn nicht sieht.
  *
  * **Protokollpflichtig**, wenn der Zugriff über die Mandantengrenze geht
- * (3.12, Nummer 2): der Betreiber, der einen Nachweis eines Lieferanten liest,
+ * (3.12, Nummer 2): der Vendor Manager, der einen Nachweis eines Lieferanten liest,
  * und der Kunde, dem ein einsatzbezogener Nachweis zugänglich gemacht ist
  * ([35]). Protokolliert wird hier der **einzelne** Zugriff, nicht die Liste —
  * *offene Frage 45*.
@@ -369,7 +369,7 @@ export async function submitDocument(
     fileName: input.fileName.trim(),
     mimeType: input.mimeType.trim(),
     // Der Nachweis entsteht als eingereicht; die Anerkennung ist die Handlung
-    // des Betreibers ([34], 5.4.3).
+    // des Vendor Managers ([34], 5.4.3).
     verificationStatus: 'submitted' as const,
     verifiedAt: null,
     verifiedById: null,
@@ -453,7 +453,7 @@ export async function submitDocument(
         }),
       )
       // 5.4.3: „Benachrichtigung an `MD`" (3.14). Der Nachweis liegt im
-      // Mandanten des Einstellers; adressiert wird der Betreiber, der ihn
+      // Mandanten des Einstellers; adressiert wird der Vendor Manager, der ihn
       // anerkennt oder zurückweist.
       await benachrichtigeUebergang(tx, {
         objectType: 'document',
@@ -704,7 +704,7 @@ function unbefristetHinweis(
  * Der Nachweis liegt im Mandanten dessen, der ihn eingestellt hat (3.10:
  * „Eigentümer ist, wer eingestellt hat"). Welche Rolle dort adressiert wird,
  * sagt die Rollenzuweisung des Einstellers — `LA` oder `LD` beim Lieferanten,
- * `KB` beim Kunden, `MA` beim Betreiber (5.4.3, Spalte „Auslösende Rolle").
+ * `KB` beim Kunden, `MA` beim Vendor Manager (5.4.3, Spalte „Auslösende Rolle").
  * Deshalb wird der Mandant nicht nach Lieferant und Kunde geraten, sondern aus
  * der gefundenen Rolle abgeleitet.
  */
@@ -1095,7 +1095,7 @@ async function loadSubjectObject(
             siteId: null,
           }
     }
-    // Der **Überlassungsvertrag** (3.3): er gehört dem Betreibermandanten, hat
+    // Der **Überlassungsvertrag** (3.3): er gehört dem Vendor-Manager-Mandanten, hat
     // aber **zwei** Parteien, und beide erreichen ihn ([49]). Die Urkunde zur
     // Textform (4.8.2) hängt hier.
     case 'temporaryWorkAgreement': {

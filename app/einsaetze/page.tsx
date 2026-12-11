@@ -20,6 +20,7 @@ import {
 import { ASSIGNMENT_STATE_LABELS } from '../../lib/status/assignment'
 import { ASSIGNMENT_EXTENSION_STATE_LABELS } from '../../lib/status/assignmentExtension'
 import { currentIdentity } from '../identity'
+import { anker } from '../../lib/worklist/items'
 import { Meldung, Status, Verdeckt, Wert } from '../ui'
 import {
   createAssignmentAction,
@@ -60,9 +61,9 @@ export default async function EinsaetzePage({
       <p>
         Überlassung einer Person an einen Kunden (SPEC 3.7) mit den Statusmodellen 4.3.1 und 4.3.2.
         Anlegen, verlängern und beenden führt der MSP-Disponent aus; Kunde und Lieferant beantragen
-        (Fußnote [25]), die Kundenseite genehmigt (Fußnote [26]). Die abgeleiteten Felder
-        (Fristende der Höchstüberlassung, Equal-Pay-Fälligkeit, angerechnete Dauer) rechnet
-        Kapitel 5 und sind deshalb leer.
+        (Fußnote [25]), die Kundenseite genehmigt (Fußnote [26]). Die abgeleiteten Felder (Fristende
+        der Höchstüberlassung, Equal-Pay-Fälligkeit, angerechnete Dauer) rechnet Kapitel 5 und sind
+        deshalb leer.
       </p>
       <Meldung ok={params.ok} fehler={params.fehler} />
 
@@ -176,7 +177,7 @@ function Einsatz({
   const ends = transitionNames.includes('complete') || transitionNames.includes('terminateEarly')
 
   return (
-    <fieldset>
+    <fieldset id={anker('assignment', assignment.id)}>
       <legend>
         <Wert value={assignment.fields.assignmentNumber} /> —{' '}
         <Wert value={assignment.fields.candidate ?? assignment.fields.pseudonym} /> ·{' '}
@@ -220,7 +221,7 @@ function Einsatz({
           />
           <Zeile label="Beendigungsgrund" value={assignment.fields.terminationReason} />
           <Zeile
-            label="Personenidentität (nur Betreiber)"
+            label="Personenidentität (nur Vendor Manager)"
             value={assignment.fields.workerIdentityId}
           />
         </tbody>
@@ -229,8 +230,8 @@ function Einsatz({
 
       {assignment.openTerminationRequest === null ? null : (
         <p className="hint">
-          Offener Antrag auf vorzeitige Beendigung: {assignment.openTerminationRequest}. Der
-          Einsatz läuft unverändert weiter — ein unentschiedener Vorgang bewirkt nichts (4.3.1).
+          Offener Antrag auf vorzeitige Beendigung: {assignment.openTerminationRequest}. Der Einsatz
+          läuft unverändert weiter — ein unentschiedener Vorgang bewirkt nichts (4.3.1).
         </p>
       )}
 
@@ -325,7 +326,7 @@ function Einsatz({
         <p className="hint">Keine Verlängerung zu diesem Einsatz.</p>
       ) : (
         assignment.extensions.map((extension) => (
-          <table key={extension.id}>
+          <table key={extension.id} id={anker('extension', extension.id)}>
             <tbody>
               <tr>
                 <th style={{ width: '20rem' }}>Status</th>
@@ -397,11 +398,12 @@ function Einsatz({
         <details>
           <summary>Antrag auf vorzeitige Beendigung festhalten (3.7)</summary>
           <p className="hint">
-            Der Antrag hat <strong>keinen</strong> eigenen Zustand (4.3.1). Er wird beim Betreiber
-            festgehalten, weil die Matrix 2.2 dem Bedarfsträger und dem Lieferantendisponenten auf
-            dieser Zeile kein Änderungsrecht gibt und 4.3.1 für den Antrag keinen Übergang kennt —
-            die Lücke steht als <strong>offene Frage 39</strong> in SPEC Kapitel 7. Bei einem
-            Antrag der Kundenseite ist die Genehmigung des Genehmigers Pflicht (Fußnote [26]).
+            Der Antrag hat <strong>keinen</strong> eigenen Zustand (4.3.1). Er wird beim Vendor
+            Manager festgehalten, weil die Matrix 2.2 dem Bedarfsträger und dem
+            Lieferantendisponenten auf dieser Zeile kein Änderungsrecht gibt und 4.3.1 für den
+            Antrag keinen Übergang kennt — die Lücke steht als <strong>offene Frage 39</strong> in
+            SPEC Kapitel 7. Bei einem Antrag der Kundenseite ist die Genehmigung des Genehmigers
+            Pflicht (Fußnote [26]).
           </p>
           <form action={recordTerminationRequestAction}>
             <input type="hidden" name="assignmentId" value={assignment.id} />

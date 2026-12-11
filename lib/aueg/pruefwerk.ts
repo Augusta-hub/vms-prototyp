@@ -777,7 +777,7 @@ function dauerUebersteuerung(lage: Kettenprueflage, rolle: string | null): reado
       meldung:
         'P1: Der Übergang wurde mit Pflichtbegründung übersteuert; er gilt für genau diesen einen ' +
         'Übergang dieses Vorgangs. Die Übersteuerung berichtigt eine falsche Datenlage, sie heilt ' +
-        'die Rechtslage nicht und wird in der Übersteuerungsübersicht des Betreibers geführt ' +
+        'die Rechtslage nicht und wird in der Übersteuerungsübersicht des Vendor Managers geführt ' +
         '(SPEC 5.5.4, Invarianten 1, 4 und 6).',
     }),
   ]

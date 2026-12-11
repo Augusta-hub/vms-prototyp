@@ -72,7 +72,7 @@ describe('Die Grundlage setzt den Ausgangszustand (SPEC 3.2)', () => {
   it('liest den befristeten Satz mit Laufzeit, Anerkennung und Urkunde', () => {
     const lage = lies(
       ['für "Rheinpersonal GmbH" soll der Zeitraum vom 01.11.2026 bis 31.12.2026 geprüft werden'],
-      ausloeser('der Betreiber die Erlaubnis prüft', { art: 'berechnung' }),
+      ausloeser('der Vendor Manager die Erlaubnis prüft', { art: 'berechnung' }),
     )
     const [satz] = lage.gegenstand.lage.saetze
     expect(lage.gegenstand.name).toBe('Rheinpersonal GmbH')
@@ -90,7 +90,7 @@ describe('Die Grundlage setzt den Ausgangszustand (SPEC 3.2)', () => {
   it('liest die unbefristete Erlaubnis ohne Enddatum', () => {
     const lage = lies(
       ['"Elbe Zeitarbeit GmbH" hat den unbefristeten Erlaubnissatz "EP-9" ab dem 01.07.2024 ohne Enddatum'],
-      ausloeser('der Betreiber den Zeitraum vom 01.01.2027 bis 31.12.2027 prüft', {
+      ausloeser('der Vendor Manager den Zeitraum vom 01.01.2027 bis 31.12.2027 prüft', {
         art: 'berechnung',
       }),
     )
@@ -104,7 +104,7 @@ describe('Die Grundlage setzt den Ausgangszustand (SPEC 3.2)', () => {
   })
 
   it('hält die Arbeitserlaubnis des Kandidaten aus P9 heraus (5.4.4: das ist P10)', () => {
-    const lage = lies([], ausloeser('der Betreiber die Erlaubnis prüft', { art: 'berechnung' }))
+    const lage = lies([], ausloeser('der Vendor Manager die Erlaubnis prüft', { art: 'berechnung' }))
     // Der Kandidatensatz darf keinen Erlaubnissatz erzeugen oder ändern.
     const rheinpersonal = lage.einladungen.find((l) => l.name === 'Rheinpersonal GmbH')
     expect(rheinpersonal).toBeUndefined()
@@ -132,7 +132,7 @@ describe('Das Szenario überschreibt die Grundlage', () => {
         'für "Rheinpersonal GmbH" ist der Erlaubnissatz "EP-1" bis zum 30.06.2026 gültig',
         'der Nachfolgesatz "EP-2" ist ab dem 02.07.2026 gültig und anerkannt und verweist auf "EP-1" als Vorgänger',
       ],
-      ausloeser('der Betreiber den Zeitraum vom 01.06.2026 bis 31.07.2026 prüft', {
+      ausloeser('der Vendor Manager den Zeitraum vom 01.06.2026 bis 31.07.2026 prüft', {
         art: 'berechnung',
       }),
     )
@@ -145,7 +145,7 @@ describe('Das Szenario überschreibt die Grundlage', () => {
   it('macht aus „keine Urkunde hinterlegt" einen Datenfehler', () => {
     const lage = lies(
       ['für "Rheinpersonal GmbH" ist am Erlaubnissatz "EP-1" keine Urkunde hinterlegt'],
-      ausloeser('der Betreiber den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft', {
+      ausloeser('der Vendor Manager den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft', {
         art: 'berechnung',
       }),
     )
@@ -155,7 +155,7 @@ describe('Das Szenario überschreibt die Grundlage', () => {
   it('löscht das Enddatum, wenn das Szenario „kein Enddatum" sagt', () => {
     const lage = lies(
       ['für "Rheinpersonal GmbH" trägt der Erlaubnissatz "EP-1" die Erlaubnisart "fixedTerm" und kein Enddatum'],
-      ausloeser('der Betreiber den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft', {
+      ausloeser('der Vendor Manager den Zeitraum vom 01.03.2026 bis 31.03.2026 prüft', {
         art: 'berechnung',
       }),
     )
@@ -165,7 +165,7 @@ describe('Das Szenario überschreibt die Grundlage', () => {
   it('liest „nicht anerkannt" als ausstehende Anerkennung, nicht als Zurückweisung', () => {
     const lage = lies(
       ['die Erlaubnis von "Saale Personal GmbH" ist nicht anerkannt'],
-      ausloeser('der Betreiber die Erlaubnis prüft', { art: 'berechnung' }),
+      ausloeser('der Vendor Manager die Erlaubnis prüft', { art: 'berechnung' }),
     )
     expect(lage.gegenstand.lage.saetze[0]?.anerkennung).toBe('submitted')
   })
@@ -288,7 +288,7 @@ describe('Prüfzeitraum je Prüfanlass (SPEC 5.0)', () => {
   it('liest die Unterbrechung als Verkürzung des Prüfzeitraums (5.4.5)', () => {
     const lage = lies(
       ['ein Einsatz über "Rheinpersonal GmbH" ist vom 01.04.2026 bis 30.06.2026 unterbrochen'],
-      ausloeser('der Betreiber die Erlaubnis für den Einsatzzeitraum prüft', { art: 'berechnung' }),
+      ausloeser('der Vendor Manager die Erlaubnis für den Einsatzzeitraum prüft', { art: 'berechnung' }),
     )
     expect(lage.gegenstand.lage.unterbrechungen).toEqual([
       { von: '2026-04-01', bis: '2026-06-30' },

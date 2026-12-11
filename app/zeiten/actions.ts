@@ -189,7 +189,7 @@ export async function createCorrectionAction(formData: FormData): Promise<void> 
  *
  * Die **Grundlage** ist Pflicht (Entscheidung zu *Frage 49*): Zustimmung des
  * Kunden oder ein neues, korrigiertes Stundenjournal. Beides erreicht den
- * Betreiber außerhalb des Systems, der Vermerk ist deshalb eine Eingabe und
+ * Vendor Manager außerhalb des Systems, der Vermerk ist deshalb eine Eingabe und
  * keine Ableitung.
  */
 export async function reworkTimesheetAction(formData: FormData): Promise<void> {

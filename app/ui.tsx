@@ -44,6 +44,47 @@ export function Verdeckt({ fields }: { readonly fields: readonly string[] }): Re
   )
 }
 
+/**
+ * Die Zustände aus Kapitel 4, nach ihrer **Lage** eingefärbt: erledigt,
+ * wartend, hakend. Grau bleibt, was weder das eine noch das andere ist (ein
+ * Entwurf wartet auf niemanden). Die Farbe ist Zugabe — der Zustand steht
+ * ausgeschrieben daneben, weil Farbe allein keine Aussage trägt (2.3).
+ */
+const STATUS_TON: { readonly [bezeichnung: string]: 'gut' | 'warn' | 'krit' } = {
+  aktiv: 'gut',
+  freigegeben: 'gut',
+  genehmigt: 'gut',
+  anerkannt: 'gut',
+  zugesagt: 'gut',
+  bestätigt: 'gut',
+  wirksam: 'gut',
+  besetzt: 'gut',
+  erfasst: 'warn',
+  offen: 'warn',
+  eingereicht: 'warn',
+  'zur Freigabe eingereicht': 'warn',
+  'in Prüfung': 'warn',
+  'in Freigabe': 'warn',
+  'in Auswahl': 'warn',
+  beantragt: 'warn',
+  eingeladen: 'warn',
+  'dem Kunden vorgelegt': 'warn',
+  'Angebot abgegeben': 'warn',
+  'Interview vereinbart': 'warn',
+  Onboarding: 'warn',
+  unterbrochen: 'warn',
+  beanstandet: 'krit',
+  abgelehnt: 'krit',
+  zurückgewiesen: 'krit',
+  gesperrt: 'krit',
+  abgelaufen: 'krit',
+  gekündigt: 'krit',
+  storniert: 'krit',
+  abgesagt: 'krit',
+  'vorzeitig beendet': 'krit',
+}
+
 export function Status({ value }: { readonly value: string }): ReactNode {
-  return <span className="status">{value}</span>
+  const ton = STATUS_TON[value]
+  return <span className={ton === undefined ? 'status' : `status status--${ton}`}>{value}</span>
 }

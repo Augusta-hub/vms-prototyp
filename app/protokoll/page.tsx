@@ -8,7 +8,7 @@
  * Protokoll.
  *
  * Gezeigt wird, was die gewählte Testidentität sehen darf: `MA` alles (seine
- * Zelle trägt `L` ohne Fußnote), `MD` die Einträge zu Objekten des Betreibers
+ * Zelle trägt `L` ohne Fußnote), `MD` die Einträge zu Objekten des Vendor Managers
  * und der betreuten Kunden, `KE` und `LA` die der eigenen Organisation ([39]).
  * Dass `MD` damit die Einträge zu **Lieferanten** nicht sieht, obwohl 4.6 ihm
  * die Sperre zuweist, ist *offene Frage 46*.

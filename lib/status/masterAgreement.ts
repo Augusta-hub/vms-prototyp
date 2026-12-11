@@ -8,14 +8,14 @@
  * ## Organisationsvertrag (4.8.1)
  *
  * `draft` → `active` → `expired` (Systemübergang) oder `terminated`. Er ist der
- * Vertrag zwischen Betreiber und **einem** anderen Mandanten: beim Kunden die
- * Beauftragung des Betreibers, beim Lieferanten die Teilnahme am Verfahren und
+ * Vertrag zwischen Vendor Manager und **einem** anderen Mandanten: beim Kunden die
+ * Beauftragung des Vendor Managers, beim Lieferanten die Teilnahme am Verfahren und
  * die Grundlage der Gebühr (1.2).
  *
  * **Keine Kettenwirkung auf die Überlassungsverträge der Gegenpartei.** Der
  * Organisationsvertrag ist Voraussetzung für das **Entstehen** eines AÜV
  * (4.8.2), nicht für dessen Fortbestand: einen Vertrag zwischen zwei Dritten
- * beendet der Betreiber nicht, indem er seinen eigenen beendet. Bestehen bei
+ * beendet der Vendor Manager nicht, indem er seinen eigenen beendet. Bestehen bei
  * der Kündigung noch aktive Überlassungsverträge, ist das ein Eskalationsanlass
  * und kein Automatismus.
  *

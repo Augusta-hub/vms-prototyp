@@ -64,7 +64,7 @@ describe('Signatur der zurückgewiesenen Übersteuerung', () => {
 
   it.each([
     // Q11: die wirksame Übersteuerung wird geführt, nicht zurückgewiesen.
-    'die Übersteuerung wird in der Übersteuerungsübersicht des Betreibers geführt',
+    'die Übersteuerung wird in der Übersteuerungsübersicht des Vendor Managers geführt',
     // Ein Auslöser, keine Zurückweisung.
     'der Übergang wird am 15.12.2026 ausgelöst',
   ])('ordnet keine Zurückweisung ein: %s', (satz) => {

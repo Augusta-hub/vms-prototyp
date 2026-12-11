@@ -2,7 +2,7 @@
  * Fachdienst Personenidentität — SPEC 3.6, Entscheidung zu vormals offener
  * Frage 18.
  *
- * Das Objekt ist **ausschließlich** beim Betreiber geführt; Kunden und
+ * Das Objekt ist **ausschließlich** beim Vendor Manager geführt; Kunden und
  * Lieferanten sehen es und seine Existenz nicht ([43], 2.3 Regel 4). Dieser
  * Dienst erzwingt das nicht selbst, sondern über `checkPermission`: die Zeile
  * „Personenidentität (3.6)" in 2.2 trägt für Kunden- und Lieferantenrollen
@@ -13,7 +13,7 @@
  *
  *  1. **Vorschlagen** (`proposeLinks`): der Abgleich über den abschließenden
  *     Merkmalssatz legt Verknüpfungen in `proposed` an — ohne jede Wirkung.
- *  2. **Bestätigen** (`confirmLink`): eine Person beim Betreiber macht den
+ *  2. **Bestätigen** (`confirmLink`): eine Person beim Vendor Manager macht den
  *     Vorschlag zur Identität; erst jetzt zählt 5.1 über Lieferanten hinweg.
  *  3. **Trennen** (`detachLink`): eine falsche Verknüpfung ist rückholbar, und
  *     die Historie bleibt (`mergeHistory`).
@@ -138,12 +138,12 @@ export async function loadIdentities(
  * Bestätigung zählt jeder Kandidatensatz als eigene Person (4.2.3).
  *
  * Der Lauf ist eine **Systemhandlung** (4.0, Regel 10): die Historie führt für
- * den Vorschlag deshalb keinen Benutzer. Ausgelöst wird er hier vom Betreiber,
+ * den Vorschlag deshalb keinen Benutzer. Ausgelöst wird er hier vom Vendor Manager,
  * weil der Prototyp keinen nächtlichen Lauf hat.
  */
 export async function proposeLinks(identity: LoadedIdentity): Promise<ActionResult> {
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
   const decision = checkPermission(
     identity.subject,
     'create',
@@ -187,7 +187,7 @@ export async function proposeLinks(identity: LoadedIdentity): Promise<ActionResu
     // Bestehende Identität eines der beiden Sätze weiterverwenden — sonst eine
     // neue anlegen. Eine Zusammenführung **zweier** bestehender Identitäten
     // schlägt dieser Lauf nicht vor: sie wäre ein Zusammenführen bestätigter
-    // Identitäten und gehört in die Hand einer Person beim Betreiber.
+    // Identitäten und gehört in die Hand einer Person beim Vendor Manager.
     const existing = left.workerIdentityId ?? right.workerIdentityId
     if (
       left.workerIdentityId !== null &&
@@ -506,7 +506,7 @@ export async function createIdentityForCandidate(
     return failure('Der Kandidatensatz ist schon bestätigt verknüpft.')
   }
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
 
   const decision = checkPermission(
     identity.subject,
@@ -549,7 +549,7 @@ export async function createIdentityForCandidate(
           workerIdentityId: created.id,
           candidateId: candidate.id,
           linkStatus: 'confirmed',
-          proposalBasis: 'Von einer Person beim Betreiber angelegt, nicht maschinell gefunden.',
+          proposalBasis: 'Von einer Person beim Vendor Manager angelegt, nicht maschinell gefunden.',
           proposedAt: now,
           confirmedAt: now,
           confirmedById: identity.user.id,
@@ -590,7 +590,7 @@ export async function createIdentityForCandidate(
   return success('Personenidentität angelegt und bestätigt verknüpft (3.6).')
 }
 
-/** Kandidatensätze ohne bestätigte Identität — nur für den Betreiber ([43]). */
+/** Kandidatensätze ohne bestätigte Identität — nur für den Vendor Manager ([43]). */
 export async function loadCandidatesWithoutIdentity(
   identity: LoadedIdentity,
 ): Promise<readonly { readonly id: string; readonly label: string }[]> {

@@ -208,7 +208,7 @@ describe('4.2 — der Fortschritt der eigenen Ausschreibung ([15])', () => {
       tenantId: OPERATOR_TENANT,
       tenantType: 'operator',
       customerTenantId: CUSTOMER_TENANT,
-      // Die Ausschreibung gehört dem Betreiber; dem Kunden ist sie
+      // Die Ausschreibung gehört dem Vendor Manager; dem Kunden ist sie
       // offengelegt, sonst käme er über die Mandantengrenze nicht hinweg (2.3).
       disclosedToTenantIds: [CUSTOMER_TENANT],
     }
@@ -272,14 +272,14 @@ describe('2.3 — zwischen Lieferanten und zwischen Kunden', () => {
   })
 })
 
-describe('3.6 — die Personenidentität ist ausschließlich beim Betreiber ([43])', () => {
-  it('der Betreiber liest sie', () => {
+describe('3.6 — die Personenidentität ist ausschließlich beim Vendor Manager ([43])', () => {
+  it('der Vendor Manager liest sie', () => {
     expect(checkPermission(subject('operatorCoordinator'), 'read', identityRef()).allowed).toBe(
       true,
     )
   })
 
-  it('der Betreiber verknüpft und trennt (Ä mit [43])', () => {
+  it('der Vendor Manager verknüpft und trennt (Ä mit [43])', () => {
     expect(checkPermission(subject('operatorCoordinator'), 'update', identityRef()).allowed).toBe(
       true,
     )
@@ -353,7 +353,7 @@ describe('3.7 — der Einsatz ist beiden Seiten zugänglich, jedem im eigenen Um
       if (visible === null) throw new Error('Der Einsatz muss lesbar sein.')
       expect(shows(visible, 'workerIdentityId')).toBe(false)
     }
-    // Der Betreiber sieht sie — sie ist seine Grundlage für 5.1.
+    // Der Vendor Manager sieht sie — sie ist seine Grundlage für 5.1.
     const operator = checkPermission(subject('operatorCoordinator'), 'read', assignmentRef())
     expect(project(ASSIGNMENT, operator)?.workerIdentityId).toBe('PI-0004')
   })

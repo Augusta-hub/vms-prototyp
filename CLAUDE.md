@@ -5,13 +5,13 @@ Deutschland. Funktionales Vorbild ist ivocoPro. **Es wird kein fremder Code,
 kein Markup und kein Text übernommen** — ausschließlich Eigenentwicklung auf
 Basis von [SPEC.md](SPEC.md).
 
-## Betreibermodell
+## Vendor-Management-Modell
 
-Das VMS wird aus Sicht eines **MSP / Neutral Vendor** gebaut: Ein Betreiber
+Das VMS wird aus Sicht eines **MSP / Neutral Vendor** gebaut: Ein Vendor Manager
 organisiert das Geschäft zwischen mehreren Kunden (Entleiher) und mehreren
 Lieferanten (Verleiher). **Er ist selbst nicht Teil der Überlassungskette** —
 überlassen wird vom Verleiher unmittelbar an den Entleiher, Grundlage ist der
-Arbeitnehmerüberlassungsvertrag zwischen diesen beiden; der Betreiber erhält
+Arbeitnehmerüberlassungsvertrag zwischen diesen beiden; der Vendor Manager erhält
 eine Gebühr. Alles andere wäre Kettenverleih und nach § 1 Abs. 1 Satz 3 AÜG
 unzulässig. Maßgeblich ist [SPEC.md](SPEC.md), Kapitel 1.2. Datentrennung
 zwischen Kunden und zwischen Lieferanten ist Pflicht, kein nachträgliches

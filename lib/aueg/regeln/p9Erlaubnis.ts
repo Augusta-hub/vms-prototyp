@@ -18,7 +18,7 @@
  *     `documentRef`.
  *  3. **Lücken sind Treffer.** Ein einziger nicht gedeckter Tag genügt.
  *  4. `submitted` und `rejected` decken keinen Tag — die Anerkennung ist die
- *     Handlung, mit der der Betreiber die Prüfung übernimmt.
+ *     Handlung, mit der der Vendor Manager die Prüfung übernimmt.
  *  5. Die Ergebnisart je Übergang steht in 4.7 (hier: `querschnitt.ts`).
  *  6. Ein `validTo` an einem Satz mit `unlimited` ist ein Datenfehler und wirkt
  *     wie ein befristeter Satz — es wird mit dem strengeren Wert gerechnet.
@@ -28,7 +28,7 @@
  * ein Treffer, nicht wie ein Freibrief.**
  *
  * Was P9 **nicht** tut: gegen ein Register prüfen. Geprüft wird der vom
- * Lieferanten eingestellte, vom Betreiber anerkannte Nachweis (5.0, „Was dieses
+ * Lieferanten eingestellte, vom Vendor Manager anerkannte Nachweis (5.0, „Was dieses
  * Kapitel nicht tut"; offene Frage 7).
  *
  * Dieses Modul ist **rein**: es liest eine Lage und gibt ein Ergebnis zurück.
@@ -542,7 +542,7 @@ function meldung(
       return (
         `P9: Die Anerkennung des Erlaubnissatzes ${satzhinweis} von ${lage.lieferant} steht noch aus ` +
         '(verificationStatus = submitted). Der Nachweis fehlt nicht — die Anerkennung ist die ' +
-        'Prüfhandlung des Betreibers (SPEC 5.4.1 Schritt 4, 5.4.6).'
+        'Prüfhandlung des Vendor Managers (SPEC 5.4.1 Schritt 4, 5.4.6).'
       )
     case 'anerkennungZurueckgewiesen':
       return `P9: Der Erlaubnissatz ${satzhinweis} von ${lage.lieferant} ist zurückgewiesen und deckt nichts (SPEC 5.4.3).`

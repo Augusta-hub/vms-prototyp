@@ -9,7 +9,7 @@
  * Die Absage setzt der **Lieferantendisponent selbst** (Fußnote [46],
  * Entscheidung zu vormals offener Frage 23): ein eng begrenztes Statusrecht auf
  * den eigenen Vorgang. Annahme, Fristverlängerung und der Fortschritt der
- * Ausschreibung bleiben beim Betreiber.
+ * Ausschreibung bleiben beim Vendor Manager.
  *
  * Nicht vorhanden sind — und damit nicht ausdrückbar:
  *

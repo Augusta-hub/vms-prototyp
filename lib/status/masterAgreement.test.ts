@@ -150,7 +150,7 @@ describe('Organisationsvertrag (4.8.1)', () => {
     ).toBe(false)
   })
 
-  it('führt den Vertrag allein der Betreiber — keine Gegenpartei setzt ihn in Kraft', () => {
+  it('führt den Vertrag allein der Vendor Manager — keine Gegenpartei setzt ihn in Kraft', () => {
     for (const rolle of ['procurementController', 'supplierAdmin'] as const) {
       expect(
         attemptTransition(MASTER_AGREEMENT_MODEL, 'activate', {

@@ -10,7 +10,7 @@
  *  - dass die **Bindefrist** das Angebot ablaufen lässt und seine offenen
  *    Profilvorschläge **abgeleitet** ablehnt (4.2.2 → 4.2.3), mit
  *    Fristbegründung und **ohne** Benutzer,
- *  - dass ein Vorschlag im **Entwurf** stehen bleibt: er hat den Betreiber
+ *  - dass ein Vorschlag im **Entwurf** stehen bleibt: er hat den Vendor Manager
  *    nie erreicht,
  *  - dass die Protokolleinträge das **Systemkennzeichen** tragen (3.12, 4.0
  *    Regel 10),
@@ -221,7 +221,7 @@ describe('Bindefrist des Angebots (4.2.2 → 4.2.3)', () => {
     expect(nachrichten.every((n) => n.statusTo === 'rejected')).toBe(true)
   })
 
-  it('lässt den Entwurf stehen — er hat den Betreiber nie erreicht (4.2.3)', async () => {
+  it('lässt den Entwurf stehen — er hat den Vendor Manager nie erreicht (4.2.3)', async () => {
     const { vorschlag } = await legeAusschreibungAn({
       nummer: '2026-0806',
       angebotsfrist: tag('2026-10-20'),

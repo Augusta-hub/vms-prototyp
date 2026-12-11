@@ -45,7 +45,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
   Szenario: Tagebudget und Fristende einer lückenlosen Kette
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und die Grenze beträgt 18 Monate
-    Wenn der Betreiber die Höchstüberlassungsdauer zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 15.01.2026 rechnet
     Dann ist der Kettenbeginn der 15.01.2026
     Und das Tagebudget beträgt 546 Tage, nämlich die Kalendertage vom 15.01.2026 bis zum 14.07.2027
     Und das Fristende der Höchstüberlassungsdauer ist der 14.07.2027
@@ -55,7 +55,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
   Szenario: Gleichzeitige Einsätze mit überlappenden Tagen zählen einmal
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" vom 15.01.2026 bis 14.04.2026 über die Kostenstelle "KST-4711" überlassen
     Und dieselbe Person ist vom 15.02.2026 bis 14.05.2026 zusätzlich über die Kostenstelle "KST-4712" desselben Kunden überlassen
-    Wenn der Betreiber die angerechnete Dauer zum Stichtag 14.05.2026 rechnet
+    Wenn der Vendor Manager die angerechnete Dauer zum Stichtag 14.05.2026 rechnet
     Dann zählt jeder Kalendertag mit mindestens einer laufenden Überlassung genau einmal
     Und die angerechnete Dauer beträgt 120 Tage, nämlich die Kalendertage vom 15.01.2026 bis zum 14.05.2026
     Und die Kette läuft ohne Lücke weiter, obwohl der erste Einsatz am 14.04.2026 endet
@@ -65,7 +65,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Angenommen "Jana Behrens" ist über "Rheinpersonal GmbH" vom 15.01.2026 bis 31.05.2026 überlassen und dieser Einsatz wird zum 31.05.2026 vorzeitig beendet
     Und dieselbe Person ist als Kandidat "Jana Behrens" bei "Elbe Zeitarbeit GmbH" geführt und mit der Personenidentität "PI-1001" bestätigt verknüpft
     Und ein neuer Einsatz über "Elbe Zeitarbeit GmbH" beginnt am 01.06.2026 am Standort "Werk Süd"
-    Wenn der Betreiber die Höchstüberlassungsdauer zum Stichtag 01.06.2026 rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 01.06.2026 rechnet
     Dann bleibt der Kettenbeginn der 15.01.2026
     Und die angerechnete Dauer wird über beide Einsätze fortgeschrieben und beträgt 138 Tage
     Und das Fristende bleibt der 14.07.2027
@@ -76,7 +76,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und "Nordwerk Metall GmbH" und "Nordwerk Service GmbH" gehören zum Konzernverbund "Nordwerk Gruppe"
     Und für "Nordwerk Service GmbH" ist eine Überlassung derselben Person ab dem 01.03.2026 geplant
-    Wenn der Betreiber die Höchstüberlassungsdauer für den geplanten Einsatz bei "Nordwerk Service GmbH" rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer für den geplanten Einsatz bei "Nordwerk Service GmbH" rechnet
     Dann ist der Kettenbeginn dieser Kette der 01.03.2026
     Und die Überlassungstage bei "Nordwerk Metall GmbH" werden nicht angerechnet
     Und das Ergebnis der Prüfung P1 ist eine Information
@@ -228,7 +228,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Und zwei Protokolleinträge liegen vor: der abgelehnte Übergang mit dem Ergebnis "blocked" und der vollzogene mit dem Ergebnis "success"
     Und der vollzogene Eintrag trägt die Prüfung "maxDurationCheck" und die Begründung mit Tatsachenbezug
     Und die Übersteuerung gilt nur für diesen einen Übergang dieses Profilvorschlags
-    Und die Übersteuerung wird in der Übersteuerungsübersicht des Betreibers geführt
+    Und die Übersteuerung wird in der Übersteuerungsübersicht des Vendor Managers geführt
 
   @q11 @p1 @uebersteuerung
   Szenario: Q11 Übersteuerungsversuch ohne richtige Datenlage wird zurückgewiesen
@@ -334,7 +334,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Angenommen für den Kunden "Nordwerk Metall GmbH" ist die Tarifzuordnung "Beispieltarif E2" mit maxAssignmentDurationMonths = 24 gültig
     Und für den Standort "Werk Süd" ist die Tarifzuordnung "Beispieltarif E1" mit maxAssignmentDurationMonths = 18 gültig
     Und "Jana Behrens" ist bei "Nordwerk Metall GmbH" am Standort "Werk Süd" seit dem 15.01.2026 lückenlos überlassen
-    Wenn der Betreiber die Höchstüberlassungsdauer zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 15.01.2026 rechnet
     Dann gilt die Grenze von 18 Monaten aus der Zuordnung des Standorts
     Und das Fristende der Höchstüberlassungsdauer ist der 14.07.2027
 
@@ -343,7 +343,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Angenommen für den Lieferanten "Rheinpersonal GmbH" ist die Tarifzuordnung "Beispieltarif Z1" mit maxAssignmentDurationMonths = 36 gültig
     Und für den Standort "Werk Süd" gilt die Grenze von 18 Monaten
     Und "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
-    Wenn der Betreiber die Höchstüberlassungsdauer zum Stichtag 15.01.2026 rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 15.01.2026 rechnet
     Dann wird die Zuordnung der Verleiherseite nicht gelesen
     Und das Fristende der Höchstüberlassungsdauer ist der 14.07.2027
 
@@ -448,7 +448,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
   Szenariogrundriss: Q25 Bewertung der Lücke nach der Drei-Monats-Regel
     Angenommen ein Einsatz von "Tobias Krohn" bei "Nordwerk Metall GmbH" endet am <ende>
     Und die Überlassung wird am <wiederaufnahme> fortgesetzt
-    Wenn der Betreiber die Lücke bewertet
+    Wenn der Vendor Manager die Lücke bewertet
     Dann ist der Lückenbeginn <lueckenbeginn> und das Lückenende <lueckenende>
     Und das Ergebnis der Bewertung ist "<bewertung>"
 
@@ -462,7 +462,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
   Szenario: Q25 Eine Unterbrechung gewinnt Kalenderzeit, aber keinen Überlassungstag
     Angenommen ein Einsatz von "Tobias Krohn" bei "Nordwerk Metall GmbH" hat am 01.10.2025 begonnen
     Und die Überlassung ist vom 01.04.2026 bis zum 30.06.2026 unterbrochen und wird am 01.07.2026 fortgesetzt
-    Wenn der Betreiber die Höchstüberlassungsdauer zum Stichtag 01.07.2026 rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 01.07.2026 rechnet
     Dann bleibt das Tagebudget von 547 Tagen unverändert
     Und die 91 Lückentage verbrauchen Kalenderzeit, aber kein Fristbudget
     Und das Fristende der Höchstüberlassungsdauer ist der 30.06.2027
@@ -696,7 +696,7 @@ Funktionalität: Höchstüberlassungsdauer je Person und Entleiher
     Angenommen "Jana Behrens" ist bei "Nordwerk Metall GmbH" seit dem 15.01.2026 lückenlos überlassen
     Und für den Standort "Werk Süd" gilt ab dem 01.04.2027 die Tarifzuordnung "Beispieltarif E3" mit maxAssignmentDurationMonths = 12
     Und das neu berechnete Fristende liegt damit vor dem Stichtag 01.04.2027
-    Wenn der Betreiber die Höchstüberlassungsdauer zum Stichtag 01.04.2027 rechnet
+    Wenn der Vendor Manager die Höchstüberlassungsdauer zum Stichtag 01.04.2027 rechnet
     Dann wird mit dem Wert gerechnet, der am Stichtag gilt
     Und das Ergebnis ist eine Warnung mit Pflicht-Eskalation an den MSP-Administrator
     Und das Fristende der Höchstüberlassungsdauer wird auf den 01.04.2027 gesetzt

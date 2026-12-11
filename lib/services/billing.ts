@@ -2,7 +2,7 @@
  * Fachdienst Abrechnung — SPEC **3.9** (Objekte) und **4.5** (Statusmodelle der
  * Abrechnungsperiode und der Abrechnungsaufstellung).
  *
- * **Was dieser Dienst erzeugt, ist keine Forderung** (1.2). Der Betreiber ist
+ * **Was dieser Dienst erzeugt, ist keine Forderung** (1.2). Der Vendor Manager ist
  * nicht Teil der Überlassungskette: der Verleiher rechnet selbst mit dem
  * Entleiher ab, und dieser Dienst erzeugt dafür die Grundlage — **eine**
  * Aufstellung je Periode, Kunde und Lieferant, die der Lieferant als
@@ -32,7 +32,7 @@
  *
  * **Der Satz wird je Leistungstag aufgelöst** (*Frage 62*, 3.3). Bis zum
  * 3. Dezember 2026 stand er am Einsatz — zwei Preispositionen, eine je Seite.
- * Das setzte voraus, dass der Betreiber einkauft und verkauft, und es machte
+ * Das setzte voraus, dass der Vendor Manager einkauft und verkauft, und es machte
  * eine Preisrunde unmöglich: ein am Einsatz konservierter Preis widerspricht
  * der Abrede, dass eine Preisänderung „ab dem vereinbarten Zeitpunkt für alle
  * Einsätze" gilt. Heute nennt der Einsatz seine Qualifikationsstufe, der Tag
@@ -521,7 +521,7 @@ interface Belegbezug {
  *
  * **Q38 gilt jetzt immer.** 4.7 führte die Zeile als „→ `created` (Einkauf)":
  * die Erlaubnis ist die des Lieferanten, und auf der Verkaufsseite rechnete der
- * Betreiber mit dem Kunden ab. Seit dem Umbau (*Frage 62*) gibt es nur eine
+ * Vendor Manager mit dem Kunden ab. Seit dem Umbau (*Frage 62*) gibt es nur eine
  * Aufstellung, und sie betrifft **immer** einen Lieferanten — die Einschränkung
  * ist mit der Seite entfallen, nicht gelockert worden.
  *
@@ -781,7 +781,7 @@ export async function openBillingPeriod(
 ): Promise<ActionResult> {
   if (input.periodNumber.trim() === '') return failure('Die Periodennummer ist Pflicht (3.9).')
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
   const kunde =
     input.customerId === null
       ? null
@@ -1041,7 +1041,7 @@ export async function createBillingStatement(
   })
   if (periode === null) return failure('Unbekannte Abrechnungsperiode.')
   const operatorTenant = await prisma.tenant.findFirst({ where: { tenantType: 'operator' } })
-  if (operatorTenant === null) return failure('Kein Betreibermandant vorhanden (3.11).')
+  if (operatorTenant === null) return failure('Kein Vendor-Manager-Mandant vorhanden (3.11).')
 
   const kunde = await prisma.customer.findUnique({ where: { id: input.customerId } })
   const lieferant = await prisma.supplier.findUnique({ where: { id: input.supplierId } })
@@ -1621,7 +1621,7 @@ function beleglage(
  * Wer beanstandet hat (3.14) — die Partei, an die die Klärung geht (4.5.2).
  *
  * Abgelesen wird der **Mandant** des beanstandenden Benutzers, nicht die Rolle
- * des gerade Handelnden: die Klärung vollzieht der Betreiber, und er ist nicht
+ * des gerade Handelnden: die Klärung vollzieht der Vendor Manager, und er ist nicht
  * die beanstandende Seite. Vor dem Umbau stand die Seite am Beleg; jetzt steht
  * sie in `disputedBy`.
  */

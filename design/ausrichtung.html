@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grundausrichtung der Oberfläche — VMS-Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --papier:#f5f7f7; --flaeche:#fff; --flaeche-2:#f1f4f3; --linie:#e3e9e7; --linie-stark:#cbd4d1;
+  --tinte:#111817; --tinte-2:#4e5a57; --tinte-3:#6e7b78;
+  --akzent:#0d6a73; --akzent-hell:#12838d; --akzent-weich:#e4f2f3;
+  --gut:#1d6a4a; --gut-weich:#e7f3ec; --warn:#8a5706; --warn-weich:#fcf1dc; --krit:#9a3324; --krit-weich:#fdeae5;
+  --rund:14px; --rund-klein:9px; --pille:999px;
+  --schatten:0 1px 2px rgba(16,28,26,.04), 0 12px 32px -20px rgba(16,28,26,.2);
+  --titel:"IBM Plex Sans Condensed",system-ui,sans-serif;
+  --text:"IBM Plex Sans",system-ui,sans-serif;
+  --zahl:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--tinte);font-family:var(--text);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.blatt{max-width:1080px;margin:0 auto;padding:40px 24px 96px}
+h1{font-family:var(--titel);font-size:34px;font-weight:600;letter-spacing:-.015em;margin:0 0 6px}
+.unterzeile{color:var(--tinte-3);font-size:15px;margin:0 0 34px}
+h2{font-family:var(--titel);font-size:22px;font-weight:600;margin:52px 0 6px}
+h3{font-family:var(--titel);font-size:16px;font-weight:600;margin:26px 0 8px}
+p{margin:10px 0;max-width:76ch}
+strong{font-weight:600}
+code{font-family:var(--zahl);font-size:.86em;background:var(--flaeche-2);border:1px solid var(--linie);border-radius:5px;padding:0 5px}
+.leit{border-left:3px solid var(--akzent);background:var(--flaeche);border-radius:3px var(--rund) var(--rund) 3px;padding:16px 20px;margin:20px 0;box-shadow:var(--schatten)}
+.leit p{margin:0;max-width:none}
+
+/* ---------- Schalter ---------- */
+.schalter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+.schalter span{font-size:12px;color:var(--tinte-3);margin-right:2px;min-width:72px}
+.schalter button{font:inherit;font-size:13px;font-weight:500;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--tinte-2);border-radius:var(--pille);padding:7px 15px;cursor:pointer}
+.schalter button[aria-pressed="true"]{background:var(--akzent);border-color:var(--akzent);color:#fff}
+
+/* ---------- Nachbau der Anwendung ---------- */
+.rahmen{background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--rund);box-shadow:var(--schatten);overflow:hidden;margin:14px 0 8px}
+.app{display:grid;grid-template-columns:186px minmax(0,1fr)}
+.kopf{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--linie);font-size:12px}
+.zeichen{width:24px;height:24px;border-radius:8px;background:var(--akzent);color:#fff;display:grid;place-items:center;font-family:var(--titel);font-weight:700;font-size:10px}
+.kopf .wer{margin-left:auto;text-align:right;line-height:1.25;color:var(--tinte-3)}
+.kopf .wer b{display:block;color:var(--tinte);font-size:12px}
+.mandant{border:1px solid var(--linie);border-radius:var(--pille);padding:4px 11px;color:var(--tinte-2);background:var(--flaeche-2)}
+nav{border-right:1px solid var(--linie);padding:12px 8px;font-size:12px;min-height:420px}
+nav b{display:block;font-family:var(--titel);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--tinte-3);padding:10px 8px 4px}
+nav a{display:block;padding:6px 9px;border-radius:7px;color:var(--tinte-2);text-decoration:none}
+nav a.auf{background:var(--akzent-weich);color:var(--akzent);font-weight:600}
+.flaeche{padding:18px 20px 26px;min-width:0}
+.flaeche h4{font-family:var(--titel);font-size:19px;margin:0 0 2px;font-weight:600}
+.flaeche .tag{color:var(--tinte-3);font-size:12px;margin:0 0 16px}
+.abschnitt{font-family:var(--titel);font-size:13px;font-weight:600;color:var(--tinte-2);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+.abschnitt em{font-style:normal;font-size:11px;color:var(--tinte-3);font-weight:400}
+
+.kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.kachel{border:1px solid var(--linie);border-radius:var(--rund-klein);padding:12px 14px;position:relative;overflow:hidden}
+.kachel::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--akzent)}
+.kachel.w::before{background:var(--warn)} .kachel.k::before{background:var(--krit)} .kachel.g::before{background:var(--gut)}
+.kachel u{display:block;font-family:var(--titel);font-size:26px;font-weight:600;text-decoration:none;line-height:1.1}
+.kachel.w u{color:var(--warn)} .kachel.k u{color:var(--krit)} .kachel.g u{color:var(--gut)} .kachel u{color:var(--akzent)}
+.kachel s{display:block;text-decoration:none;font-size:12px;font-weight:600;color:var(--tinte);margin-top:1px}
+.kachel i{display:block;font-style:normal;font-size:10.5px;color:var(--tinte-3);margin-top:5px;line-height:1.4}
+.kachel ol{list-style:none;margin:9px 0 0;padding:9px 0 0;border-top:1px solid var(--linie);font-size:10.5px;color:var(--tinte-2);display:flex;flex-direction:column;gap:5px}
+.kachel ol span{color:var(--tinte-3)}
+
+.zeilen{display:flex;flex-direction:column;gap:7px}
+.zeile{border:1px solid var(--linie);border-left:3px solid var(--linie-stark);border-radius:var(--rund-klein);padding:9px 12px;font-size:12px}
+.zeile.w{border-left-color:var(--warn)} .zeile.k{border-left-color:var(--krit)} .zeile.a{border-left-color:var(--akzent)}
+.zeile .kopfz{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.zeile .titel{font-family:var(--titel);font-size:13px;font-weight:600}
+.zeile .frist{margin-left:auto;font-size:11px;color:var(--tinte-2);font-variant-numeric:tabular-nums}
+.zeile.k .frist{color:var(--krit)} .zeile.w .frist{color:var(--warn)}
+.zeile p{margin:5px 0 0;font-size:11.5px;color:var(--tinte-2);max-width:none}
+.zeile .fuss{margin-top:6px;font-size:10.5px;color:var(--tinte-3);display:flex;gap:12px;flex-wrap:wrap}
+.chip{display:inline-flex;padding:2px 9px;border-radius:var(--pille);font-size:10px;font-weight:600;background:var(--flaeche-2);color:var(--tinte-2)}
+.chip.a{background:var(--akzent-weich);color:var(--akzent)}
+.chip.w{background:var(--warn-weich);color:var(--warn)}
+.chip.k{background:var(--krit-weich);color:var(--krit)}
+.chip.g{background:var(--gut-weich);color:var(--gut)}
+
+/* Prozesskette */
+.bahnen{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.bahn{background:var(--flaeche-2);border-radius:var(--rund-klein);padding:9px;min-height:188px}
+.bahn h5{margin:0 0 2px;font-family:var(--titel);font-size:11px;font-weight:600}
+.bahn .anz{font-family:var(--titel);font-size:21px;font-weight:600;color:var(--akzent);line-height:1}
+.bahn .karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:7px;padding:7px 8px;margin-top:7px;font-size:10px;line-height:1.4}
+.bahn .karte b{display:block;font-size:10.5px}
+.bahn .karte em{font-style:normal;color:var(--tinte-3)}
+.bahn .karte.stockt{border-left:3px solid var(--krit)}
+.bahn .karte.warten{border-left:3px solid var(--warn)}
+
+/* Arbeitsflächen-Skizzen */
+.skizzen{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:18px;margin-top:12px}
+.skizze{background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--rund);box-shadow:var(--schatten);overflow:hidden;display:flex;flex-direction:column}
+.skizze .bild{background:var(--flaeche-2);padding:12px;border-bottom:1px solid var(--linie)}
+.skizze .txt{padding:14px 16px 16px}
+.skizze h3{margin:0 0 4px}
+.skizze p{font-size:12.5px;color:var(--tinte-2);margin:6px 0 0}
+.bar{background:var(--flaeche);border:1px solid var(--linie-stark);border-radius:5px;height:13px;margin-bottom:6px}
+.bar.voll{background:var(--akzent-weich);border-color:var(--akzent-weich)}
+.bar.hoch{height:46px}
+.zweispalt{display:grid;grid-template-columns:86px minmax(0,1fr);gap:7px}
+.zweispalt .liste{display:flex;flex-direction:column;gap:5px}
+.zweispalt .liste .bar{height:15px;margin:0}
+.zweispalt .liste .bar.aktiv{background:var(--akzent-weich);border-color:var(--akzent)}
+.urteil{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+
+table{width:100%;border-collapse:collapse;margin:14px 0;background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--rund);overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--linie);vertical-align:top}
+th{font-size:12px;color:var(--tinte-3);font-weight:600}
+tr:last-child td{border-bottom:0}
+.ja{color:var(--gut);font-weight:600} .nein{color:var(--krit);font-weight:600} .teils{color:var(--warn);font-weight:600}
+ol.frage{counter-reset:f;list-style:none;padding:0}
+ol.frage li{counter-increment:f;background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--rund);padding:14px 18px 14px 52px;position:relative;margin:10px 0;box-shadow:var(--schatten)}
+ol.frage li::before{content:counter(f);position:absolute;left:16px;top:14px;width:24px;height:24px;border-radius:50%;background:var(--akzent-weich);color:var(--akzent);display:grid;place-items:center;font-family:var(--titel);font-weight:700;font-size:12px}
+ol.frage b{display:block;font-size:14.5px}
+ol.frage p{margin:4px 0 0;font-size:13px;color:var(--tinte-2)}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--linie);font-size:12px;color:var(--tinte-3)}
+@media (max-width:760px){.app{grid-template-columns:1fr}nav{display:none}.bahnen{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="blatt">
+
+<h1>Grundausrichtung der Oberfläche</h1>
+<p class="unterzeile">Drei Varianten für den Einstieg, drei für die Arbeitsfläche — und was sie für Kunde, Dienstleister und MSP bedeuten. Alle Daten erfunden.</p>
+
+<div class="leit">
+<p><strong>Der Befund zuerst.</strong> Kunde und Dienstleister wollen dasselbe wissen, nur von den
+gegenüberliegenden Seiten des Tisches: <em>wer ist draußen, was ist offen, wer wartet auf mich.</em>
+Das ist keine Einschränkung, sondern die wichtigste Nachricht für den Bau — es braucht
+<strong>eine</strong> Oberfläche mit einer Blickrichtung je Rolle, nicht drei Programme. Der MSP
+bekommt dieselbe Oberfläche und <strong>eine Achse mehr</strong>: den Mandanten.</p>
+</div>
+
+<h2>1 — Was jede Seite wissen will</h2>
+<table>
+<tr><th style="width:18%">Rolle</th><th>Die drei Fragen beim Öffnen</th><th style="width:30%">Was sie nicht sehen darf</th></tr>
+<tr><td><strong>Kunde</strong><br><span style="color:var(--tinte-3);font-size:12px">KB · KG · KE</span></td>
+<td>Wie viele Leute sind gerade bei mir im Einsatz, und bis wann?<br>Welche meiner Stellen sind offen, und bewegt sich etwas?<br>Welche Profile liegen bei mir zur Entscheidung?</td>
+<td>andere Kunden; Einkaufspreise und Gebührensatz des Lieferanten; Lieferanten ohne Beauftragung</td></tr>
+<tr><td><strong>Dienstleister</strong><br><span style="color:var(--tinte-3);font-size:12px">LD · LA</span></td>
+<td>Wen habe ich wo im Einsatz, und wann läuft es aus?<br>Zu welchen Ausschreibungen bin ich eingeladen, und wann endet die Frist?<br>Was ist aus meinen Profilen geworden?</td>
+<td>andere Lieferanten; Angebote der Mitbewerber; Kunden ohne eigene Beauftragung</td></tr>
+<tr><td><strong>MSP</strong><br><span style="color:var(--tinte-3);font-size:12px">MA · MD</span></td>
+<td>Wo hängt der Prozess — über alle Kunden und Lieferanten?<br>Welche AÜG-Fristen laufen zu?<br>Läuft die Abrechnungsperiode rund?</td>
+<td>— (sieht alles, protokolliert; 2.2/2.3)</td></tr>
+</table>
+
+<h2>2 — Drei Varianten für den Einstieg</h2>
+<p>Dieselben erfundenen Daten, dreimal anders geordnet. Rolle und Variante umschalten:</p>
+
+<div class="schalter">
+  <span>Rolle</span>
+  <button data-rolle="kunde" aria-pressed="true">Kunde</button>
+  <button data-rolle="lieferant" aria-pressed="false">Dienstleister</button>
+  <button data-rolle="msp" aria-pressed="false">MSP</button>
+</div>
+<div class="schalter">
+  <span>Variante</span>
+  <button data-variante="A" aria-pressed="true">A — Arbeitsvorrat</button>
+  <button data-variante="B" aria-pressed="false">B — Überblick</button>
+  <button data-variante="C" aria-pressed="false">C — Prozesskette</button>
+</div>
+
+<div class="rahmen">
+  <div class="app">
+    <div class="kopf">
+      <div class="zeichen">VMS</div>
+      <div id="mandantfeld"></div>
+      <div class="wer"><b id="wername">—</b><span id="werorg">—</span></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="flaeche" id="flaeche"></div>
+  </div>
+</div>
+<p id="urteil" style="font-size:13px;color:var(--tinte-2)"></p>
+
+<h2>3 — Drei Varianten für die Arbeitsfläche</h2>
+<p>Davon unabhängig: wie ein einzelner Vorgang bearbeitet wird. Die Entscheidung fällt je
+Fläche und nicht ein für alle Mal.</p>
+
+<div class="skizzen">
+  <div class="skizze">
+    <div class="bild">
+      <div class="bar voll"></div><div class="bar hoch"></div><div class="bar hoch"></div><div class="bar hoch" style="margin:0"></div>
+    </div>
+    <div class="txt">
+      <h3>L1 — Lange Seite</h3>
+      <p><strong>Heute im Prototyp.</strong> Jeder Vorgang als vollständige Karte untereinander.</p>
+      <p>Ehrlich und einfach; ab etwa 30 Vorgängen scrollt man blind. Für Stammdaten richtig, für Listen nicht.</p>
+      <div class="urteil"><span class="chip g">einfach</span><span class="chip k">skaliert nicht</span></div>
+    </div>
+  </div>
+  <div class="skizze">
+    <div class="bild">
+      <div class="bar voll"></div>
+      <div class="zweispalt">
+        <div class="liste"><div class="bar"></div><div class="bar aktiv"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+        <div><div class="bar hoch" style="margin-bottom:6px"></div><div class="bar hoch" style="margin:0"></div></div>
+      </div>
+    </div>
+    <div class="txt">
+      <h3>L2 — Liste und Beleg</h3>
+      <p>Links die schmale Liste, rechts der gewählte Vorgang. Kein Seitenwechsel, die Liste bleibt stehen.</p>
+      <p>Der Standard moderner Verwaltungsprogramme. Gut für Einsätze, Bedarf, Besetzung, Verträge.</p>
+      <div class="urteil"><span class="chip g">Übersicht + Tiefe</span><span class="chip a">empfohlen</span></div>
+    </div>
+  </div>
+  <div class="skizze">
+    <div class="bild">
+      <div class="bar voll"></div>
+      <div class="bar"></div><div class="bar"></div>
+      <div class="bar hoch" style="background:var(--akzent-weich);border-color:var(--akzent)"></div>
+      <div class="bar"></div><div class="bar" style="margin:0"></div>
+    </div>
+    <div class="txt">
+      <h3>L3 — Tabelle mit Aufklappen</h3>
+      <p>Dichte Tabelle, die Zeile klappt an Ort und Stelle auf.</p>
+      <p>Für Massenarbeit: 40 Stundenjournale prüfen, Aufstellungspositionen durchgehen. Hier zählt jede Zeile auf dem Schirm.</p>
+      <div class="urteil"><span class="chip g">dicht</span><span class="chip w">nur für Massenarbeit</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>4 — Empfehlung</h2>
+<table>
+<tr><th style="width:26%">Fläche</th><th style="width:22%">Einstieg / Layout</th><th>Warum</th></tr>
+<tr><td><strong>Startseite</strong></td><td>B über A</td><td>Oben der <strong>Bestand</strong> (wer ist draußen, was ist offen, wer wartet), darunter der <strong>Arbeitsvorrat</strong>. Der Kunde hat seine drei Fragen nach fünf Sekunden beantwortet, der Disponent seine Liste. Keine Zahl ohne Weg zur Sache.</td></tr>
+<tr><td><strong>Durchsatz</strong> (neu, nur MSP)</td><td>C</td><td>Die Prozesskette ist der Komplettblick, den der MSP will — und für einen einzelnen Kunden mit sechs Einsätzen überdimensioniert. Deshalb eigene Fläche statt Startseite für alle.</td></tr>
+<tr><td>Einsätze · Bedarf · Besetzung · Verträge</td><td>L2</td><td>Viele Vorgänge, jeder mit Tiefe. Liste bleibt stehen, der Beleg wechselt.</td></tr>
+<tr><td>Zeiten · Abrechnung</td><td>L3</td><td>Massenprüfung. Eine Zeile je Journal, Aufklappen für die Positionen.</td></tr>
+<tr><td>Stammdaten · Nachweise · Protokoll</td><td>L1</td><td>Wenige, lange Formulare. Die lange Seite ist hier die ruhigste Form.</td></tr>
+</table>
+
+<div class="leit">
+<p><strong>Was das für den vorhandenen Code heißt.</strong> Die Startseite „Heute" ist Variante A und
+bleibt — sie wird um den Bestandsteil nach oben ergänzt. Die Kacheln zählen heute Entscheidungen
+und Fristen; dazu kommen <em>laufende Einsätze</em>, <em>offene Stellen</em> und <em>Profile in
+Entscheidung</em>, je Rolle anders benannt und aus denselben Ladefunktionen. L2 ist ein Umbau je
+Fachseite und geht nacheinander, ohne die Fachlogik zu berühren.</p>
+</div>
+
+<h2>5 — Was Sie entscheiden sollten</h2>
+<ol class="frage">
+<li><b>Startseite: B über A — oder A allein?</b>
+<p>B kostet eine zusätzliche Bestandsabfrage je Rolle und macht die Seite länger. A allein bleibt knapp, beantwortet dem Kunden aber nicht „wie viele Leute habe ich draußen".</p></li>
+<li><b>Bekommt der MSP die Prozesskette als eigene Fläche?</b>
+<p>Sie ist der Komplettblick, braucht aber eine eigene Auswertung über alle Mandanten — der erste Teil des Programms, der nicht nur vorhandene Listen zusammenstellt.</p></li>
+<li><b>Mandantenwahl in der Kopfzeile?</b>
+<p>Der MSP sieht alles. Ohne Filter ist „alles" bei vier Kunden und sieben Lieferanten noch lesbar, ab zwanzig nicht mehr. Der Filter ist eine Sicht, keine Rechtegrenze — die bleibt in der Prüffunktion.</p></li>
+<li><b>Reihenfolge des Umbaus auf L2.</b>
+<p>Vorschlag: Einsätze zuerst (die längste Seite, der häufigste Blick), dann Besetzung, dann Bedarf. Zeiten und Abrechnung bleiben vorerst, wie sie sind.</p></li>
+</ol>
+
+<footer>
+Eigenentwicklung auf Grundlage von SPEC.md · keine fremden Vorlagen, kein fremdes Markup ·
+alle Namen, Zahlen und Vorgänge sind erfunden · Stand 7. Dezember 2026
+</footer>
+</div>
+
+<script>
+const DATEN = {
+  kunde: {
+    name: 'Sonja Hellwig', org: 'Nordwerk Metall GmbH · KB', mandant: null,
+    nav: ['Heute','Einsätze','Meine Stellen','Profile','Zeiten','Abrechnung','Stammdaten'],
+    titel: 'Guten Tag, Sonja', tag: 'Montag, 7. Dezember 2026 · Nordwerk Metall GmbH',
+    bestand: [
+      {z:'14', t:'Laufende Einsätze', i:'2 enden im Dezember', k:'', l:['Montage Linie 2 · M. D. <span>bis 28.02.</span>','Lager Nord · T. K. <span>bis 31.12.</span>','Instandhaltung · J. R. <span>unbefristet</span>']},
+      {z:'3', t:'Offene Stellen', i:'1 ohne Angebot', k:'w', l:['Staplerfahrer Nacht <span>Frist 12.12.</span>','Montage Linie 4 <span>2 Angebote</span>','Qualität Prüfer <span>kein Angebot</span>']},
+      {z:'5', t:'Profile zu entscheiden', i:'ältestes seit 6 Tagen', k:'w', l:['Fachkraft Montage <span>seit 6 T.</span>','Staplerfahrer <span>seit 3 T.</span>','Prüfer QS <span>Interview 10.12.</span>']},
+      {z:'2', t:'Fristen in Sicht', i:'Höchstüberlassungsdauer', k:'k', l:['Einsatz E-0003 <span>in 24 Tagen</span>','Equal Pay E-0007 <span>in 29 Tagen</span>']}
+    ],
+    vorrat: [
+      {k:'k', art:'Hakt', titel:'Profilvorschlag PV-0042', frist:'seit 6 Tagen offen', p:'Fachkraft Montage · Rheinpersonal GmbH. Rückmeldung an den Lieferanten steht aus.', f:['Besetzung','dem Kunden vorgelegt','SPEC 4.2, 2.4']},
+      {k:'w', art:'Entscheidung', titel:'Stundenjournale November', frist:'bis 10.12.', p:'8 Journale warten auf Ihre Freigabestufe (KG). Ohne Entscheidung hält die Abrechnungsperiode.', f:['Zeiten','in Freigabe','SPEC 4.4']},
+      {k:'w', art:'Entscheidung', titel:'Verlängerung E-2026-0003', frist:'in 9 Tagen', p:'Beantragt bis 31.03.2027. Ohne Entscheidung endet der Einsatz zum geplanten Ende.', f:['Einsätze','beantragt','SPEC 4.3.2']},
+      {k:'a', art:'Frist', titel:'Einsatz E-2026-0003', frist:'in 24 Tagen', p:'Die Höchstüberlassungsdauer endet — Verlängerung oder Beendigung entscheiden.', f:['Einsätze','aktiv','§ 1 Abs. 1b AÜG']}
+    ],
+    bahnen:[['Bedarf','3'],['Ausschreibung','2'],['Profile','5'],['Einsätze','14'],['Zeiten','8'],['Abrechnung','1']],
+    urteilA:'A allein: der Kunde sieht seine Aufgaben, aber nicht seinen Bestand — „wie viele Leute habe ich draußen" bleibt unbeantwortet.',
+    urteilB:'B: die drei Fragen des Kunden stehen oben, jede Kachel führt in die Liste. Das ist die Form, die er erwartet.',
+    urteilC:'C: für 14 Einsätze zu groß gedacht — die Kette zeigt dem Kunden vor allem leere Bahnen.'
+  },
+  lieferant: {
+    name: 'Holger Pietsch', org: 'Rheinpersonal GmbH · LD', mandant: null,
+    nav: ['Heute','Meine Einsätze','Einladungen','Meine Profile','Zeiten','Abrechnung','Nachweise'],
+    titel: 'Guten Tag, Holger', tag: 'Montag, 7. Dezember 2026 · Rheinpersonal GmbH',
+    bestand: [
+      {z:'9', t:'Eigene Einsätze', i:'bei 3 Kunden', k:'', l:['Nordwerk · 5 <span>1 endet 31.12.</span>','Südharz · 3 <span>—</span>','Hansa Werft · 1 <span>unterbrochen</span>']},
+      {z:'4', t:'Einladungen offen', i:'2 ohne Angebot', k:'w', l:['Staplerfahrer Nacht <span>Frist 12.12.</span>','Montage Linie 4 <span>Angebot ab</span>','Qualität Prüfer <span>nicht geöffnet</span>']},
+      {z:'6', t:'Profile im Rennen', i:'1 Interview', k:'', l:['PV-0042 <span>beim Kunden, 6 T.</span>','PV-0039 <span>Interview 10.12.</span>','PV-0051 <span>vorgelegt</span>']},
+      {z:'1', t:'Nachweis läuft ab', i:'AÜG-Erlaubnis', k:'k', l:['Urkunde <span>27.12.2026</span>']}
+    ],
+    vorrat: [
+      {k:'k', art:'Frist', titel:'AÜG-Erlaubnis', frist:'in 20 Tagen', p:'Die Erlaubnis läuft ab; die Verlängerungsurkunde ist einzustellen. Ohne sie ist keine Überlassung zulässig.', f:['Nachweise','anerkannt','§ 1 AÜG, SPEC 5.4.4']},
+      {k:'w', art:'Frist', titel:'Einladung zu BA-2026-0006', frist:'in 5 Tagen', p:'Staplerfahrer Nachtschicht · Nordwerk Metall GmbH. Noch kein Angebot abgegeben.', f:['Einladungen','eingeladen','SPEC 4.2']},
+      {k:'w', art:'Entscheidung', titel:'Stundenjournale November', frist:'bis 03.12. fällig', p:'5 Journale stehen noch auf „erfasst". Der Fristablauf reicht sie nicht ein.', f:['Zeiten','erfasst','SPEC 2.4, 4.0']},
+      {k:'a', art:'Frist', titel:'Einsatz E-2026-0011', frist:'in 24 Tagen', p:'Geplantes Ende 31.12.2026 — Verlängerung mit dem Kunden klären.', f:['Meine Einsätze','aktiv','SPEC 4.3']}
+    ],
+    bahnen:[['Einladungen','4'],['Angebote','2'],['Profile','6'],['Einsätze','9'],['Zeiten','5'],['Abrechnung','2']],
+    urteilA:'A allein: gut für den Disponenten im Tagesgeschäft, sagt aber nichts über den eigenen Bestand beim Kunden.',
+    urteilB:'B: spiegelbildlich zum Kunden — dieselbe Oberfläche, andere Blickrichtung. Genau ein Bauteil, zwei Beschriftungen.',
+    urteilC:'C: zeigt dem Lieferanten, wo seine Profile hängenbleiben — interessant, aber kein täglicher Einstieg.'
+  },
+  msp: {
+    name: 'Anke Reimers', org: 'Rheinmain Personalsteuerung · MA', mandant: 'Alle Mandanten ▾',
+    nav: ['Heute','Durchsatz','Bedarf','Besetzung','Einsätze','Zeiten','Abrechnung','Stammdaten','Protokoll'],
+    titel: 'Guten Tag, Anke', tag: 'Montag, 7. Dezember 2026 · 4 Kunden · 7 Lieferanten',
+    bestand: [
+      {z:'63', t:'Laufende Einsätze', i:'über 4 Kunden', k:'', l:['Nordwerk Metall <span>28</span>','Südharz Logistik <span>19</span>','Hansa Werft <span>16</span>']},
+      {z:'11', t:'Offene Ausschreibungen', i:'2 ohne Angebot', k:'w', l:['BA-0006 Stapler <span>0 Angebote</span>','BA-0009 Montage <span>2 Angebote</span>','BA-0011 QS <span>Frist 15.12.</span>']},
+      {z:'6', t:'AÜG-Fristen', i:'3 unter 30 Tagen', k:'k', l:['HÜD E-0003 <span>24 Tage</span>','Erlaubnis Rheinpersonal <span>20 Tage</span>','Equal Pay E-0007 <span>29 Tage</span>']},
+      {z:'12', t:'Journale offen', i:'Periode schließt in 3 Tagen', k:'w', l:['Nordwerk <span>8</span>','Südharz <span>3</span>','Hansa <span>1</span>']}
+    ],
+    vorrat: [
+      {k:'k', art:'Hakt', titel:'Abrechnungsaufstellung AR-2026-0031', frist:'seit 4 Tagen', p:'Beanstandet: Menge weicht vom Journal ab. Hält den Schluss der Periode 2026-11 auf.', f:['Abrechnung','beanstandet','SPEC 4.5.2']},
+      {k:'k', art:'Frist', titel:'Lieferant Rheinpersonal GmbH', frist:'in 20 Tagen', p:'Die AÜG-Erlaubnis läuft ab; ohne sie ist keine Überlassung zulässig.', f:['Stammdaten','aktiv','§ 1 AÜG, P9']},
+      {k:'w', art:'Entscheidung', titel:'Abrechnungsperiode 2026-11', frist:'in 3 Tagen', p:'Schluss steht an: 12 Journale unentschieden, 2 Aufstellungen nicht abgegeben.', f:['Abrechnung','offen','SPEC 4.5.1']},
+      {k:'w', art:'Frist', titel:'Ausschreibung BA-2026-0006', frist:'seit 2 Tagen verstrichen', p:'Kein Angebot eingegangen; der Fristablauf besetzt nichts. Nachfassen oder zweite Runde.', f:['Bedarf','veröffentlicht','SPEC 4.2, 2.4']}
+    ],
+    bahnen:[['Bedarf','7'],['Ausschreibung','11'],['Profile','23'],['Einsätze','63'],['Zeiten','12'],['Abrechnung','5']],
+    urteilA:'A allein: der MSP-Disponent arbeitet so den Tag ab — die Leitung sieht aber keinen Bestand und keinen Engpass.',
+    urteilB:'B: Bestand über alle Mandanten, mit der Mandantenwahl in der Kopfzeile als zusätzlicher Achse.',
+    urteilC:'C: der Komplettblick. Jede Bahn zeigt Anzahl und die Vorgänge, die stocken — hier ist die Variante zu Hause.'
+  }
+};
+
+const KARTEN = {
+  kunde:[['Stapler Nacht','Frist in 5 T.','warten'],['Montage L4','2 Angebote','']],
+  lieferant:[['BA-0006','Angebot offen','warten'],['PV-0042','beim Kunden','']],
+  msp:[['BA-0006','ohne Angebot','stockt'],['PV-0042','6 Tage offen','warten']]
+};
+
+let rolle = 'kunde', variante = 'A';
+
+function sicher(wert){ return String(wert).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function zeichne(){
+  const d = DATEN[rolle];
+  document.getElementById('wername').textContent = d.name;
+  document.getElementById('werorg').textContent = d.org;
+  document.getElementById('mandantfeld').innerHTML =
+    d.mandant === null ? '' : '<span class="mandant">' + sicher(d.mandant) + '</span>';
+
+  const navNamen = variante === 'C' && rolle !== 'msp' ? d.nav : d.nav;
+  const auf = variante === 'C' && rolle === 'msp' ? 'Durchsatz' : 'Heute';
+  document.getElementById('nav').innerHTML =
+    '<b>Arbeit</b>' + navNamen.map(n =>
+      '<a href="#" class="' + (n === auf ? 'auf' : '') + '" onclick="return false">' + sicher(n) + '</a>').join('');
+
+  const vorrat = '<div class="zeilen">' + d.vorrat.map(p =>
+      '<div class="zeile ' + p.k + '"><div class="kopfz">' +
+      '<span class="chip ' + (p.art === 'Entscheidung' ? 'a' : p.art === 'Hakt' ? 'k' : 'w') + '">' + sicher(p.art) + '</span>' +
+      '<span class="titel">' + sicher(p.titel) + '</span>' +
+      '<span class="frist">' + sicher(p.frist) + '</span></div>' +
+      '<p>' + sicher(p.p) + '</p>' +
+      '<div class="fuss">' + p.f.map(x => '<span>' + sicher(x) + '</span>').join('') + '</div></div>').join('') + '</div>';
+
+  const bestand = '<div class="kacheln">' + d.bestand.map(k =>
+      '<div class="kachel ' + k.k + '"><u>' + sicher(k.z) + '</u><s>' + sicher(k.t) + '</s><i>' + sicher(k.i) + '</i>' +
+      '<ol>' + k.l.map(z => '<li>' + z + '</li>').join('') + '</ol></div>').join('') + '</div>';
+
+  const karten = KARTEN[rolle];
+  const kette = '<div class="bahnen">' + d.bahnen.map((b, i) =>
+      '<div class="bahn"><h5>' + sicher(b[0]) + '</h5><div class="anz">' + sicher(b[1]) + '</div>' +
+      (i === 1 ? '<div class="karte ' + karten[0][2] + '"><b>' + sicher(karten[0][0]) + '</b><em>' + sicher(karten[0][1]) + '</em></div>' : '') +
+      (i === 2 ? '<div class="karte ' + karten[1][2] + '"><b>' + sicher(karten[1][0]) + '</b><em>' + sicher(karten[1][1]) + '</em></div>' : '') +
+      '</div>').join('') + '</div>';
+
+  let inhalt = '';
+  if (variante === 'A') {
+    inhalt = '<h4>' + sicher(d.titel) + '</h4><p class="tag">' + sicher(d.tag) + '</p>' +
+      '<div class="abschnitt">Arbeitsvorrat <em>überfällig zuerst</em></div>' + vorrat;
+  } else if (variante === 'B') {
+    inhalt = '<h4>' + sicher(d.titel) + '</h4><p class="tag">' + sicher(d.tag) + '</p>' +
+      '<div class="abschnitt">Bestand <em>jede Kachel führt in die Liste</em></div>' + bestand +
+      '<div class="abschnitt">Zu tun <em>die vier dringendsten von ' + d.vorrat.length * 3 + '</em></div>' + vorrat;
+  } else {
+    inhalt = '<h4>Durchsatz</h4><p class="tag">' + sicher(d.tag) + ' · Stand 7. Dezember 2026</p>' +
+      '<div class="abschnitt">Vom Bedarf bis zur Abrechnung <em>rot = stockt, gelb = wartet</em></div>' + kette +
+      '<div class="abschnitt">Was in dieser Kette hängt</div>' + vorrat;
+  }
+  document.getElementById('flaeche').innerHTML = inhalt;
+  document.getElementById('urteil').textContent = d['urteil' + variante];
+}
+
+for (const knopf of document.querySelectorAll('[data-rolle]')) {
+  knopf.addEventListener('click', () => {
+    rolle = knopf.dataset.rolle;
+    for (const k of document.querySelectorAll('[data-rolle]')) k.setAttribute('aria-pressed', String(k === knopf));
+    zeichne();
+  });
+}
+for (const knopf of document.querySelectorAll('[data-variante]')) {
+  knopf.addEventListener('click', () => {
+    variante = knopf.dataset.variante;
+    for (const k of document.querySelectorAll('[data-variante]')) k.setAttribute('aria-pressed', String(k === knopf));
+    zeichne();
+  });
+}
+zeichne();
+</script>
+</body>
+</html>

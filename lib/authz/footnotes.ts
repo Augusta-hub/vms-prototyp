@@ -64,7 +64,7 @@ export interface ConstraintContext {
     readonly targetStatus?: string
     /**
      * Kunde, den der Vorgang betrifft. Bei Objekten des Kundenmandanten ist er
-     * mit `tenantId` identisch; bei Objekten des Betreibers oder eines
+     * mit `tenantId` identisch; bei Objekten des Vendor Managers oder eines
      * Lieferanten benennt er den Kunden, auf den sich der Vorgang bezieht —
      * das „bzw. der eigene Kunde" aus Fußnote [2].
      */
@@ -72,7 +72,7 @@ export interface ConstraintContext {
     /**
      * Lieferant, den der Vorgang betrifft. Bei Objekten des
      * Lieferantenmandanten identisch mit `tenantId`; bei Einladung und
-     * Ausschreibung (Objekte des Betreibers) benennt er den eingeladenen
+     * Ausschreibung (Objekte des Vendor Managers) benennt er den eingeladenen
      * Lieferanten — das „die eigene Einladung" aus [16] und [46].
      */
     readonly supplierTenantId?: string
@@ -158,7 +158,7 @@ function ownOrganizationOrOwnCustomer(ctx: ConstraintContext): boolean {
   return ctx.resource.customerTenantId === ctx.subject.tenantId
 }
 
-/** Eigene Lieferantenorganisation, auch wenn der Vorgang dem Betreiber gehört. */
+/** Eigene Lieferantenorganisation, auch wenn der Vorgang dem Vendor Manager gehört. */
 function ownSupplierOrganization(ctx: ConstraintContext): boolean {
   if (ctx.subject.tenantType !== 'supplier') return false
   if (ctx.resource.tenantId === ctx.subject.tenantId) return true
@@ -220,13 +220,13 @@ export const FOOTNOTES = {
       // **einzige** Fußnote der Kundenzellen; die Felder, die 3.7 und 3.3
       // Kundenrollen nicht zeigen, hängen deshalb hier:
       //
-      //  - die **Personenidentität**: sie sieht ausschließlich der Betreiber
+      //  - die **Personenidentität**: sie sieht ausschließlich der Vendor Manager
       //    ([43], 2.3 Regel 4).
       //
       // **Der Satz steht nicht mehr darunter** (03.12.2026, *Frage 62*). Bis
       // dahin verdeckte [2] `agreedHourlyRate`, `agreedRateCardItemRef` und
       // den Abweichungsgrund: die Differenz zur Kundenpreisliste war die Marge
-      // des Betreibers. Mit 1.2 gibt es keine zwei Preisseiten und keine
+      // des Vendor Managers. Mit 1.2 gibt es keine zwei Preisseiten und keine
       // Marge — es gibt **einen** Satz, den der Verleiher in Rechnung stellt
       // und der Entleiher zahlt ([48] an der Stelle von [41] und [42]). Und
       // die **Abweichung** genehmigt der Genehmiger des Kunden selbst
@@ -405,7 +405,7 @@ export const FOOTNOTES = {
     //    Auswahl an den Kunden weiterleiten" ist der Übergang nach
     //    `releasedToCustomer`, ablehnen (`rejected`) vor der Vorlage beim
     //    Kunden. **Nicht** `accepted`: die Zusage trifft der Kunde ([24]), und
-    //    4.2.3 schließt eine Zusage durch den Betreiber ausdrücklich aus.
+    //    4.2.3 schließt eine Zusage durch den Vendor Manager ausdrücklich aus.
     //    Welchen Übergang die Rolle wann auslöst, entscheidet ohnehin
     //    Kapitel 4 — die Fußnote sagt nur, welche Zielzustände die Zelle
     //    überhaupt trägt.
@@ -449,7 +449,7 @@ export const FOOTNOTES = {
     text:
       'Nur Pseudonymisierung und Freigabe der Sichtbarkeit (Kapitel 6.4), nicht die fachlichen ' +
       'Angaben des Lieferanten.',
-    // Die Einschränkung betrifft die Felder, nicht den Zugriff: der Betreiber
+    // Die Einschränkung betrifft die Felder, nicht den Zugriff: der Vendor Manager
     // führt den Vorgang und die Offenlegung, der Lieferant bleibt Eigentümer
     // der Personendaten (3.6).
     isSatisfied: () => true,
@@ -527,7 +527,7 @@ export const FOOTNOTES = {
     // am Einsatz, und die Matrix gibt KB und LD dafür kein `Ä`. Das ist die
     // Lücke, die 4.3.2 am Ende benennt; sie steht als *offene Frage 39* in
     // SPEC Kapitel 7, und der Prototyp lässt den Antrag deshalb über den
-    // Betreiber laufen.
+    // Vendor Manager laufen.
     isSatisfied: (ctx) =>
       ownOrganizationOrOwnCustomer(ctx) || ownSupplierOrganization(ctx)
         ? targetStatusIn(ctx, ['requested', 'withdrawn'])
@@ -613,14 +613,14 @@ export const FOOTNOTES = {
   },
   31: {
     number: 31,
-    text: 'Beanstandung; die Statusführung des Belegs bleibt beim Betreiber.',
+    text: 'Beanstandung; die Statusführung des Belegs bleibt beim Vendor Manager.',
     // Zwei Aussagen. „Beanstandung" begrenzt den Übergang auf `disputed` —
     // `KE` bestätigt nicht, prüft nicht und storniert nicht. „Die
-    // Statusführung bleibt beim Betreiber" ist die Begründung dafür und
+    // Statusführung bleibt beim Vendor Manager" ist die Begründung dafür und
     // zugleich der Grund, warum die Zeile für `KE` kein `A` und kein `Ä`
     // trägt.
     //
-    // Die Mandantengrenze steht zusätzlich: der Beleg gehört dem Betreiber und
+    // Die Mandantengrenze steht zusätzlich: der Beleg gehört dem Vendor Manager und
     // ist der Gegenseite nur über `disclosedToTenantIds` zugänglich (2.3). Hier
     // wird sie **erneut** geprüft — ein Verkaufsbeleg nennt seinen Kunden, ein
     // Einkaufsbeleg nicht, und damit fällt `KE` an einer Gutschrift schon hier
@@ -634,7 +634,7 @@ export const FOOTNOTES = {
       'Bestätigen oder beanstanden. Im Gutschriftverfahren (Entscheidung zu offener Frage 6) ' +
       'legt der Lieferant keinen Beleg an — deshalb trägt die Zeile kein A.',
     // `confirmed` und `disputed`, nicht mehr: das Erstellen bleibt beim
-    // Betreiber (Gutschriftverfahren), das Prüfen und Stornieren ebenfalls.
+    // Vendor Manager (Gutschriftverfahren), das Prüfen und Stornieren ebenfalls.
     // Die Variante B aus 4.5.2 würde hier das Einreichen hinzufügen — und in
     // 2.2 ein `A[7]`; beides ist nicht umgesetzt und in 4.5.2 so festgehalten.
     isSatisfied: (ctx) =>
@@ -659,7 +659,7 @@ export const FOOTNOTES = {
     //
     //  - „zum eigenen Kunden": der Nachweis muss zum Mandanten des Zugreifenden
     //    einsatzbezogen sein. Er gehört nach 3.10 seinem Bezugsobjekt — einem
-    //    Einsatz (Betreiber) oder einem Kandidaten (Lieferant) —, nie dem
+    //    Einsatz (Vendor Manager) oder einem Kandidaten (Lieferant) —, nie dem
     //    Kunden. Welche Kunden das sind, steht am Vorgang
     //    (`engagementTenantIds`, siehe `documentRef`): beim Einsatz dessen
     //    Kunde, beim Kandidaten die Kunden seiner Einsätze. Ein Kandidat kann
@@ -746,7 +746,7 @@ export const FOOTNOTES = {
     number: 38,
     text:
       'Nur lesend, zur Zuordnung von Vorgängen; die Rollenvergabe bleibt bei MA bzw. LA. ' +
-      'Die kundenseitige Benutzerverwaltung liegt derzeit beim Betreiber — offene Frage 12.',
+      'Die kundenseitige Benutzerverwaltung liegt derzeit beim Vendor Manager — offene Frage 12.',
     isSatisfied: (ctx) => ctx.operation === 'read',
   },
   39: {
@@ -760,7 +760,7 @@ export const FOOTNOTES = {
     // Migration zu 3.12 legt zusätzlich einen Trigger an. Hier bleibt die
     // Sichtbarkeit — und sie ist positiv festgelegt (2.3).
     //
-    // Für den Betreiber gilt „bzw. des betreuten Kunden": welche Kunden das
+    // Für den Vendor Manager gilt „bzw. des betreuten Kunden": welche Kunden das
     // sind, hat `checkPermission` vor dieser Fußnote entschieden (2.3,
     // Bedingung 2). Objekte eines **Lieferantenmandanten** nennt [39] für `MD`
     // nicht — 3.12 sagt ausdrücklich „`MD` zu Objekten der betreuten Kunden".
@@ -773,7 +773,7 @@ export const FOOTNOTES = {
   40: {
     number: 40,
     text:
-      'Nur der eigene Rahmenvertrag mit dem Betreiber; der Rahmenvertrag eines anderen ' +
+      'Nur der eigene Rahmenvertrag mit dem Vendor Manager; der Rahmenvertrag eines anderen ' +
       'Mandanten ist nie sichtbar.',
     isSatisfied: ownSupplierOrganization,
   },
@@ -799,7 +799,7 @@ export const FOOTNOTES = {
     number: 43,
     text:
       'Zusammenführen und Trennen von Kandidatensätzen derselben Person. Das Objekt ist ' +
-      'ausschließlich beim Betreiber geführt; Kunden und Lieferanten sehen es und seine ' +
+      'ausschließlich beim Vendor Manager geführt; Kunden und Lieferanten sehen es und seine ' +
       'Existenz nicht (Kapitel 2.3, Regel 4).',
     // Die Zeile in 2.2 gibt nur `MA` und `MD` Rechte; die Fußnote verkleinert
     // das `Ä` des `MD` auf die Verknüpfung. Der Merkmalssatz selbst (Name,
@@ -829,12 +829,12 @@ export const FOOTNOTES = {
   49: {
     number: 49,
     text:
-      'Der Überlassungsvertrag ist der Vertrag der beiden Parteien, nicht der des Betreibers: ' +
+      'Der Überlassungsvertrag ist der Vertrag der beiden Parteien, nicht der des Vendor Managers: ' +
       '`KE` und `LD`/`LA` lesen jeder den eigenen Vertrag und tragen die eigene Freigabe — den ' +
       'einen Statuswechsel, den 4.8.2 ihnen zuweist. Anlegen, ändern und kündigen bleibt beim ' +
-      'Betreiber.',
+      'Vendor Manager.',
     // Zwei Bedingungen, beide aus dem Wortlaut. „Nie den eines anderen
-    // Mandanten": der Zugreifende ist Partei — oder der Betreiber, dem der
+    // Mandanten": der Zugreifende ist Partei — oder der Vendor Manager, dem der
     // Vertrag gehört. „Den **einen** Statuswechsel, den 4.8.2 ihnen zuweist":
     // das ist die Freigabe nach `active`. Das ist die zweite Schicht neben den
     // Rollen im Statusmodell; beim **Lesen** trägt die Lage keinen Zielstatus,
@@ -893,7 +893,7 @@ export const FOOTNOTES = {
     text:
       'Nur die Absage der eigenen Einladung (`declined` mit `declineReason`, Kapitel 4.2.1). ' +
       'Keine weitere Statusführung: Annahme, Fristverlängerung und der Fortschritt der ' +
-      'Ausschreibung bleiben beim Betreiber.',
+      'Ausschreibung bleiben beim Vendor Manager.',
     isSatisfied: (ctx) => ownSupplierOrganization(ctx) && targetStatusIn(ctx, ['declined']),
   },
 } as const satisfies Record<number, Footnote>
